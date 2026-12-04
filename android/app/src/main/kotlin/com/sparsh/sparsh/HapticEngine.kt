@@ -70,11 +70,21 @@ class HapticEngine(private val context: Context) {
             }
         }
 
-        val hasFrequencyControl = if (hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vib != null) {
+        val areEnvelopeEffectsSupported = if (hasVibrator && Build.VERSION.SDK_INT >= 36 && vib != null) {
             try {
-                vib.hasFrequencyControl()
+                vib.areEnvelopeEffectsSupported()
             } catch (_: Throwable) {
                 false
+            }
+        } else {
+            false
+        }
+
+        val hasFrequencyControl = if (hasVibrator && Build.VERSION.SDK_INT >= 36 && vib != null) {
+            try {
+                vib.frequencyProfile != null || areEnvelopeEffectsSupported
+            } catch (_: Throwable) {
+                areEnvelopeEffectsSupported
             }
         } else {
             false
@@ -89,16 +99,6 @@ class HapticEngine(private val context: Context) {
             }
         } else {
             null
-        }
-
-        val areEnvelopeEffectsSupported = if (hasVibrator && Build.VERSION.SDK_INT >= 36 && vib != null) {
-            try {
-                vib.areEnvelopeEffectsSupported()
-            } catch (_: Throwable) {
-                false
-            }
-        } else {
-            false
         }
 
         val coreRichPrimitives = (primitiveMap["click"] == true) &&

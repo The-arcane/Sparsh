@@ -21,7 +21,8 @@
 ## Verification Summary (Executed & Verified)
 - `flutter test`: **17/17 passed** (`hapticlang_engine_test.dart`, `database_test.dart`, `beacon_and_relay_test.dart`)
 - `flutter analyze`: **0 issues found**
-- `flutter build apk --release` + `aapt dump permissions`: Running (`task-226`)
+- `flutter build apk --release`: **Built `build/app/outputs/flutter-apk/app-release.apk` (49.29 MB)**
+- `aapt dump permissions app-release.apk`: **Verified NO `android.permission.INTERNET`** (only `VIBRATE`, `POST_NOTIFICATIONS`, `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`)
 
 ## Device Findings (Recorded Separately Upon USB Connection)
 | Device | Android Version / API | Vibrator | Amplitude | Primitives | Frequency / Envelope | Detected Tier | Screen-off `USAGE_NOTIFICATION` |
