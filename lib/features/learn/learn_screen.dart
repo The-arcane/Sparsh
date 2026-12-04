@@ -164,62 +164,98 @@ class LearnScreen extends ConsumerWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Active Profile: $participantId', style: textTheme.titleMedium),
-                    Text(
-                      profile.isCalibrated ? 'Calibrated (${profile.baseUnitMs} ms)' : 'Default (70 ms)',
-                      style: textTheme.labelLarge?.copyWith(color: scheme.primary),
+                    Text('Profile: $participantId', style: textTheme.titleMedium),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        profile.isCalibrated
+                            ? 'Speed: ${profile.baseUnitMs} ms'
+                            : 'Standard Speed (70 ms)',
+                        style: textTheme.labelLarge?.copyWith(color: scheme.primary, fontSize: 12),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onOpenAssessment,
+                    icon: const Icon(Icons.quiz_rounded),
+                    label: const Text('Start Recognition Test'),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
                   children: [
-                    FilledButton.icon(
-                      onPressed: onOpenAssessment,
-                      icon: const Icon(Icons.quiz_rounded),
-                      label: const Text('Recognition Test'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: onOpenPractice,
-                      icon: const Icon(Icons.fitness_center_rounded),
-                      label: const Text('Practice'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const CalibrationScreen()),
-                        );
-                      },
-                      icon: const Icon(Icons.tune_rounded),
-                      label: const Text('Calibrate'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: onOpenLab,
-                      icon: const Icon(Icons.science_outlined),
-                      label: const Text('Sparsh Lab'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onOpenPractice,
+                        icon: const Icon(Icons.fitness_center_rounded, size: 18),
+                        label: const Text('Practice'),
                       ),
-                      icon: const Icon(Icons.touch_app_rounded),
-                      label: const Text('Tap-Back'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const TactileStatusScreen()),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const CalibrationScreen()),
+                          );
+                        },
+                        icon: const Icon(Icons.tune_rounded, size: 18),
+                        label: const Text('Calibrate'),
                       ),
-                      icon: const Icon(Icons.schedule_rounded),
-                      label: const Text('Time & Battery'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const SmartAiScreen()),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SmartAiScreen()),
+                        ),
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                        label: const Text('Smart AI'),
                       ),
-                      icon: const Icon(Icons.auto_awesome_rounded),
-                      label: const Text('Smart AI'),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
+                        ),
+                        icon: const Icon(Icons.touch_app_rounded, size: 18),
+                        label: const Text('Tap-Back'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onOpenLab,
+                        icon: const Icon(Icons.science_outlined, size: 18),
+                        label: const Text('Sparsh Lab'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const TactileStatusScreen()),
+                        ),
+                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                        label: const Text('Time & Battery'),
+                      ),
                     ),
                   ],
                 ),

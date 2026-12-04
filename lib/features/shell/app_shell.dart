@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../widgets/cheat_sheet.dart';
 import '../beacon/beacon_screen.dart';
 import '../insights/insights_screen.dart';
 import '../lab/lab_screen.dart';
@@ -65,14 +66,23 @@ class _AppShellState extends ConsumerState<AppShell> {
         title: Text('Sparsh · ${titles[_tabIndex]}'),
         actions: [
           IconButton(
-            tooltip: 'Sparsh Lab (Semantic Composer)',
-            icon: const Icon(Icons.science_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const SparshLabScreen()),
-            ),
+            tooltip: 'Touch Guide (Cheat Sheet)',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => showHapticCheatSheet(context),
           ),
           IconButton(
-            tooltip: 'Settings, Privacy & Help',
+            tooltip: ref.watch(themeModeProvider) == ThemeMode.dark
+                ? 'Switch to Light Mode'
+                : 'Switch to Dark Mode',
+            icon: Icon(
+              ref.watch(themeModeProvider) == ThemeMode.dark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          ),
+          IconButton(
+            tooltip: 'Settings & Privacy',
             icon: const Icon(Icons.tune_rounded),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const SettingsScreen()),

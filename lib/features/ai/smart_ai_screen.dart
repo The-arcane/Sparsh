@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
+import '../../hapticlang/intent_parser.dart';
 import '../../hapticlang/spec.dart';
 import '../../hapticlang/urgency_classifier.dart';
 import '../../platform/relay_bridge.dart';
@@ -17,15 +18,19 @@ class SmartAiScreen extends ConsumerStatefulWidget {
   ConsumerState<SmartAiScreen> createState() => _SmartAiScreenState();
 }
 
-class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
+class _SmartAiScreenState extends ConsumerState<SmartAiScreen>
+    with SingleTickerProviderStateMixin {
   final _ctrl = TextEditingController(text: 'Mom: Call me ASAP stuck outside!');
   final _bridge = RelayBridge();
+  late final AnimationController _playhead;
+
   OfflineUrgencyClassifier _classifier = OfflineUrgencyClassifier();
-  UrgencyPrediction? _pred;
+  ParsedIntentResult? _parsed;
   HapticPattern? _pattern;
 
   static const _quickSamples = [
     'Mom: Call me ASAP stuck outside!',
+    'Turn left in 15 meters, urgent!',
     'Bank Alert: Your OTP is 482910 for UPI payment',
     'Team standup reminder at 10 AM tomorrow',
     'Flat 50% off festive sale coupon today only!',
@@ -34,11 +39,13 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
   @override
   void initState() {
     super.initState();
+    _playhead = AnimationController(vsync: this);
     _loadModel();
   }
 
   @override
   void dispose() {
+    _playhead.dispose();
     _ctrl.dispose();
     super.dispose();
   }
@@ -60,24 +67,22 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
   Future<void> _runClassify({bool play = true}) async {
     final text = _ctrl.text.trim();
     if (text.isEmpty) return;
-    final pred = _classifier.predict(text);
+    final parsed = OfflineIntentParser(_classifier).parse(text);
     final pat = ref.read(hapticCompilerProvider).compile(
-          message: NotificationMessage(
-            eventType: NotifyEventType.message,
-            senderTier: pred.urgency == Urgency.high ? SenderTier.favourite : SenderTier.known,
-            urgency: pred.urgency,
-          ),
+          message: parsed.message,
           tier: ref.read(effectiveTierProvider),
           profile: ref.read(userProfileProvider),
           context: ref.read(environmentContextProvider),
         );
     if (mounted) {
       setState(() {
-        _pred = pred;
+        _parsed = parsed;
         _pattern = pat;
       });
     }
     if (play) {
+      _playhead.duration = Duration(milliseconds: pat.totalMs.clamp(250, 4000));
+      _playhead.forward(from: 0);
       await ref.read(hapticBridgeProvider).playPattern(pat);
     }
   }
@@ -124,7 +129,8 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final p = _pred;
+    final parsed = _parsed;
+    final p = parsed?.urgencyPrediction;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Smart Offline AI')),
@@ -138,20 +144,25 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('On-Device Notification Priority AI', style: textTheme.titleMedium),
+                    Text('Why This Matters in Your Pocket', style: textTheme.titleMedium),
                     const SizedBox(height: 6),
                     Text(
-                      'Multinomial Naive Bayes running 100% offline in RAM (${_classifier.baseDocCount} base + '
-                      '${_classifier.userTaughtCount} taught examples · ${_classifier.vocabSize} words · 0 internet). '
-                      'Elevates urgent WhatsApp/SMS/OTPs to High Urgency and mutes promo spam automatically.',
+                      'When your screen is off, Sparsh reads incoming alerts in RAM (<1 ms, 0 internet, never saved) — '
+                      'silently muting 50% off spam while buzzing urgently for emergencies, VIPs & OTPs.',
                       style: textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Model: Multinomial Naive Bayes (${_classifier.baseDocCount} base + '
+                      '${_classifier.userTaughtCount} taught · ${_classifier.vocabSize} words) + Intent Parser',
+                      style: textTheme.bodyMedium?.copyWith(color: scheme.primary),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text('Tap a Real-World Example:', style: textTheme.labelLarge),
+            const SizedBox(height: 14),
+            Text('Try a Real-World Sentence:', style: textTheme.labelLarge),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -172,7 +183,8 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
               controller: _ctrl,
               maxLines: 2,
               decoration: const InputDecoration(
-                labelText: 'Or type any message / notification',
+                labelText: 'Type any message or direction',
+                hintText: 'e.g. Turn left in 15m urgent, or UPI OTP',
                 border: OutlineInputBorder(),
               ),
             ),
@@ -180,9 +192,9 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
             FilledButton.icon(
               onPressed: () => _runClassify(play: true),
               icon: const Icon(Icons.auto_awesome_rounded),
-              label: const Text('Classify & Feel Haptic Cue'),
+              label: const Text('Understand & Feel Haptic Cue'),
             ),
-            if (p != null && _pattern != null) ...[
+            if (parsed != null && p != null && _pattern != null) ...[
               const SizedBox(height: 14),
               Card(
                 child: Padding(
@@ -193,32 +205,43 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Predicted: ${p.urgency.name.toUpperCase()}',
-                            style: textTheme.titleLarge?.copyWith(
-                              color: p.urgency == Urgency.high ? scheme.error : scheme.primary,
+                          Expanded(
+                            child: Text(
+                              parsed.message.summary,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: parsed.message.urgency == Urgency.high
+                                    ? scheme.error
+                                    : scheme.primary,
+                              ),
                             ),
                           ),
                           Text(
-                            '${(p.confidence * 100).round()}% · ${p.latencyMicros} µs',
+                            '${p.latencyMicros} µs',
                             style: textTheme.labelLarge,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final h in parsed.extractedHints) Chip(label: Text(h)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       _ProbBar('Urgent (High)', p.probabilities[Urgency.high] ?? 0, scheme.error),
                       _ProbBar('Normal', p.probabilities[Urgency.normal] ?? 0, scheme.primary),
                       _ProbBar('Promo / Spam (Low)', p.probabilities[Urgency.low] ?? 0, scheme.outline),
-                      if (p.matchedSignals.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Text('Matched words: ${p.matchedSignals.join(', ')}',
-                            style: textTheme.bodyMedium),
-                      ],
                       const SizedBox(height: 12),
-                      HapticWaveformView(
-                        pattern: _pattern!,
-                        height: 60,
-                        isUrgent: p.urgency == Urgency.high,
+                      AnimatedBuilder(
+                        animation: _playhead,
+                        builder: (_, _) => HapticWaveformView(
+                          pattern: _pattern!,
+                          progress: _playhead.isAnimating ? _playhead.value : null,
+                          height: 60,
+                          isUrgent: parsed.message.urgency == Urgency.high,
+                        ),
                       ),
                     ],
                   ),

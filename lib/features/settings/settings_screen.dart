@@ -202,10 +202,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 12),
             Card(
               child: SwitchListTile(
-                title: const Text('Dark Theme (Tactile Minimalism)'),
+                title: const Text('Dark Mode'),
+                subtitle: const Text('Switch between crisp Dark and warm Light themes'),
                 value: themeMode == ThemeMode.dark,
-                onChanged: (dark) => ref.read(themeModeProvider.notifier).state =
-                    dark ? ThemeMode.dark : ThemeMode.light,
+                onChanged: (dark) => ref
+                    .read(themeModeProvider.notifier)
+                    .setMode(dark ? ThemeMode.dark : ThemeMode.light),
               ),
             ),
             const SizedBox(height: 12),

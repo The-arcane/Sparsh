@@ -20,7 +20,35 @@ final capabilitiesProvider = FutureProvider<DeviceCapabilities>((ref) async {
   return ref.read(hapticBridgeProvider).getCapabilities();
 });
 
-final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.dark);
+final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>((ref) {
+  return ThemeModeNotifier();
+});
+
+class ThemeModeNotifier extends StateNotifier<ThemeMode> {
+  ThemeModeNotifier() : super(ThemeMode.dark) {
+    _load();
+  }
+
+  static const _key = 'sparsh_theme_mode';
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_key);
+    if (saved == 'light') {
+      state = ThemeMode.light;
+    } else if (saved == 'dark') {
+      state = ThemeMode.dark;
+    }
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    state = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, mode == ThemeMode.light ? 'light' : 'dark');
+  }
+
+  Future<void> toggle() => setMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+}
 final environmentContextProvider =
     StateProvider<EnvironmentContext>((ref) => EnvironmentContext.quiet);
 
