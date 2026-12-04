@@ -151,41 +151,40 @@ class HapticEngine(private val context: Context) {
 
         val sorted = rawSegments.sortedBy { (it["startMs"] as? Number)?.toLong() ?: 0L }
 
-        // Try Rich Composition if requested and all primitives in the pattern are supported
-        if (tier == "rich" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val compEffect = buildCompositionOrNull(vib, sorted)
-            if (compEffect != null) {
-                val startWall = System.currentTimeMillis()
-                vibrateWithUsage(vib, compEffect, usage)
-                return mapOf("played" to true, "mode" to "rich_composition", "scheduledAtMs" to startWall)
-            }
-        }
-
-        // Waveform path (Amplitude or Binary)
+        // Use precision amplitude-modulated Waveform for Rich & Amplitude tiers so every
+        // Short vs Long duration and silent gap is physically unmistakable on LRA motors
+        // (OEM Composition primitives ignore custom pulse durations and collapse L into a brief tick).
         val timings = mutableListOf<Long>()
         val amplitudes = mutableListOf<Int>()
         var cursorMs = 0L
 
         for (seg in sorted) {
             val startMs = ((seg["startMs"] as? Number)?.toLong() ?: cursorMs).coerceAtLeast(cursorMs)
-            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 50L).coerceAtLeast(10L)
-            val amp = ((seg["amplitude"] as? Number)?.toInt() ?: 200).coerceIn(1, 255)
+            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 70L).coerceAtLeast(35L)
+            val amp = ((seg["amplitude"] as? Number)?.toInt() ?: 220).coerceIn(40, 255)
 
             val gap = startMs - cursorMs
             if (timings.isEmpty()) {
                 timings.add(gap)
                 amplitudes.add(0)
-            } else if (gap > 0) {
-                timings.add(gap)
-                amplitudes.add(0)
             } else {
-                // Ensure alternating off/on structure
-                timings.add(10L)
+                // Guarantee a clearly felt silent break between consecutive pulses (>=65ms)
+                timings.add(gap.coerceAtLeast(65L))
                 amplitudes.add(0)
             }
 
-            timings.add(durMs)
-            amplitudes.add(amp)
+            // Rich tier adds a subtle 2-step attack envelope on long pulses (>=150ms) for crisp tactile texture
+            if (tier == "rich" && vib.hasAmplitudeControl() && durMs >= 150L) {
+                val attackMs = 30L
+                val attackAmp = (amp + 35).coerceAtMost(255)
+                timings.add(attackMs)
+                amplitudes.add(attackAmp)
+                timings.add(durMs - attackMs)
+                amplitudes.add(amp)
+            } else {
+                timings.add(durMs)
+                amplitudes.add(amp)
+            }
             cursorMs = startMs + durMs
         }
 
@@ -197,7 +196,11 @@ class HapticEngine(private val context: Context) {
 
         val startWall = System.currentTimeMillis()
         vibrateWithUsage(vib, effect, usage)
-        val actualMode = if (tier != "binary" && vib.hasAmplitudeControl()) "amplitude_waveform" else "binary_waveform"
+        val actualMode = when {
+            tier == "rich" && vib.hasAmplitudeControl() -> "rich_envelope_waveform"
+            tier != "binary" && vib.hasAmplitudeControl() -> "amplitude_waveform"
+            else -> "binary_waveform"
+        }
         return mapOf("played" to true, "mode" to actualMode, "scheduledAtMs" to startWall)
     }
 
