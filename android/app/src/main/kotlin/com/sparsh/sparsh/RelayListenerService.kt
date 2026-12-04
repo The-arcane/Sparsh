@@ -2,6 +2,10 @@ package com.sparsh.sparsh
 
 import android.app.Notification
 import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import org.json.JSONArray
@@ -30,6 +34,7 @@ class RelayListenerService : NotificationListenerService() {
     }
 
     private lateinit var hapticEngine: HapticEngine
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -135,9 +140,35 @@ class RelayListenerService : NotificationListenerService() {
         }
 
         val patternKey = "${eventType}_${senderTier}_${urgency}"
-        val patternMap = loadCompiledPattern(patternKey) ?: return
+        val rawPatternMap = loadCompiledPattern(patternKey) ?: return
 
-        hapticEngine.playPattern(patternMap)
+        // Use USAGE_ALARM for VIP / high-urgency cues so Android 15 / OxygenOS plays immediately
+        // while screen is locked (instead of deferring until screen-on), and briefly hold a 4s
+        // partial wake lock with a 450ms offset so the source app's default buzz doesn't cancel ours.
+        val patternMap = rawPatternMap.toMutableMap()
+        if (isFavourite || urgency == "high") {
+            patternMap["usage"] = "alarm"
+        }
+
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val wakeLock = try {
+            pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sparsh:relay_haptic")?.apply {
+                setReferenceCounted(false)
+                acquire(4000L)
+            }
+        } catch (_: Throwable) {
+            null
+        }
+
+        mainHandler.postDelayed({
+            try {
+                hapticEngine.playPattern(patternMap)
+            } finally {
+                try {
+                    if (wakeLock?.isHeld == true) wakeLock.release()
+                } catch (_: Throwable) {}
+            }
+        }, if (isOwnTest) 100L else 450L)
 
         appendMetadataEvent(
             sourceLabel = friendlyAppLabel(pkg, isOwnTest),
