@@ -1,7 +1,12 @@
 package com.sparsh.sparsh
 
 import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.media.AudioAttributes
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -9,6 +14,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import kotlin.math.sqrt
 
 class HapticEngine(private val context: Context) {
 
@@ -198,7 +204,7 @@ class HapticEngine(private val context: Context) {
     private fun buildCompositionOrNull(vib: Vibrator, sorted: List<Map<*, *>>): VibrationEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
         val primitives = mutableListOf<Triple<Int, Float, Int>>() // (primitiveId, scale, delayMs)
-        var prevStart = 0L
+        var prevEnd = 0L
 
         for ((index, seg) in sorted.withIndex()) {
             val primName = seg["primitive"] as? String ?: return null
@@ -206,11 +212,12 @@ class HapticEngine(private val context: Context) {
             if (!vib.areAllPrimitivesSupported(primId)) return null
 
             val startMs = ((seg["startMs"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 60L).coerceAtLeast(10L)
             val scale = ((seg["primitiveScale"] as? Number)?.toFloat()
                 ?: (((seg["amplitude"] as? Number)?.toFloat() ?: 200f) / 255f)).coerceIn(0.1f, 1.0f)
-            val delay = if (index == 0) startMs.toInt() else (startMs - prevStart).coerceAtLeast(15L).toInt()
+            val delay = if (index == 0) startMs.toInt() else (startMs - prevEnd).coerceAtLeast(20L).toInt()
             primitives.add(Triple(primId, scale, delay))
-            prevStart = startMs
+            prevEnd = startMs + durMs
         }
 
         val composition = VibrationEffect.startComposition()
@@ -269,5 +276,75 @@ class HapticEngine(private val context: Context) {
         mainHandler.postDelayed({
             playPattern(pattern)
         }, delayMs.coerceIn(500L, 15000L))
+    }
+
+    fun getBatteryPercent(): Int {
+        val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+        return bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.coerceIn(0, 100) ?: -1
+    }
+
+    /**
+     * Decoding Level C (Physical Vibration Verification — Haptic Echo):
+     * Plays a crisp calibration pulse while sampling TYPE_LINEAR_ACCELERATION and
+     * reports real measured peak physical acceleration (m/s^2) and sample count.
+     */
+    fun runHapticEchoCheck(onComplete: (Map<String, Any>) -> Unit) {
+        val vib = vibrator
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val acc = sm?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+        if (vib == null || !vib.hasVibrator() || sm == null || acc == null) {
+            onComplete(mapOf("supported" to false, "reason" to "sensor_or_vibrator_unavailable"))
+            return
+        }
+
+        var peakAccel = 0.0
+        var baselinePeak = 0.0
+        var sampleCount = 0
+        val startMs = System.currentTimeMillis()
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent?) {
+                if (event == null) return
+                val x = event.values[0].toDouble()
+                val y = event.values[1].toDouble()
+                val z = event.values[2].toDouble()
+                val mag = sqrt(x * x + y * y + z * z)
+                sampleCount++
+                val elapsed = System.currentTimeMillis() - startMs
+                if (elapsed < 180L) {
+                    if (mag > baselinePeak) baselinePeak = mag
+                } else {
+                    if (mag > peakAccel) peakAccel = mag
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+
+        sm.registerListener(listener, acc, SensorManager.SENSOR_DELAY_FASTEST)
+
+        // Wait 200ms for quiet baseline, then fire a 250ms full-amplitude pulse
+        mainHandler.postDelayed({
+            val effect = if (vib.hasAmplitudeControl()) {
+                VibrationEffect.createOneShot(250L, 255)
+            } else {
+                VibrationEffect.createOneShot(250L, VibrationEffect.DEFAULT_AMPLITUDE)
+            }
+            vibrateWithUsage(vib, effect, "notification")
+        }, 200L)
+
+        mainHandler.postDelayed({
+            sm.unregisterListener(listener)
+            val detected = peakAccel > (baselinePeak + 0.15)
+            onComplete(
+                mapOf(
+                    "supported" to true,
+                    "detected" to detected,
+                    "baselinePeakMs2" to ((baselinePeak * 100).toInt() / 100.0),
+                    "vibrationPeakMs2" to ((peakAccel * 100).toInt() / 100.0),
+                    "sampleCount" to sampleCount
+                )
+            )
+        }, 620L)
     }
 }

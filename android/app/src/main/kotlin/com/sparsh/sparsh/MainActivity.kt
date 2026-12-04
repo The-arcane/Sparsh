@@ -55,6 +55,12 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         }
                     }
+                    "getBatteryPercent" -> result.success(hapticEngine.getBatteryPercent())
+                    "runHapticEchoCheck" -> {
+                        hapticEngine.runHapticEchoCheck { echoMap ->
+                            result.success(echoMap)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

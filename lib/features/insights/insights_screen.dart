@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/providers.dart';
 import '../../metrics/metrics.dart';
@@ -146,18 +149,44 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final csv = RecognitionMetrics.exportCsv(filtered);
-                  await Clipboard.setData(ClipboardData(text: csv));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Copied ${filtered.length} trial rows as CSV.')),
-                    );
-                  }
-                },
-                icon: const Icon(Icons.download_rounded),
-                label: Text('Copy Anonymised CSV (${filtered.length} trials)'),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final csv = RecognitionMetrics.exportCsv(filtered);
+                        await Clipboard.setData(ClipboardData(text: csv));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Copied ${filtered.length} trial rows as CSV.')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.copy_rounded),
+                      label: const Text('Copy CSV'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final csv = RecognitionMetrics.exportCsv(filtered);
+                        final dir = await getExternalStorageDirectory() ??
+                            await getApplicationDocumentsDirectory();
+                        final ts = DateTime.now().millisecondsSinceEpoch;
+                        final file = File('${dir.path}/sparsh_study_${_filterParticipant}_$ts.csv');
+                        await file.writeAsString(csv);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Saved CSV: ${file.path}')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.save_alt_rounded),
+                      label: const Text('Save CSV File'),
+                    ),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 16),
@@ -265,14 +294,26 @@ class _AccessibleMatrix extends StatelessWidget {
                 child: Text(matrix.labels[r], style: Theme.of(context).textTheme.labelLarge),
               ),
               for (var c = 0; c < matrix.labels.length; c++)
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(
-                    '${matrix.counts[r][c]}',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                ),
+                Builder(builder: (context) {
+                  final count = matrix.counts[r][c];
+                  final rowSum = matrix.counts[r].reduce((a, b) => a + b);
+                  final ratio = rowSum == 0 ? 0.0 : count / rowSum;
+                  final scheme = Theme.of(context).colorScheme;
+                  final cellColor = count == 0
+                      ? Colors.transparent
+                      : (r == c
+                          ? scheme.primary.withValues(alpha: (0.15 + ratio * 0.45).clamp(0.15, 0.60))
+                          : scheme.error.withValues(alpha: (0.15 + ratio * 0.45).clamp(0.15, 0.60)));
+                  return Container(
+                    color: cellColor,
+                    padding: const EdgeInsets.all(6),
+                    child: Text(
+                      '$count',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  );
+                }),
             ],
           ),
       ],

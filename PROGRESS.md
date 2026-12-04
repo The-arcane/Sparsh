@@ -27,7 +27,7 @@
 ## Device Findings (Recorded Separately Upon USB Connection)
 | Device | Android Version / API | Vibrator | Amplitude | Primitives | Frequency / Envelope | Detected Tier | Screen-off `USAGE_NOTIFICATION` |
 |---|---|---|---|---|---|---|---|
-| OnePlus 10R | Pending ADB | Pending | Pending | Pending | Pending | Pending | Pending |
+| OnePlus 10R (`CPH2423`) | Android 15 (API 35) | Yes | Yes | All 8 (`CLICK`, `THUD`, `SPIN`, `QUICK_RISE`, `SLOW_RISE`, `QUICK_FALL`, `TICK`, `LOW_TICK`) | Resonant **150.0 Hz** (`140–160 Hz`); API 35 (Android 16 envelope API not present) | **RICH** | **PASSED** (fired cleanly with screen locked after 5s delay) |
 | OnePlus 12R | Pending ADB | Pending | Pending | Pending | Pending | Pending | Pending |
 
 ## Active Blockers

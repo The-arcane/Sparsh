@@ -18,6 +18,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late int _step;
   String? _lastPlayStatus;
   bool _bgTestScheduled = false;
+  bool _echoRunning = false;
+  String? _echoSummary;
 
   @override
   void initState() {
@@ -66,6 +68,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _lastPlayStatus = ok
             ? 'Scheduled in 5s with USAGE_NOTIFICATION — lock screen now to test!'
             : 'Failed to schedule delayed test.';
+      });
+    }
+  }
+
+  Future<void> _runHapticEcho() async {
+    setState(() {
+      _echoRunning = true;
+      _echoSummary = 'Hold phone steady — measuring actuator pulse...';
+    });
+    final res = await ref.read(hapticBridgeProvider).runHapticEchoCheck();
+    if (!mounted) return;
+    if (res['supported'] == true) {
+      final detected = res['detected'] == true;
+      final base = res['baselinePeakMs2'];
+      final vib = res['vibrationPeakMs2'];
+      final samples = res['sampleCount'];
+      setState(() {
+        _echoRunning = false;
+        _echoSummary = detected
+            ? 'Haptic Echo Verified (Level C): baseline $base m/s² → vibration $vib m/s² ($samples sensor samples).'
+            : 'Haptic Echo inconclusive: baseline $base m/s² vs vibration $vib m/s² ($samples samples). Place phone flat or hold steady.';
+      });
+    } else {
+      setState(() {
+        _echoRunning = false;
+        _echoSummary = 'Haptic Echo unavailable: ${res['reason']}';
       });
     }
   }
@@ -242,10 +270,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 onPressed: _scheduleScreenOffTest,
                                 icon: const Icon(Icons.screen_lock_portrait_rounded),
                                 label: Text(_bgTestScheduled
-                                    ? 'Lock Screen Now (5s Test Active)'
-                                    : '5s Screen-Off Vibration Test'),
+                                    ? 'Lock Screen Now (Fires in 5s)'
+                                    : 'Screen-Off Test (Fires After 5s Delay)'),
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _echoRunning ? null : _runHapticEcho,
+                                icon: const Icon(Icons.sensors_rounded),
+                                label: Text(_echoRunning
+                                    ? 'Measuring Actuator Pulse...'
+                                    : 'Haptic Echo (Actuator Sensor Check)'),
+                              ),
+                            ),
+                            if (_echoSummary != null) ...[
+                              const SizedBox(height: 8),
+                              Text(_echoSummary!, style: textTheme.bodyMedium),
+                            ],
                             if (_lastPlayStatus != null) ...[
                               const SizedBox(height: 10),
                               Text(_lastPlayStatus!,

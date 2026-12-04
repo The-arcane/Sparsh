@@ -75,4 +75,23 @@ class HapticBridge {
       return false;
     }
   }
+
+  Future<int?> getBatteryPercent() async {
+    try {
+      final pct = await _channel.invokeMethod<int>('getBatteryPercent');
+      return (pct != null && pct >= 0) ? pct : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>> runHapticEchoCheck() async {
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>('runHapticEchoCheck');
+      if (raw == null) return const {'supported': false, 'reason': 'null_response'};
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    } catch (e) {
+      return {'supported': false, 'reason': e.toString()};
+    }
+  }
 }

@@ -6,6 +6,8 @@ import '../../hapticlang/spec.dart';
 import '../../hapticlang/vocabulary.dart';
 import '../../widgets/waveform_view.dart';
 import '../calibration/calibration_screen.dart';
+import '../status/tactile_status_sheet.dart';
+import '../tapback/tapback_screen.dart';
 
 class LessonModule {
   const LessonModule({
@@ -196,6 +198,20 @@ class LearnScreen extends ConsumerWidget {
                       onPressed: onOpenLab,
                       icon: const Icon(Icons.science_outlined),
                       label: const Text('Sparsh Lab'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
+                      ),
+                      icon: const Icon(Icons.touch_app_rounded),
+                      label: const Text('Tap-Back'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TactileStatusScreen()),
+                      ),
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: const Text('Time & Battery'),
                     ),
                   ],
                 ),
