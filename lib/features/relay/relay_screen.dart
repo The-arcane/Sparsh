@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -17,7 +19,7 @@ class RelayScreen extends ConsumerStatefulWidget {
 
 class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingObserver {
   final _bridge = RelayBridge();
-  final _classifier = OfflineUrgencyClassifier();
+  OfflineUrgencyClassifier _classifier = OfflineUrgencyClassifier();
   final _favController = TextEditingController();
   final _aiTestController = TextEditingController(text: 'Call me ASAP stuck outside!');
 
@@ -67,6 +69,15 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
     _aiUrgencyEnabled = prefs.getBool('sparsh_relay_ai') ?? true;
     _muteLowPromo = prefs.getBool('sparsh_relay_mute_promo') ?? true;
     _favourites = prefs.getStringList('sparsh_relay_favs') ?? <String>[];
+    final taughtRaw = prefs.getString('sparsh_ai_taught');
+    if (taughtRaw != null) {
+      try {
+        final decoded = (jsonDecode(taughtRaw) as List)
+            .map((e) => UserTaughtExample.fromJson((e as Map).cast<String, dynamic>()))
+            .toList();
+        _classifier = OfflineUrgencyClassifier(userExamples: decoded);
+      } catch (_) {}
+    }
     await _refreshStatus();
     await _syncToNative();
   }
@@ -107,7 +118,30 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
       allowAlerts: _allowAlerts,
       aiUrgencyEnabled: _aiUrgencyEnabled,
       muteLowPromo: _muteLowPromo,
+      classifier: _classifier,
     );
+  }
+
+  Future<void> _teachAi(Urgency label) async {
+    final text = _aiTestController.text.trim();
+    if (text.isEmpty) return;
+    _classifier.teachExample(text, label);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'sparsh_ai_taught',
+      jsonEncode(_classifier.userExamples.map((e) => e.toJson()).toList()),
+    );
+    await _syncToNative();
+    await _testAiUrgency();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'AI learned "${text.length > 28 ? '${text.substring(0, 28)}…' : text}" as ${label.name.toUpperCase()} (synced offline).',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _addFavouriteName(String raw) async {
@@ -366,8 +400,9 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                   Text('Smart Offline AI Priority', style: textTheme.titleMedium),
                   const SizedBox(height: 4),
                   Text(
-                    'Lightweight on-device Naive Bayes model (<1 ms, 0 internet) spots urgent '
-                    'messages ("Call me ASAP", OTPs) and filters out promotional spam.',
+                    'On-device Multinomial Naive Bayes model (${_classifier.baseDocCount} base + '
+                    '${_classifier.userTaughtCount} user-taught examples, ${_classifier.vocabSize} words, '
+                    '<1 ms, 0 internet). Spots urgent messages/OTPs and mutes promo spam.',
                     style: textTheme.bodyMedium,
                   ),
                   SwitchListTile(
@@ -427,6 +462,27 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                         style: textTheme.bodyMedium,
                       ),
                   ],
+                  const SizedBox(height: 10),
+                  Text('Teach Your Offline AI (On-Device Learning):', style: textTheme.bodyMedium),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => _teachAi(Urgency.high),
+                        child: const Text('Teach: Urgent'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _teachAi(Urgency.normal),
+                        child: const Text('Teach: Normal'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => _teachAi(Urgency.low),
+                        child: const Text('Teach: Spam'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

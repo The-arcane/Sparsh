@@ -99,6 +99,7 @@ class RelayBridge {
     bool allowAlerts = false,
     bool aiUrgencyEnabled = true,
     bool muteLowPromo = true,
+    OfflineUrgencyClassifier? classifier,
     int cooldownMs = 4000,
   }) async {
     final table = <String, dynamic>{};
@@ -130,7 +131,7 @@ class RelayBridge {
       'cooldownMs': cooldownMs,
     };
 
-    final modelJson = jsonEncode(OfflineUrgencyClassifier().exportWeightsJson());
+    final modelJson = jsonEncode((classifier ?? OfflineUrgencyClassifier()).exportWeightsJson());
 
     try {
       await _channel.invokeMethod('syncRelayData', {
