@@ -20,11 +20,11 @@ Every message is structured into **2 to 4 orthogonal slots** separated by a fixe
 - **Navigation (4 slots):** `[Urgency]` · `[Direction]` · `[DistanceBand]` · `[ArrivalConfirm]`
 
 ### Timing Rules
-- Base unit `T`: default `70 ms` (calibrated range `45–110 ms`; Binary tier enforces `T >= 60 ms`).
-- Short pulse (`S`): `1.0 × T`
-- Long pulse (`L`): `2.4 × T` (up to `3.12 × T` when contrast-boosted)
-- Intra-glyph gap: `1.0 × T` (up to `1.40 × T` when contrast-boosted)
-- Inter-field gap: `3.2 × T`
+- Base unit `T`: default `70 ms` (calibrated range `45–110 ms`; Binary tier enforces `>= 60 ms` minimum pulse).
+- Short pulse (`S`): `0.85 × T` (~60 ms crisp tap)
+- Long pulse (`L`): `3.2 × T` (~224 ms sustained buzz — ~3.8× perceptual contrast ratio, tuned from real OnePlus 10R hardware testing)
+- Intra-glyph gap: `1.35 × T`
+- Inter-field gap: `3.6 × T`
 - Default total pattern duration cap: `<= 3000 ms` across all 114 valid messages.
 
 ## 3. Codebook (Tacton-Grounded Compact Alphabets)

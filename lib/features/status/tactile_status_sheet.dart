@@ -44,20 +44,23 @@ class _TactileStatusScreenState extends ConsumerState<TactileStatusScreen> {
     final fiveBlocks = hour12 ~/ 5;
     final remHours = hour12 % 5;
 
+    final shortMs = (t * 0.85).round().clamp(45, 95);
+    final longMs = (t * 3.2).round();
+    final intraGap = (t * 1.35).round();
+
     for (var i = 0; i < fiveBlocks; i++) {
-      final dur = (t * 2.4).round();
-      segments.add(HapticSegment(startMs: cursor, durationMs: dur, amplitude: 210, primitive: tier == HardwareTier.rich ? 'click' : null));
-      cursor += dur + t;
+      segments.add(HapticSegment(startMs: cursor, durationMs: longMs, amplitude: 235));
+      cursor += longMs + intraGap;
     }
     for (var i = 0; i < remHours; i++) {
-      segments.add(HapticSegment(startMs: cursor, durationMs: t, amplitude: 185, primitive: tier == HardwareTier.rich ? 'tick' : null));
-      cursor += t + t;
+      segments.add(HapticSegment(startMs: cursor, durationMs: shortMs, amplitude: 195));
+      cursor += shortMs + intraGap;
     }
     if (quarter > 0) {
-      cursor += (t * 3.0).round();
+      cursor += (t * 3.6).round();
       for (var i = 0; i < quarter; i++) {
-        segments.add(HapticSegment(startMs: cursor, durationMs: t, amplitude: 150, primitive: tier == HardwareTier.rich ? 'low_tick' : null));
-        cursor += t + t;
+        segments.add(HapticSegment(startMs: cursor, durationMs: shortMs, amplitude: 160));
+        cursor += shortMs + intraGap;
       }
     }
 

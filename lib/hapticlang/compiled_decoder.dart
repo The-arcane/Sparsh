@@ -22,8 +22,8 @@ class CompiledPatternDecoder {
         ? pattern.baseUnitMsUsed.toDouble()
         : sorted.map((s) => s.durationMs).reduce((a, b) => a < b ? a : b).toDouble();
 
-    final interFieldGapThreshold = t * 2.2;
-    final longPulseThreshold = t * 1.7;
+    final interFieldGapThreshold = t * 2.5;
+    final longPulseThreshold = t * 1.9;
 
     // 1. Segment raw pulses into slot groups based on silent gaps
     final slotGroups = <List<PulseKind>>[];

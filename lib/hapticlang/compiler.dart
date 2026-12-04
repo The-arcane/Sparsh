@@ -76,7 +76,7 @@ class HapticCompiler {
       effectiveT = math.max(effectiveT, kBinaryMinPulseMs);
     }
 
-    final interFieldGapMs = (effectiveT * 3.2).round();
+    final interFieldGapMs = (effectiveT * 3.6).round();
     final segments = <HapticSegment>[];
     final descParts = <String>[];
 
@@ -88,13 +88,17 @@ class HapticCompiler {
       final boost = profile.contrastBoosts[token.name] ?? const ContrastBoost();
       descParts.add('${def.label} (${def.rhythmCode})');
 
-      final intraGapMs = (effectiveT * 1.0 * boost.intraGapFactor.clamp(1.0, 1.45)).round();
+      final intraGapMs = (effectiveT * 1.35 * boost.intraGapFactor.clamp(1.0, 1.35)).round();
 
       for (var pIdx = 0; pIdx < def.pulses.length; pIdx++) {
         final kind = def.pulses[pIdx];
+        final shortMs = math.max(
+          (effectiveT * 0.85).round(),
+          tier == HardwareTier.binary ? kBinaryMinPulseMs : 45,
+        );
         final durMs = kind == PulseKind.short
-            ? effectiveT
-            : (effectiveT * 2.4 * boost.longDurationFactor.clamp(1.0, 1.32)).round();
+            ? shortMs
+            : (effectiveT * 3.2 * boost.longDurationFactor.clamp(1.0, 1.25)).round();
 
         final normIntensity = profile.intensityFloor +
             def.baseIntensity * (profile.intensityCeiling - profile.intensityFloor);

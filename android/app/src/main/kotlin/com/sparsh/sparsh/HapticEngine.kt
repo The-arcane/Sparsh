@@ -173,18 +173,9 @@ class HapticEngine(private val context: Context) {
                 amplitudes.add(0)
             }
 
-            // Rich tier adds a subtle 2-step attack envelope on long pulses (>=150ms) for crisp tactile texture
-            if (tier == "rich" && vib.hasAmplitudeControl() && durMs >= 150L) {
-                val attackMs = 30L
-                val attackAmp = (amp + 35).coerceAtMost(255)
-                timings.add(attackMs)
-                amplitudes.add(attackAmp)
-                timings.add(durMs - attackMs)
-                amplitudes.add(amp)
-            } else {
-                timings.add(durMs)
-                amplitudes.add(amp)
-            }
+            // Keep Long pulses solid and steady across their full duration for maximum S vs L contrast
+            timings.add(durMs)
+            amplitudes.add(amp)
             cursorMs = startMs + durMs
         }
 

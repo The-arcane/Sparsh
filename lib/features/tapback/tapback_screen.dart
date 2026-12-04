@@ -83,12 +83,12 @@ class _TapBackDecoderScreenState extends ConsumerState<TapBackDecoderScreen> {
     for (var sIdx = 0; sIdx < _slots.length; sIdx++) {
       final slot = _slots[sIdx];
       for (var pIdx = 0; pIdx < slot.length; pIdx++) {
-        final dur = slot[pIdx] == PulseKind.short ? t : (t * 2.4).round();
+        final dur = slot[pIdx] == PulseKind.short ? (t * 0.85).round() : (t * 3.2).round();
         segments.add(HapticSegment(startMs: cursor, durationMs: dur, amplitude: 220));
         cursor += dur;
-        if (pIdx < slot.length - 1) cursor += t;
+        if (pIdx < slot.length - 1) cursor += (t * 1.35).round();
       }
-      if (sIdx < _slots.length - 1) cursor += (t * 3.2).round();
+      if (sIdx < _slots.length - 1) cursor += (t * 3.6).round();
     }
 
     final rawPattern = HapticPattern(
