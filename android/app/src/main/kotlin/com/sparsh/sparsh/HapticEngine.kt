@@ -336,7 +336,8 @@ class HapticEngine(private val context: Context) {
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
-        sm.registerListener(listener, acc, SensorManager.SENSOR_DELAY_FASTEST)
+        // 5000us (200 Hz) complies with Android 12+ sensor rate limits without extra permissions
+        sm.registerListener(listener, acc, 5000)
 
         // Wait 200ms for quiet baseline, then fire a 250ms full-amplitude pulse
         mainHandler.postDelayed({
