@@ -21,11 +21,13 @@
 - [ ] **M10 — Hackathon Submission (PPT, ≤5-min Demo Video, Public GitHub, Form)** *(6 Dec morning)*
 
 ## Verification Summary (Executed & Verified)
-- `flutter test`: **17/17 passed**
+- `flutter test`: **28/28 passed** (HapticLang v1 codec & 1,368 compiled-pattern decodes, SQLite persistence, Beacon safety, Offline Naive Bayes AI + online learning, Natural-Sentence Intent Parser, and Light/Dark/200%-text-scale widget tests)
 - `flutter analyze`: **0 issues found**
-- `aapt dump permissions` (release APK): **Verified NO `android.permission.INTERNET`**
-- Live ADB E2E on OnePlus 10R (`CPH2423`, Android 15): Lab, Tap-Back, Time & Battery, Relay (real notifications), Beacon, Haptic Echo (200 Hz, zero SecurityException), and 3.8× S/L tactile feel all verified.
-- 7 privacy-safe screenshots committed in `docs/screenshots/`.
+- `aapt dump permissions` (`app-release.apk`, 19.8 MB ARM64): **Verified NO `android.permission.INTERNET` and NO `android.permission.READ_CONTACTS`**
+- Live ADB E2E verified on **BOTH** physical phones:
+  - **OnePlus 10R (`CPH2423`, Android 15):** `RICH` tier (8 primitives, 150 Hz), foreground + screen-off `USAGE_NOTIFICATION` / `USAGE_ALARM`, real WhatsApp/app Relay, Beacon, Tap-Back `[L]·[S-L]`, Time & Battery, and 3.8× S/L tactile feel.
+  - **OnePlus 12R (`CPH2585`, Android 16):** `AMPLITUDE` tier (0 HAL primitives, `NaN` frequency), verified automatic `amplitude_waveform` fallback & identical Level-B compiled decoding.
+- 9 privacy-safe real device screenshots committed in `docs/screenshots/`.
 
 ## Exact Next Steps (5 Dec Morning)
 1. Add a 1-tap **Smart AI** quick-access button on the top screen so users & judges reach Offline Naive Bayes Urgency + Live Teaching in 1 tap.

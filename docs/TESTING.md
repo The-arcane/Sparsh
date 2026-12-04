@@ -2,18 +2,13 @@
 
 ## 1. Automated Verification (`flutter test` & `flutter analyze`)
 - `flutter analyze`: **0 issues found**.
-- `flutter test`: **17/17 tests passed**:
-  - `test/hapticlang_engine_test.dart` (12 tests):
-    - JSON v1.0 schema round-trip across all 114 supported messages & invalid version rejection.
-    - Level A symbolic encode/decode round-trip across all 114 messages.
-    - Level B compiled-pattern decoding strictly from raw `(startMs, durationMs)` segments across all **114 messages × 3 tiers × 4 contexts = 1,368 combinations**.
-    - Default duration cap `<= 3000 ms` and zero pairwise compiled signature collisions.
-    - Binary tier `>= 60 ms` minimum pulse floor enforcement.
-    - Adaptive 2-down-1-up staircase convergence (algorithm unit test on simulated observer, ≤16 trials).
-    - Confusion-aware adaptation boosting only confused pairs (`>= 20%`, `>= 2` errors) while preserving compiled-pattern decodability.
-    - Recognition metrics: 4×4 perfect matrix = `2.00 bits` IT, uniform 4×4 matrix = `0.00 bits` IT, 95% Wilson CI bounds.
+- `flutter test`: **28/28 tests passed**:
+  - `test/hapticlang_engine_test.dart` (12 tests): JSON v1.0 schema, Level A symbolic codec (114 messages), Level B compiled-pattern decoding across **1,368 combinations**, duration cap `<= 3000 ms`, zero collisions, Binary `>= 60 ms` floor, staircase convergence, confusion-aware adaptation, Wilson 95% CI, and Shannon Information Transfer (bits).
   - `test/database_test.dart` (1 test): SQLite persistence with participant isolation (`P01` vs `P02`), event log, beacons, lesson progress, and `deleteAllData()`.
   - `test/beacon_and_relay_test.dart` (4 tests): 4-sector relative direction mapping, distance bands, mandatory `> 30 m` GPS accuracy arrival suppression, and metadata-only Relay event parsing.
+  - `test/urgency_classifier_test.dart` (3 tests): Offline Multinomial Naive Bayes evaluation on 18 unseen held-out Indian notifications, live on-device online learning (`teachExample`), and Kotlin JSON weight export.
+  - `test/intent_parser_test.dart` (5 tests): Offline natural-sentence → HapticLang semantic intent parsing (navigation, arrival, VIP call, promo spam, confirmation).
+  - `test/widget_smoke_test.dart` (3 tests): Full screen rendering in **Dark Mode**, **Light Mode**, and **200% accessibility text scale** with zero layout overflows.
 
 ## 2. Privacy Permission Audit (`aapt dump permissions`)
 Executed directly on `build/app/outputs/flutter-apk/app-release.apk`:
