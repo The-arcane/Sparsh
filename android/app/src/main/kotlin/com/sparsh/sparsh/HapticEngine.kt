@@ -291,12 +291,16 @@ class HapticEngine(private val context: Context) {
     fun runHapticEchoCheck(onComplete: (Map<String, Any>) -> Unit) {
         val vib = vibrator
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-        val acc = sm?.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION)
+        val acc = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         if (vib == null || !vib.hasVibrator() || sm == null || acc == null) {
             onComplete(mapOf("supported" to false, "reason" to "sensor_or_vibrator_unavailable"))
             return
         }
 
+        // High-pass delta between consecutive raw accelerometer samples (avoids low-pass filter on TYPE_LINEAR_ACCELERATION)
+        var prevX: Double? = null
+        var prevY: Double? = null
+        var prevZ: Double? = null
         var peakAccel = 0.0
         var baselinePeak = 0.0
         var sampleCount = 0
@@ -308,13 +312,24 @@ class HapticEngine(private val context: Context) {
                 val x = event.values[0].toDouble()
                 val y = event.values[1].toDouble()
                 val z = event.values[2].toDouble()
-                val mag = sqrt(x * x + y * y + z * z)
+                val px = prevX
+                val py = prevY
+                val pz = prevZ
+                prevX = x
+                prevY = y
+                prevZ = z
+                if (px == null || py == null || pz == null) return
+
+                val dx = x - px
+                val dy = y - py
+                val dz = z - pz
+                val deltaMag = sqrt(dx * dx + dy * dy + dz * dz)
                 sampleCount++
                 val elapsed = System.currentTimeMillis() - startMs
                 if (elapsed < 180L) {
-                    if (mag > baselinePeak) baselinePeak = mag
+                    if (deltaMag > baselinePeak) baselinePeak = deltaMag
                 } else {
-                    if (mag > peakAccel) peakAccel = mag
+                    if (deltaMag > peakAccel) peakAccel = deltaMag
                 }
             }
 

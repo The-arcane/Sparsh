@@ -209,7 +209,8 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
                       child: TextField(
                         controller: _nameCtrl,
                         decoration: const InputDecoration(
-                          labelText: 'Spot name (e.g. Gate, Desk)',
+                          labelText: 'Spot name',
+                          hintText: 'e.g. Gate, Desk',
                           border: OutlineInputBorder(),
                         ),
                       ),

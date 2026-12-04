@@ -198,7 +198,8 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                         child: TextField(
                           controller: _favController,
                           decoration: const InputDecoration(
-                            labelText: 'Add name (e.g. Mom, Demo)',
+                            labelText: 'Sender name',
+                            hintText: 'e.g. Mom, Demo',
                             border: OutlineInputBorder(),
                           ),
                           onSubmitted: (_) => _addFavourite(),
