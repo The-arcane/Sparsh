@@ -31,7 +31,7 @@ class _SmartAiScreenState extends ConsumerState<SmartAiScreen>
   static const _quickSamples = [
     'Mom: Call me ASAP stuck outside!',
     'Turn left in 15 meters, urgent!',
-    'Bank Alert: Your OTP is 482910 for UPI payment',
+    'Bank Alert: OTP 482910 for UPI',
     'Team standup reminder at 10 AM tomorrow',
     'Flat 50% off festive sale coupon today only!',
   ];
@@ -334,6 +334,8 @@ class _ProbBar extends StatelessWidget {
               minHeight: 7,
               borderRadius: BorderRadius.circular(4),
               color: color,
+              backgroundColor:
+                  Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
           ),
         ],

@@ -20,16 +20,20 @@ Smartphone vibrations today carry roughly 1 bit of information ("something happe
 - **Two-Way Tap-Back Rhythm Decoder (Level C) & Eyes-Free Status Cues:** Tap rhythms directly onto a tactile pad to decode & echo back, or feel current Time & real Android Battery level silently.
 - **Sparsh Relay:** Zero-isolate `NotificationListenerService` with zero-permission Android System Contact Picker for VIP Priority Contacts, per-category sync toggles (Calls, WhatsApp/SMS, Calendar, Alerts), screen-off VIP delivery (`PARTIAL_WAKE_LOCK` + `USAGE_ALARM`), and metadata-only haptic history ("What Was That?").
 - **Sparsh Beacon:** Controlled directional homing to saved spots using GPS + `TYPE_ROTATION_VECTOR` heading with mandatory safety disclaimers and `> 30 m` GPS arrival suppression.
-- **Tactile Minimalism UI (Light & Dark Modes):** 1-tap Light/Dark toggle, Quick-Reference Touch Cheat Sheet, TalkBack semantics, and 200% text-scale tested layouts.
+- **3D Tactile Orb & Flagship Tactile Minimalism UI (Light & Dark Modes):** Pure-Flutter 60/120fps 3D perspective Fibonacci-sphere + orbital shockwaves (`TactileOrb3D`) synced in real time to every tap and HapticLang vibration, cinematic 1.45s launch intro (auto-skips on reduced motion), intuitive real-world touch metaphors (zero Morse-code jargon), 1-tap Light/Dark toggle, Quick-Reference Touch Cheat Sheet (`?`), clean **Haptic Studio** hub, TalkBack semantics, and 200% text-scale verified layouts.
 
-## Real Device Screenshots
-| Learn & Quick Actions | Sparsh Lab (Composer) | Sparsh Relay (Auto-Sync) |
+## Real Device Screenshots (Captured Live on OnePlus 10R & 12R)
+| Home — 3D Tactile Orb (Dark) | Home — 3D Tactile Orb (Light) | Smart Offline AI (<1 ms) |
 |---|---|---|
-| ![Learn](docs/screenshots/01_learn.png) | ![Lab](docs/screenshots/02_lab.png) | ![Relay](docs/screenshots/04_relay.png) |
+| ![Home Dark](docs/screenshots/01_learn.png) | ![Home Light](docs/screenshots/13_learn_light.png) | ![Smart AI](docs/screenshots/15_smart_ai_results_dark.png) |
 
-| OnePlus 10R (Android 15 · RICH) | OnePlus 12R (Android 16 · AMPLITUDE) | Lesson Waveform |
+| Haptic Studio | Touch Guide (Real-World Metaphors) | Smart Offline AI (Light) |
 |---|---|---|
-| ![10R](docs/screenshots/05_hardware_echo.png) | ![12R](docs/screenshots/09_oneplus12r_hardware_capabilities.png) | ![Lesson](docs/screenshots/07_lesson_detail.png) |
+| ![Studio](docs/screenshots/11_studio_dark.png) | ![Cheat Sheet](docs/screenshots/12_cheat_sheet_dark.png) | ![Smart AI Light](docs/screenshots/14_smart_ai_light.png) |
+
+| OnePlus 10R (Android 15 · RICH) | OnePlus 12R (Android 16 · AMPLITUDE) | Sparsh Relay (Metadata-Only) |
+|---|---|---|
+| ![10R](docs/screenshots/05_hardware_echo.png) | ![12R](docs/screenshots/09_oneplus12r_hardware_capabilities.png) | ![Relay](docs/screenshots/04_relay.png) |
 
 ## Privacy & Security (Audited via `aapt dump permissions`)
 - **100% Offline:** Release APK contains **NO `android.permission.INTERNET`**.
