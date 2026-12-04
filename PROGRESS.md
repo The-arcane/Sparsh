@@ -5,7 +5,9 @@
 **Code Freeze:** 5 December 2026, 20:30 IST | **Submission Deadline:** 6 December 2026
 
 ## Milestone Status
-- [x] **M0 (Device 1 — OnePlus 10R):** Verified `CPH2423`, Android 15 (API 35), **RICH tier**, all 8 primitives, **150.0 Hz** resonant frequency, foreground + screen-off `USAGE_NOTIFICATION` passed. *(Device 2 — OnePlus 12R pending USB connection tomorrow.)*
+- [x] **M0 (Both Devices Verified!):**
+  - **Device 1 — OnePlus 10R (`CPH2423`, Android 15 / API 35):** All 8 primitives + `150.0 Hz` resonant frequency → **RICH tier**, foreground + screen-off `USAGE_NOTIFICATION` passed.
+  - **Device 2 — OnePlus 12R (`CPH2585`, Android 16 / API 36):** Amplitude control supported, **0 Composition primitives (`[]`)**, `NaN` resonant frequency → **AMPLITUDE tier**. Proves genuine real-world hardware-tier adaptation across two physical phones without simulation!
 - [x] **M1 — Core HapticLang v1 Engine:** Formal v1.0 schema, symbolic codec (Level A), compiled-pattern decoder (Level B), 3-tier compiler, 3.8× S/L psychophysical tuning (`0.85×T` vs `3.2×T`), staircase & confusion adapter, Wilson CI & Shannon IT metrics (**12/12 tests passing**).
 - [x] **M2 — App Foundation & Onboarding:** Tactile Minimalism light/dark themes, original adaptive Sparsh icon & dark launch screen, SQLite persistence (**DB test passing**), Riverpod providers, live `HapticWaveformView`.
 - [x] **M3 — Learn & Personalisation:** Adaptive calibration (verified on 10R), 5-module progressive Learn curriculum, lesson detail with live waveform.

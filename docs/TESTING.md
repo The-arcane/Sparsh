@@ -38,5 +38,11 @@ Executed directly on `build/app/outputs/flutter-apk/app-release.apk`:
   - Screen-off `USAGE_NOTIFICATION` delayed test: **PASSED** (fired cleanly with screen locked).
 - **Relay / Beacon / TalkBack:** Ready for full walkthrough & tomorrow's P01–P04 study.
 
-### Device 2: OnePlus 12R
-- **Status:** Pending USB debugging connection for independent capability probe, release APK install, and cross-device Relay notification testing (12R ↔ 10R).
+### Device 2: OnePlus 12R (`CPH2585`, serial `31d7f745`)
+- **OS:** Android 16 (API 36)
+- **Hardware Probe (`dumpsys vibrator_manager` + Sparsh Capability Screen):**
+  - Vibrator: Yes · Amplitude control: Yes · Composition API: OS supported, but **0 HAL primitives (`[]`)**
+  - Resonant frequency: `NaN` (`mFrequenciesHz = null`) · Envelope effects: Not exposed by HAL
+  - Detected tier: **AMPLITUDE**
+- **Key Cross-Device Finding:** Even though OnePlus 12R runs a newer OS (Android 16 / API 36) than OnePlus 10R (Android 15 / API 35), its OEM HAL exposes fewer vibration primitives — proving that runtime capability probing and multi-tier compilation are essential in production, not theoretical.
+- **Install:** `Performing Streamed Install` → `Success`; launched cleanly.
