@@ -12,6 +12,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.exp
 
 class RelayListenerService : NotificationListenerService() {
 
@@ -22,6 +23,7 @@ class RelayListenerService : NotificationListenerService() {
 
         const val PATTERNS_FILE = "relay_patterns.json"
         const val CONFIG_FILE = "relay_config.json"
+        const val MODEL_FILE = "relay_nb_model.json"
         const val EVENTS_FILE = "relay_events.jsonl"
 
         private val recentDedupe = ConcurrentHashMap<String, Long>()
@@ -53,13 +55,11 @@ class RelayListenerService : NotificationListenerService() {
         if (sbn == null) return
         val notification = sbn.notification ?: return
 
-        // Skip ongoing or group summary notifications to avoid spam/duplicates
         val flags = notification.flags
         if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return
         if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val pkg = sbn.packageName ?: return
-        // Ignore our own non-test notifications
         val isOwnTest = pkg == packageName && sbn.tag == "sparsh_relay_test"
         if (pkg == packageName && !isOwnTest) return
 
@@ -72,6 +72,22 @@ class RelayListenerService : NotificationListenerService() {
         }
         if (!config.optBoolean("enabled", false)) return
 
+        val eventType = classifyEventType(pkg, notification.category)
+
+        // Respect per-category toggles
+        val allowCalls = config.optBoolean("allowCalls", true)
+        val allowMessages = config.optBoolean("allowMessages", true)
+        val allowCalendar = config.optBoolean("allowCalendar", true)
+        val allowAlerts = config.optBoolean("allowAlerts", false)
+        if (!isOwnTest) {
+            when (eventType) {
+                "call" -> if (!allowCalls) return
+                "message" -> if (!allowMessages) return
+                "calendar" -> if (!allowCalendar) return
+                else -> if (!allowAlerts) return
+            }
+        }
+
         val cooldownMs = config.optLong("cooldownMs", 4000L).coerceIn(1000L, 30000L)
         val dedupeKey = "$pkg:${notification.category ?: "none"}"
         val now = System.currentTimeMillis()
@@ -79,8 +95,10 @@ class RelayListenerService : NotificationListenerService() {
         if (!isOwnTest && (now - lastFired) < cooldownMs) return
         recentDedupe[dedupeKey] = now
 
-        val eventType = classifyEventType(pkg, notification.category)
+        // Read title & text strictly in RAM for matching/classification — NEVER persisted!
         val titleInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+        val textInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+
         val favourites = mutableListOf<String>()
         val favArr = config.optJSONArray("favourites")
         if (favArr != null) {
@@ -99,11 +117,21 @@ class RelayListenerService : NotificationListenerService() {
             else -> "other"
         }
 
+        val aiEnabled = config.optBoolean("aiUrgencyEnabled", true)
+        val muteLowPromo = config.optBoolean("muteLowPromo", true)
+        val aiUrgency = if (aiEnabled) classifyUrgencyOffline("$titleInMemory $textInMemory") else null
+
         val urgency = when {
             eventType == "call" || notification.category == Notification.CATEGORY_ALARM -> "high"
             isFavourite -> "high"
+            aiUrgency != null -> aiUrgency
             eventType == "message" || eventType == "calendar" -> "normal"
             else -> "low"
+        }
+
+        // Skip promotional/low-priority noise when user enables Mute Promos
+        if (!isOwnTest && muteLowPromo && !isFavourite && urgency == "low" && eventType != "call") {
+            return
         }
 
         val patternKey = "${eventType}_${senderTier}_${urgency}"
@@ -111,13 +139,53 @@ class RelayListenerService : NotificationListenerService() {
 
         hapticEngine.playPattern(patternMap)
 
-        // Persist metadata ONLY — NEVER store notification title or message text
         appendMetadataEvent(
             sourceLabel = friendlyAppLabel(pkg, isOwnTest),
             eventType = eventType,
             senderTier = senderTier,
             urgency = urgency
         )
+    }
+
+    /**
+     * Runs the exported on-device Multinomial Naive Bayes weights strictly in RAM.
+     * Returns "high", "normal", "low", or null if model file is missing or confidence < 0.55.
+     */
+    private fun classifyUrgencyOffline(rawText: String): String? {
+        val modelFile = File(filesDir, MODEL_FILE)
+        if (!modelFile.exists()) return null
+        val tokens = rawText.lowercase(Locale.US)
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .split(Regex("\\s+"))
+            .filter { it.length >= 2 }
+        if (tokens.isEmpty()) return null
+
+        return try {
+            val root = JSONObject(modelFile.readText())
+            val priors = root.getJSONObject("logPrior")
+            val unseen = root.getJSONObject("unseenLogLikelihood")
+            val likes = root.getJSONObject("logLikelihood")
+            val classes = listOf("high", "normal", "low")
+            val scores = mutableMapOf<String, Double>()
+
+            for (c in classes) {
+                var s = priors.getDouble(c)
+                val unseenVal = unseen.getDouble(c)
+                val classLikes = likes.getJSONObject(c)
+                for (tok in tokens) {
+                    s += if (classLikes.has(tok)) classLikes.getDouble(tok) else unseenVal
+                }
+                scores[c] = s
+            }
+            val maxScore = scores.values.maxOrNull() ?: return null
+            val expMap = scores.mapValues { exp(it.value - maxScore) }
+            val sumExp = expMap.values.sum()
+            val best = expMap.maxByOrNull { it.value } ?: return null
+            val conf = best.value / sumExp
+            if (conf >= 0.55) best.key else null
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     private fun classifyEventType(pkg: String, category: String?): String {

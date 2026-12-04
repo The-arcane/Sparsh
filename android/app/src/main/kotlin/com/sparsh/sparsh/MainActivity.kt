@@ -1,11 +1,13 @@
 package com.sparsh.sparsh
 
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.ContactsContract
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -20,9 +22,11 @@ class MainActivity : FlutterActivity() {
         const val HEADING_EVENT_CHANNEL = "com.sparsh.app/heading"
         const val CONTEXT_EVENT_CHANNEL = "com.sparsh.app/context"
         const val TEST_CHANNEL_ID = "sparsh_relay_test"
+        const val REQ_PICK_CONTACT = 4201
     }
 
     private lateinit var hapticEngine: HapticEngine
+    private var pendingContactResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -98,13 +102,29 @@ class MainActivity : FlutterActivity() {
                         val args = call.arguments as? Map<*, *>
                         val patternsJson = args?.get("patternsJson") as? String
                         val configJson = args?.get("configJson") as? String
+                        val modelJson = args?.get("modelJson") as? String
                         if (patternsJson != null) {
                             File(filesDir, RelayListenerService.PATTERNS_FILE).writeText(patternsJson)
                         }
                         if (configJson != null) {
                             File(filesDir, RelayListenerService.CONFIG_FILE).writeText(configJson)
                         }
+                        if (modelJson != null) {
+                            File(filesDir, RelayListenerService.MODEL_FILE).writeText(modelJson)
+                        }
                         result.success(true)
+                    }
+                    "pickContact" -> {
+                        // Uses Android System Contact Picker — ZERO READ_CONTACTS permission required!
+                        pendingContactResult = result
+                        val intent = Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI)
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_PICK_CONTACT)
+                        } catch (_: Throwable) {
+                            pendingContactResult = null
+                            result.success(null)
+                        }
                     }
                     "getNativeEvents" -> {
                         val file = File(filesDir, RelayListenerService.EVENTS_FILE)
@@ -135,6 +155,36 @@ class MainActivity : FlutterActivity() {
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, CONTEXT_EVENT_CHANNEL)
             .setStreamHandler(ContextStreamHandler(applicationContext))
+    }
+
+    @Deprecated("Overrides FlutterActivity result hook for system contact picker")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_PICK_CONTACT) {
+            val cb = pendingContactResult
+            pendingContactResult = null
+            if (resultCode == Activity.RESULT_OK && data?.data != null) {
+                var displayName: String? = null
+                try {
+                    contentResolver.query(
+                        data.data!!,
+                        arrayOf(ContactsContract.Contacts.DISPLAY_NAME),
+                        null,
+                        null,
+                        null
+                    )?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            displayName = cursor.getString(0)
+                        }
+                    }
+                } catch (_: Throwable) {
+                    displayName = null
+                }
+                cb?.success(displayName)
+            } else {
+                cb?.success(null)
+            }
+        }
     }
 
     private fun postTestNotification(title: String) {

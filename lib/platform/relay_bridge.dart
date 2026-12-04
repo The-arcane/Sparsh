@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../hapticlang/compiler.dart';
 import '../hapticlang/spec.dart';
+import '../hapticlang/urgency_classifier.dart';
 
 class NativeRelayEvent {
   const NativeRelayEvent({
@@ -75,8 +76,16 @@ class RelayBridge {
     } catch (_) {}
   }
 
-  /// Precompiles all 36 NotificationMessage patterns into JSON and syncs to Kotlin
-  /// so background Relay runs with zero Dart-isolate dependency.
+  Future<String?> pickContact() async {
+    try {
+      return await _channel.invokeMethod<String>('pickContact');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Precompiles all 36 NotificationMessage patterns + offline Naive Bayes weights into JSON
+  /// and syncs to Kotlin so background Relay runs with zero Dart-isolate dependency.
   Future<void> syncRelayTable({
     required HapticCompiler compiler,
     required HardwareTier tier,
@@ -84,6 +93,12 @@ class RelayBridge {
     required EnvironmentContext context,
     required bool enabled,
     required List<String> favourites,
+    bool allowCalls = true,
+    bool allowMessages = true,
+    bool allowCalendar = true,
+    bool allowAlerts = false,
+    bool aiUrgencyEnabled = true,
+    bool muteLowPromo = true,
     int cooldownMs = 4000,
   }) async {
     final table = <String, dynamic>{};
@@ -106,13 +121,22 @@ class RelayBridge {
     final config = {
       'enabled': enabled,
       'favourites': favourites,
+      'allowCalls': allowCalls,
+      'allowMessages': allowMessages,
+      'allowCalendar': allowCalendar,
+      'allowAlerts': allowAlerts,
+      'aiUrgencyEnabled': aiUrgencyEnabled,
+      'muteLowPromo': muteLowPromo,
       'cooldownMs': cooldownMs,
     };
+
+    final modelJson = jsonEncode(OfflineUrgencyClassifier().exportWeightsJson());
 
     try {
       await _channel.invokeMethod('syncRelayData', {
         'patternsJson': jsonEncode(table),
         'configJson': jsonEncode(config),
+        'modelJson': modelJson,
       });
     } catch (_) {}
   }

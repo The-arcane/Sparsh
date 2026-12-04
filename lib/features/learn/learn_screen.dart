@@ -40,8 +40,8 @@ class LessonItem {
 const List<LessonModule> kLessonModules = [
   LessonModule(
     id: 'urgency',
-    title: '1. Urgency Preambles',
-    subtitle: 'Every message begins with how urgent it is (3 cues).',
+    title: '1. How Urgent Is It?',
+    subtitle: 'Every buzz starts by telling you if it can wait or needs attention now.',
     items: [
       LessonItem(title: 'Low Urgency', meaning: 'Gentle single short tap (S)', glyph: GlyphToken.urgLow),
       LessonItem(title: 'Normal Urgency', meaning: 'Steady single long pulse (L)', glyph: GlyphToken.urgNormal),
@@ -50,8 +50,8 @@ const List<LessonModule> kLessonModules = [
   ),
   LessonModule(
     id: 'nav_dir',
-    title: '2. Navigation Directions',
-    subtitle: 'Four orthogonal directional rhythms.',
+    title: '2. Which Way To Go?',
+    subtitle: 'Four easy-to-tell-apart rhythms for walking directions.',
     items: [
       LessonItem(title: 'Ahead', meaning: 'One firm long pulse (L)', glyph: GlyphToken.dirAhead),
       LessonItem(title: 'Left', meaning: 'Short tap then long sweep (S-L)', glyph: GlyphToken.dirLeft),
@@ -61,8 +61,8 @@ const List<LessonModule> kLessonModules = [
   ),
   LessonModule(
     id: 'nav_dist',
-    title: '3. Distance & Arrival',
-    subtitle: 'Count the short taps to know how far away you are.',
+    title: '3. How Far Away?',
+    subtitle: 'Count the quick taps to know how close your destination is.',
     items: [
       LessonItem(title: 'Near (<20m)', meaning: '1 short pulse (S)', glyph: GlyphToken.distNear),
       LessonItem(title: 'Medium (20–100m)', meaning: '2 short pulses (S-S)', glyph: GlyphToken.distMid),
@@ -72,8 +72,8 @@ const List<LessonModule> kLessonModules = [
   ),
   LessonModule(
     id: 'notify',
-    title: '4. Notifications & Senders',
-    subtitle: 'Know what arrived and who sent it without looking.',
+    title: '4. Calls, Messages & Alerts',
+    subtitle: 'Know what arrived and who sent it — without taking out your phone.',
     items: [
       LessonItem(title: 'Message', meaning: 'Two crisp taps (S-S)', glyph: GlyphToken.evMessage),
       LessonItem(title: 'Call', meaning: 'Two strong rings (L-L)', glyph: GlyphToken.evCall),
@@ -86,8 +86,8 @@ const List<LessonModule> kLessonModules = [
   ),
   LessonModule(
     id: 'composite',
-    title: '5. Full Composite Messages',
-    subtitle: 'Combining urgency, meaning, distance/sender, and confirmation.',
+    title: '5. Putting It All Together',
+    subtitle: 'Real full messages combining urgency, meaning, and who/where.',
     items: [
       LessonItem(
         title: 'Right · Near · Normal',
@@ -221,7 +221,7 @@ class LearnScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'Progressive Vocabulary (${completed.length}/${kLessonModules.length} complete)',
+          'Touch Lessons (${completed.length}/${kLessonModules.length} complete)',
           style: textTheme.titleLarge,
         ),
         const SizedBox(height: 10),
