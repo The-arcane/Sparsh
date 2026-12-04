@@ -5,6 +5,7 @@ import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
 import '../../hapticlang/vocabulary.dart';
 import '../../widgets/waveform_view.dart';
+import '../ai/smart_ai_screen.dart';
 import '../calibration/calibration_screen.dart';
 import '../status/tactile_status_sheet.dart';
 import '../tapback/tapback_screen.dart';
@@ -212,6 +213,13 @@ class LearnScreen extends ConsumerWidget {
                       ),
                       icon: const Icon(Icons.schedule_rounded),
                       label: const Text('Time & Battery'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SmartAiScreen()),
+                      ),
+                      icon: const Icon(Icons.auto_awesome_rounded),
+                      label: const Text('Smart AI'),
                     ),
                   ],
                 ),

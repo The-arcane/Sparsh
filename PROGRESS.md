@@ -28,7 +28,7 @@
 - 7 privacy-safe screenshots committed in `docs/screenshots/`.
 
 ## Exact Next Steps (5 Dec Morning)
-1. Connect **OnePlus 12R** via USB debugging → probe capabilities, install Sparsh, test cross-device Relay (`12R → 10R`).
+1. Add a 1-tap **Smart AI** quick-access button on the top screen so users & judges reach Offline Naive Bayes Urgency + Live Teaching in 1 tap.
 2. Run TalkBack accessibility walkthrough & 200% text-scale check.
-3. Run 4-participant study (`P01`–`P04`) in the afternoon → export CSV → update `README.md` & PPT with genuine results.
-4. Build final release APK, re-verify `aapt` (no `INTERNET`), push to public GitHub, record ≤5-min demo video, submit on 6 Dec.
+3. Run 4-participant study (`P01`–`P04`) in the afternoon on OnePlus 10R → export genuine CSV → update `README.md` & PPT with real results.
+4. Build final ARM64 release APK (with screen-off VIP fix + Smart AI shortcut), re-verify `aapt` (no `INTERNET`, no `READ_CONTACTS`), install on both OnePlus 10R & 12R, push to public GitHub, record ≤5-min demo video, and submit on 6 Dec.
