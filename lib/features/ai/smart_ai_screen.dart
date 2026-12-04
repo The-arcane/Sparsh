@@ -323,11 +323,18 @@ class _ProbBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          LinearProgressIndicator(
-            value: prob.clamp(0.0, 1.0),
-            minHeight: 7,
-            borderRadius: BorderRadius.circular(4),
-            color: color,
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: prob.clamp(0.0, 1.0)),
+            duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                ? Duration.zero
+                : const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+            builder: (_, val, _) => LinearProgressIndicator(
+              value: val,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(4),
+              color: color,
+            ),
           ),
         ],
       ),

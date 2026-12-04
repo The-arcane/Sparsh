@@ -116,7 +116,17 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ],
               ),
             ),
-          Expanded(child: bodyForTab(_tabIndex)),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              child: KeyedSubtree(
+                key: ValueKey(_tabIndex),
+                child: bodyForTab(_tabIndex),
+              ),
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

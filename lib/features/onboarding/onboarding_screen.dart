@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
+import '../../widgets/tactile_orb_3d.dart';
 import '../../widgets/waveform_view.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -20,6 +21,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _bgTestScheduled = false;
   bool _echoRunning = false;
   String? _echoSummary;
+  int _orbPulse = 0;
 
   @override
   void initState() {
@@ -120,9 +122,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           padding: const EdgeInsets.all(20),
           children: [
             if (_step == 0) ...[
-              const SizedBox(height: 16),
-              Icon(Icons.vibration_rounded, size: 52, color: scheme.primary),
-              const SizedBox(height: 20),
+              const SizedBox(height: 8),
+              Center(
+                child: TactileOrb3D(
+                  size: 164,
+                  pulseTrigger: _orbPulse,
+                  onTap: () {
+                    setState(() => _orbPulse++);
+                    _playSample(
+                      const NavigationMessage(
+                        direction: Direction.right,
+                        distance: DistanceBand.near,
+                        urgency: Urgency.normal,
+                        confirm: true,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 'Feel who, what and where — without looking.',
                 style: textTheme.headlineMedium,

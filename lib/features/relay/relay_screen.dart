@@ -6,9 +6,9 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
-import '../../hapticlang/spec.dart';
 import '../../hapticlang/urgency_classifier.dart';
 import '../../platform/relay_bridge.dart';
+import '../ai/smart_ai_screen.dart';
 
 class RelayScreen extends ConsumerStatefulWidget {
   const RelayScreen({super.key});
@@ -19,9 +19,8 @@ class RelayScreen extends ConsumerStatefulWidget {
 
 class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingObserver {
   final _bridge = RelayBridge();
-  OfflineUrgencyClassifier _classifier = OfflineUrgencyClassifier();
   final _favController = TextEditingController();
-  final _aiTestController = TextEditingController(text: 'Call me ASAP stuck outside!');
+  OfflineUrgencyClassifier _classifier = OfflineUrgencyClassifier();
 
   bool _listenerEnabled = false;
   bool _listenerConnected = false;
@@ -35,7 +34,6 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
 
   List<String> _favourites = [];
   List<NativeRelayEvent> _events = [];
-  UrgencyPrediction? _lastAiPred;
 
   @override
   void initState() {
@@ -48,7 +46,6 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _favController.dispose();
-    _aiTestController.dispose();
     super.dispose();
   }
 
@@ -122,28 +119,6 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
     );
   }
 
-  Future<void> _teachAi(Urgency label) async {
-    final text = _aiTestController.text.trim();
-    if (text.isEmpty) return;
-    _classifier.teachExample(text, label);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      'sparsh_ai_taught',
-      jsonEncode(_classifier.userExamples.map((e) => e.toJson()).toList()),
-    );
-    await _syncToNative();
-    await _testAiUrgency();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'AI learned "${text.length > 28 ? '${text.substring(0, 28)}…' : text}" as ${label.name.toUpperCase()} (synced offline).',
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _addFavouriteName(String raw) async {
     final name = raw.trim();
     if (name.isEmpty) return;
@@ -166,24 +141,6 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
     }
   }
 
-  Future<void> _testAiUrgency() async {
-    final text = _aiTestController.text.trim();
-    if (text.isEmpty) return;
-    final pred = _classifier.predict(text);
-    setState(() => _lastAiPred = pred);
-    final pattern = ref.read(hapticCompilerProvider).compile(
-          message: NotificationMessage(
-            eventType: NotifyEventType.message,
-            senderTier: SenderTier.known,
-            urgency: pred.urgency,
-          ),
-          tier: ref.read(effectiveTierProvider),
-          profile: ref.read(userProfileProvider),
-          context: ref.read(environmentContextProvider),
-        );
-    await ref.read(hapticBridgeProvider).playPattern(pattern);
-  }
-
   Future<void> _replayEvent(NativeRelayEvent ev) async {
     final pattern = ref.read(hapticCompilerProvider).compile(
           message: ev.toMessage(),
@@ -202,8 +159,9 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
     return RefreshIndicator(
       onRefresh: _refreshStatus,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
+          // 1. Connection & Master Toggle Card
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -223,7 +181,7 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                         child: Text(
                           _listenerEnabled
                               ? (_listenerConnected
-                                  ? 'Connected to Your Phone Notifications'
+                                  ? 'Connected to Your Notifications'
                                   : 'Access Granted (Connecting...)')
                               : 'Turn On Notification Access',
                           style: textTheme.titleMedium,
@@ -231,25 +189,36 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
-                    'Works automatically with WhatsApp, SMS, Phone Calls, Telegram, Gmail & '
-                    'Calendar — no login needed. Message text is checked in memory only and never saved.',
+                    'Automatically works with WhatsApp, SMS, Calls, Telegram, Gmail & Calendar. '
+                    'Text is checked in RAM only and never saved.',
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('Sparsh Touch Alerts', style: textTheme.titleMedium),
+                    subtitle: const Text('Feel who messaged or called — even with screen off.'),
+                    value: _relayActive,
+                    onChanged: (v) async {
+                      setState(() => _relayActive = v);
+                      await _syncToNative();
+                    },
+                  ),
+                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       FilledButton.icon(
                         onPressed: _bridge.openListenerSettings,
-                        icon: const Icon(Icons.settings_rounded),
+                        icon: const Icon(Icons.settings_rounded, size: 18),
                         label: Text(_listenerEnabled ? 'Manage Access' : 'Allow Access'),
                       ),
                       OutlinedButton.icon(
                         onPressed: _bridge.openBatterySettings,
-                        icon: const Icon(Icons.battery_saver_rounded),
+                        icon: const Icon(Icons.battery_saver_rounded, size: 18),
                         label: const Text('Battery Guide'),
                       ),
                     ],
@@ -258,76 +227,109 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: Text('Sparsh Touch Alerts', style: textTheme.titleMedium),
-                  subtitle: const Text('Feel who messaged or called even with your screen off.'),
-                  value: _relayActive,
-                  onChanged: (v) async {
-                    setState(() => _relayActive = v);
-                    await _syncToNative();
+          const SizedBox(height: 16),
+
+          // 2. Front-and-Center Passive Learning: "What Was That?"
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text('What Was That? (Recent Buzzes)', style: textTheme.titleLarge),
+              ),
+              if (_events.isNotEmpty)
+                TextButton(
+                  onPressed: () async {
+                    await _bridge.clearNativeEvents();
+                    await _refreshStatus();
                   },
+                  child: const Text('Clear'),
                 ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  title: const Text('Phone Calls'),
-                  value: _allowCalls,
-                  onChanged: (v) async {
-                    setState(() => _allowCalls = v);
-                    await _syncToNative();
-                  },
-                ),
-                SwitchListTile(
-                  title: const Text('WhatsApp, SMS & Chat Apps'),
-                  value: _allowMessages,
-                  onChanged: (v) async {
-                    setState(() => _allowMessages = v);
-                    await _syncToNative();
-                  },
-                ),
-                SwitchListTile(
-                  title: const Text('Calendar, Reminders & Alarms'),
-                  value: _allowCalendar,
-                  onChanged: (v) async {
-                    setState(() => _allowCalendar = v);
-                    await _syncToNative();
-                  },
-                ),
-                SwitchListTile(
-                  title: const Text('Other General App Alerts'),
-                  subtitle: const Text('Keep off to avoid buzzes from shopping or promo apps.'),
-                  value: _allowAlerts,
-                  onChanged: (v) async {
-                    setState(() => _allowAlerts = v);
-                    await _syncToNative();
-                  },
-                ),
-              ],
-            ),
+            ],
           ),
+          const SizedBox(height: 8),
+          if (_events.isEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Felt a buzz in your pocket? Every relayed alert appears here (metadata only, never message text) so you can tap Replay and learn effortlessly.',
+                      style: textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        await Permission.notification.request();
+                        await _syncToNative();
+                        await _bridge.triggerTestNotification(
+                          title: _favourites.isNotEmpty ? _favourites.first : 'Sparsh Demo',
+                        );
+                        await Future<void>.delayed(const Duration(milliseconds: 700));
+                        await _refreshStatus();
+                      },
+                      icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                      label: const Text('Send Test Notification'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else ...[
+            for (final ev in _events.take(4))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  child: ListTile(
+                    title: Text(ev.toMessage().summary, style: textTheme.titleMedium),
+                    subtitle: Text('${ev.sourceLabel} · ${ev.timestampIso}'),
+                    trailing: IconButton(
+                      tooltip: 'Replay haptic pattern',
+                      icon: Icon(Icons.replay_rounded, color: scheme.primary),
+                      onPressed: () => _replayEvent(ev),
+                    ),
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  await Permission.notification.request();
+                  await _syncToNative();
+                  await _bridge.triggerTestNotification(
+                    title: _favourites.isNotEmpty ? _favourites.first : 'Sparsh Demo',
+                  );
+                  await Future<void>.delayed(const Duration(milliseconds: 700));
+                  await _refreshStatus();
+                },
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                label: const Text('Send Test Buzz'),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
+
+          // 3. Priority Contacts (Zero-Permission System Contact Picker)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Priority Contacts (VIP Feel)', style: textTheme.titleMedium),
-                  const SizedBox(height: 6),
+                  Text('Priority Contacts (VIP Heartbeat)', style: textTheme.titleMedium),
+                  const SizedBox(height: 4),
                   Text(
-                    'Pick important people from your Contacts so their WhatsApp, SMS, or calls '
-                    'always play your unmistakable VIP touch pattern.',
+                    'Pick important people so their calls or WhatsApp messages play your unmistakable VIP cue — even with the screen off.',
                     style: textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
                       onPressed: _pickContact,
-                      icon: const Icon(Icons.contacts_rounded),
+                      icon: const Icon(Icons.contacts_rounded, size: 19),
                       label: const Text('Pick from Phone Contacts'),
                     ),
                   ),
@@ -338,8 +340,8 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                         child: TextField(
                           controller: _favController,
                           decoration: const InputDecoration(
-                            labelText: 'Or type a name',
-                            hintText: 'e.g. Mom, Dad',
+                            labelText: 'Or type name',
+                            hintText: 'e.g. Mom',
                             border: OutlineInputBorder(),
                           ),
                           onSubmitted: _addFavouriteName,
@@ -369,167 +371,86 @@ class _RelayScreenState extends ConsumerState<RelayScreen> with WidgetsBindingOb
                       ],
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () async {
-                        await Permission.notification.request();
-                        await _syncToNative();
-                        await _bridge.triggerTestNotification(
-                          title: _favourites.isNotEmpty ? _favourites.first : 'Sparsh Demo',
-                        );
-                        await Future<void>.delayed(const Duration(milliseconds: 700));
-                        await _refreshStatus();
-                      },
-                      icon: const Icon(Icons.notifications_active_rounded),
-                      label: const Text('Send Test Notification'),
-                    ),
-                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 12),
+
+          // 4. Clean App Sync & Smart AI Filter Card
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Smart Offline AI Priority', style: textTheme.titleMedium),
-                  const SizedBox(height: 4),
-                  Text(
-                    'On-device Multinomial Naive Bayes model (${_classifier.baseDocCount} base + '
-                    '${_classifier.userTaughtCount} user-taught examples, ${_classifier.vocabSize} words, '
-                    '<1 ms, 0 internet). Spots urgent messages/OTPs and mutes promo spam.',
-                    style: textTheme.bodyMedium,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Enable Offline AI Urgency'),
-                    value: _aiUrgencyEnabled,
-                    onChanged: (v) async {
-                      setState(() => _aiUrgencyEnabled = v);
-                      await _syncToNative();
-                    },
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Auto-Mute Promotional Spam'),
-                    value: _muteLowPromo,
-                    onChanged: (v) async {
-                      setState(() => _muteLowPromo = v);
-                      await _syncToNative();
-                    },
-                  ),
-                  const Divider(height: 20),
-                  Text('Try Offline AI on Any Sample Message:', style: textTheme.labelLarge),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _aiTestController,
-                          decoration: const InputDecoration(
-                            hintText: 'Type sample message...',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: _testAiUrgency,
-                        child: const Text('Feel'),
-                      ),
-                    ],
-                  ),
-                  if (_lastAiPred != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      'Predicted: ${_lastAiPred!.urgency.name.toUpperCase()} '
-                      '(${(_lastAiPred!.confidence * 100).round()}% confidence · '
-                      '${_lastAiPred!.latencyMicros} µs offline)',
-                      style: textTheme.labelLarge?.copyWith(
-                        color: _lastAiPred!.urgency == Urgency.high
-                            ? scheme.error
-                            : scheme.primary,
-                      ),
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: const Text('Phone Calls'),
+                  value: _allowCalls,
+                  onChanged: (v) async {
+                    setState(() => _allowCalls = v);
+                    await _syncToNative();
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('WhatsApp, SMS & Chat Apps'),
+                  value: _allowMessages,
+                  onChanged: (v) async {
+                    setState(() => _allowMessages = v);
+                    await _syncToNative();
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('Calendar, Reminders & Alarms'),
+                  value: _allowCalendar,
+                  onChanged: (v) async {
+                    setState(() => _allowCalendar = v);
+                    await _syncToNative();
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('Other General App Alerts'),
+                  subtitle: const Text('Keep off to silence shopping & promo apps.'),
+                  value: _allowAlerts,
+                  onChanged: (v) async {
+                    setState(() => _allowAlerts = v);
+                    await _syncToNative();
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('Smart Offline AI Urgency'),
+                  subtitle: const Text('Spots emergencies/OTPs & auto-mutes promo spam.'),
+                  value: _aiUrgencyEnabled,
+                  onChanged: (v) async {
+                    setState(() => _aiUrgencyEnabled = v);
+                    await _syncToNative();
+                  },
+                ),
+                SwitchListTile(
+                  title: const Text('Auto-Mute Promotional Spam'),
+                  value: _muteLowPromo,
+                  onChanged: (v) async {
+                    setState(() => _muteLowPromo = v);
+                    await _syncToNative();
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SmartAiScreen()),
+                        );
+                        await _loadState();
+                      },
+                      icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                      label: const Text('Test & Teach Offline AI'),
                     ),
-                    if (_lastAiPred!.matchedSignals.isNotEmpty)
-                      Text(
-                        'Signals: ${_lastAiPred!.matchedSignals.join(', ')}',
-                        style: textTheme.bodyMedium,
-                      ),
-                  ],
-                  const SizedBox(height: 10),
-                  Text('Teach Your Offline AI (On-Device Learning):', style: textTheme.bodyMedium),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => _teachAi(Urgency.high),
-                        child: const Text('Teach: Urgent'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => _teachAi(Urgency.normal),
-                        child: const Text('Teach: Normal'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => _teachAi(Urgency.low),
-                        child: const Text('Teach: Spam'),
-                      ),
-                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('What Was That? (Recent Buzzes)', style: textTheme.titleLarge),
-              if (_events.isNotEmpty)
-                TextButton(
-                  onPressed: () async {
-                    await _bridge.clearNativeEvents();
-                    await _refreshStatus();
-                  },
-                  child: const Text('Clear'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (_events.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  'No buzzes logged yet. Turn on Sparsh Touch Alerts and tap "Send Test Notification" '
-                  'to see and replay recent alerts here.',
-                  style: textTheme.bodyMedium,
-                ),
-              ),
-            )
-          else
-            for (final ev in _events)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: ListTile(
-                    title: Text(ev.toMessage().summary, style: textTheme.titleMedium),
-                    subtitle: Text('${ev.sourceLabel} · ${ev.timestampIso}'),
-                    trailing: IconButton(
-                      tooltip: 'Replay haptic pattern',
-                      icon: Icon(Icons.replay_rounded, color: scheme.primary),
-                      onPressed: () => _replayEvent(ev),
-                    ),
-                  ),
-                ),
-              ),
         ],
       ),
     );

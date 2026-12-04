@@ -3,24 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
-import '../../hapticlang/vocabulary.dart';
+import '../../widgets/spring_press.dart';
+import '../../widgets/tactile_orb_3d.dart';
 import '../../widgets/waveform_view.dart';
 import '../ai/smart_ai_screen.dart';
 import '../calibration/calibration_screen.dart';
 import '../status/tactile_status_sheet.dart';
-import '../tapback/tapback_screen.dart';
+import '../studio/studio_screen.dart';
 
 class LessonModule {
   const LessonModule({
     required this.id,
     required this.title,
     required this.subtitle,
+    required this.metaphor,
     required this.items,
   });
 
   final String id;
   final String title;
   final String subtitle;
+  final String metaphor;
   final List<LessonItem> items;
 }
 
@@ -28,12 +31,14 @@ class LessonItem {
   const LessonItem({
     required this.title,
     required this.meaning,
+    required this.feelCue,
     this.glyph,
     this.message,
   });
 
   final String title;
   final String meaning;
+  final String feelCue;
   final GlyphToken? glyph;
   final SemanticMessage? message;
 }
@@ -42,76 +47,141 @@ const List<LessonModule> kLessonModules = [
   LessonModule(
     id: 'urgency',
     title: '1. How Urgent Is It?',
-    subtitle: 'Every buzz starts by telling you if it can wait or needs attention now.',
+    subtitle: 'Tell an emergency from a casual ping instantly.',
+    metaphor: '3 fast knocks = Urgent · 1 calm pulse = Normal',
     items: [
-      LessonItem(title: 'Low Urgency', meaning: 'Gentle single short tap (S)', glyph: GlyphToken.urgLow),
-      LessonItem(title: 'Normal Urgency', meaning: 'Steady single long pulse (L)', glyph: GlyphToken.urgNormal),
-      LessonItem(title: 'High Urgency', meaning: 'Three rapid sharp bursts (S-S-S)', glyph: GlyphToken.urgHigh),
+      LessonItem(
+        title: 'Low Priority',
+        meaning: 'One gentle whisper tap — can wait.',
+        feelCue: 'Whisper tap',
+        glyph: GlyphToken.urgLow,
+      ),
+      LessonItem(
+        title: 'Normal',
+        meaning: 'One calm, steady pulse.',
+        feelCue: 'Calm pulse',
+        glyph: GlyphToken.urgNormal,
+      ),
+      LessonItem(
+        title: 'Urgent!',
+        meaning: 'Three fast knocks on a door — look now.',
+        feelCue: '3 fast knocks',
+        glyph: GlyphToken.urgHigh,
+      ),
     ],
   ),
   LessonModule(
     id: 'nav_dir',
     title: '2. Which Way To Go?',
-    subtitle: 'Four easy-to-tell-apart rhythms for walking directions.',
+    subtitle: 'Four unmistakable directional feels for eyes-free homing.',
+    metaphor: 'Lean left, lean right, firm forward, or heavy turn-back',
     items: [
-      LessonItem(title: 'Ahead', meaning: 'One firm long pulse (L)', glyph: GlyphToken.dirAhead),
-      LessonItem(title: 'Left', meaning: 'Short tap then long sweep (S-L)', glyph: GlyphToken.dirLeft),
-      LessonItem(title: 'Right', meaning: 'Long sweep then short tap (L-S)', glyph: GlyphToken.dirRight),
-      LessonItem(title: 'Behind', meaning: 'Two heavy long pulses (L-L)', glyph: GlyphToken.dirBehind),
+      LessonItem(
+        title: 'Straight Ahead',
+        meaning: 'One firm forward pulse.',
+        feelCue: 'Steady forward',
+        glyph: GlyphToken.dirAhead,
+      ),
+      LessonItem(
+        title: 'Turn Left',
+        meaning: 'Quick tap leading into a long sweep.',
+        feelCue: 'Tap → Sweep',
+        glyph: GlyphToken.dirLeft,
+      ),
+      LessonItem(
+        title: 'Turn Right',
+        meaning: 'Long sweep ending in a crisp tap.',
+        feelCue: 'Sweep → Tap',
+        glyph: GlyphToken.dirRight,
+      ),
+      LessonItem(
+        title: 'Behind You',
+        meaning: 'Two heavy pulses — turn around.',
+        feelCue: 'Double heavy',
+        glyph: GlyphToken.dirBehind,
+      ),
     ],
   ),
   LessonModule(
     id: 'nav_dist',
     title: '3. How Far Away?',
-    subtitle: 'Count the quick taps to know how close your destination is.',
+    subtitle: 'Like sonar taps: count them to sense distance.',
+    metaphor: '1 sonar tap = Close · 2 = Medium · 3 = Far',
     items: [
-      LessonItem(title: 'Near (<20m)', meaning: '1 short pulse (S)', glyph: GlyphToken.distNear),
-      LessonItem(title: 'Medium (20–100m)', meaning: '2 short pulses (S-S)', glyph: GlyphToken.distMid),
-      LessonItem(title: 'Far (>100m)', meaning: '3 short pulses (S-S-S)', glyph: GlyphToken.distFar),
-      LessonItem(title: 'Arrived / Confirmed', meaning: 'Rising short-long cue (S-L)', glyph: GlyphToken.navConfirmYes),
+      LessonItem(
+        title: 'Very Close (<20m)',
+        meaning: '1 crisp sonar tap — almost there.',
+        feelCue: '1 sonar tap',
+        glyph: GlyphToken.distNear,
+      ),
+      LessonItem(
+        title: 'Medium (20–100m)',
+        meaning: '2 sonar taps — short walk ahead.',
+        feelCue: '2 sonar taps',
+        glyph: GlyphToken.distMid,
+      ),
+      LessonItem(
+        title: 'Far (>100m)',
+        meaning: '3 sonar taps — keep heading this way.',
+        feelCue: '3 sonar taps',
+        glyph: GlyphToken.distFar,
+      ),
+      LessonItem(
+        title: 'You Arrived!',
+        meaning: 'Rising tap-to-sweep celebration cue.',
+        feelCue: 'Arrival rise',
+        glyph: GlyphToken.navConfirmYes,
+      ),
     ],
   ),
   LessonModule(
     id: 'notify',
-    title: '4. Calls, Messages & Alerts',
-    subtitle: 'Know what arrived and who sent it — without taking out your phone.',
+    title: '4. Calls, Messages & VIPs',
+    subtitle: 'Know who reached out without pulling your phone from your pocket.',
+    metaphor: 'Double tap = Chat · Double ring = Call · Heartbeat = VIP',
     items: [
-      LessonItem(title: 'Message', meaning: 'Two crisp taps (S-S)', glyph: GlyphToken.evMessage),
-      LessonItem(title: 'Call', meaning: 'Two strong rings (L-L)', glyph: GlyphToken.evCall),
-      LessonItem(title: 'Calendar / Reminder', meaning: 'Short-Long chime feel (S-L)', glyph: GlyphToken.evCalendar),
-      LessonItem(title: 'System / Alert', meaning: 'Long-Short warning (L-S)', glyph: GlyphToken.evAlert),
-      LessonItem(title: 'Favourite Sender', meaning: 'Prominent Long-Short (L-S)', glyph: GlyphToken.senderFav),
-      LessonItem(title: 'Known Contact', meaning: 'Single Long pulse (L)', glyph: GlyphToken.senderKnown),
-      LessonItem(title: 'Other', meaning: 'Light Short tap (S)', glyph: GlyphToken.senderOther),
+      LessonItem(
+        title: 'Message (WhatsApp / SMS)',
+        meaning: 'Two quick, friendly chat taps.',
+        feelCue: 'Chat double-tap',
+        glyph: GlyphToken.evMessage,
+      ),
+      LessonItem(
+        title: 'Incoming Call',
+        meaning: 'Two strong, steady phone rings.',
+        feelCue: 'Double ring',
+        glyph: GlyphToken.evCall,
+      ),
+      LessonItem(
+        title: 'Calendar / Reminder',
+        meaning: 'Gentle tap-to-chime reminder feel.',
+        feelCue: 'Chime rise',
+        glyph: GlyphToken.evCalendar,
+      ),
+      LessonItem(
+        title: 'General Alert',
+        meaning: 'Firm sweep-to-tap attention feel.',
+        feelCue: 'Alert cue',
+        glyph: GlyphToken.evAlert,
+      ),
+      LessonItem(
+        title: 'VIP Priority Contact',
+        meaning: 'Prominent heartbeat-style signature for Mom, Dad, or VIPs.',
+        feelCue: 'VIP heartbeat',
+        glyph: GlyphToken.senderFav,
+      ),
     ],
   ),
   LessonModule(
     id: 'composite',
     title: '5. Putting It All Together',
-    subtitle: 'Real full messages combining urgency, meaning, and who/where.',
+    subtitle: 'Full real-world touch phrases you will feel every day.',
+    metaphor: 'Urgency + What/Where + Who/Distance',
     items: [
       LessonItem(
-        title: 'Right · Near · Normal',
-        meaning: 'L (Normal) · L-S (Right) · S (Near) · S',
-        message: NavigationMessage(
-          direction: Direction.right,
-          distance: DistanceBand.near,
-          urgency: Urgency.normal,
-        ),
-      ),
-      LessonItem(
-        title: 'Left · Mid · High · Arrived',
-        meaning: 'S-S-S (High) · S-L (Left) · S-S (Mid) · S-L (Confirm)',
-        message: NavigationMessage(
-          direction: Direction.left,
-          distance: DistanceBand.mid,
-          urgency: Urgency.high,
-          confirm: true,
-        ),
-      ),
-      LessonItem(
-        title: 'Favourite Message · Normal',
-        meaning: 'L (Normal) · S-S (Message) · L-S (Favourite)',
+        title: 'VIP WhatsApp Message',
+        meaning: 'Calm pulse · Chat double-tap · VIP heartbeat',
+        feelCue: 'VIP Chat',
         message: NotificationMessage(
           eventType: NotifyEventType.message,
           senderTier: SenderTier.favourite,
@@ -119,19 +189,41 @@ const List<LessonModule> kLessonModules = [
         ),
       ),
       LessonItem(
-        title: 'Urgent Call · Favourite',
-        meaning: 'S-S-S (High) · L-L (Call) · L-S (Favourite)',
+        title: 'Urgent VIP Call',
+        meaning: '3 fast knocks · Double ring · VIP heartbeat',
+        feelCue: 'Urgent Call',
         message: NotificationMessage(
           eventType: NotifyEventType.call,
           senderTier: SenderTier.favourite,
           urgency: Urgency.high,
         ),
       ),
+      LessonItem(
+        title: 'Turn Right · Very Close',
+        meaning: 'Calm pulse · Turn Right · 1 sonar tap',
+        feelCue: 'Nav Cue',
+        message: NavigationMessage(
+          direction: Direction.right,
+          distance: DistanceBand.near,
+          urgency: Urgency.normal,
+        ),
+      ),
+      LessonItem(
+        title: 'Arrived at Destination',
+        meaning: '3 fast knocks · Turn Left · Arrival rise',
+        feelCue: 'Arrived!',
+        message: NavigationMessage(
+          direction: Direction.left,
+          distance: DistanceBand.near,
+          urgency: Urgency.high,
+          confirm: true,
+        ),
+      ),
     ],
   ),
 ];
 
-class LearnScreen extends ConsumerWidget {
+class LearnScreen extends ConsumerStatefulWidget {
   const LearnScreen({
     super.key,
     required this.onOpenPractice,
@@ -144,22 +236,84 @@ class LearnScreen extends ConsumerWidget {
   final VoidCallback onOpenLab;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final completedAsync = ref.watch(completedLessonsProvider);
-    final completed = completedAsync.valueOrNull ?? const <String>{};
+  ConsumerState<LearnScreen> createState() => _LearnScreenState();
+}
+
+class _LearnScreenState extends ConsumerState<LearnScreen> {
+  int _orbDemoIndex = 0;
+  int _orbPulseTrigger = 0;
+
+  static const _orbDemos = <(String, String, SemanticMessage)>[
+    (
+      '3 fast knocks → Urgent!',
+      'Tap orb to feel next real-world cue',
+      NotificationMessage(
+        eventType: NotifyEventType.call,
+        senderTier: SenderTier.favourite,
+        urgency: Urgency.high,
+      ),
+    ),
+    (
+      'Calm pulse + VIP heartbeat',
+      'Priority WhatsApp message from Mom or a VIP',
+      NotificationMessage(
+        eventType: NotifyEventType.message,
+        senderTier: SenderTier.favourite,
+        urgency: Urgency.normal,
+      ),
+    ),
+    (
+      'Sweep → Tap · Turn Right',
+      'Eyes-free directional cue, very close (<20m)',
+      NavigationMessage(
+        direction: Direction.right,
+        distance: DistanceBand.near,
+        urgency: Urgency.normal,
+      ),
+    ),
+    (
+      'Arrival Rise → Confirmed!',
+      'Positive confirmation you can feel in your pocket',
+      ConfirmationMessage(positive: true, urgency: Urgency.normal),
+    ),
+  ];
+
+  Future<void> _onTapOrb() async {
+    final (_, _, msg) = _orbDemos[_orbDemoIndex];
+    final pattern = ref.read(hapticCompilerProvider).compile(
+          message: msg,
+          tier: ref.read(effectiveTierProvider),
+          profile: ref.read(userProfileProvider),
+          context: ref.read(environmentContextProvider),
+        );
+    setState(() {
+      _orbPulseTrigger++;
+      _orbDemoIndex = (_orbDemoIndex + 1) % _orbDemos.length;
+    });
+    await ref.read(hapticBridgeProvider).playPattern(pattern);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final completed = ref.watch(completedLessonsProvider).valueOrNull ?? const <String>{};
     final profile = ref.watch(userProfileProvider);
     final participantId = ref.watch(activeParticipantIdProvider);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
+    final activeIdx = (_orbPulseTrigger == 0)
+        ? 0
+        : (_orbDemoIndex - 1 + _orbDemos.length) % _orbDemos.length;
+    final (demoTitle, demoSub, demoMsg) = _orbDemos[activeIdx];
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        // 1. Sleek Hero Card with Interactive 3D Tactile Orb
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
@@ -176,88 +330,52 @@ class LearnScreen extends ConsumerWidget {
                       ),
                       child: Text(
                         profile.isCalibrated
-                            ? 'Speed: ${profile.baseUnitMs} ms'
-                            : 'Standard Speed (70 ms)',
+                            ? 'Personal Speed · ${profile.baseUnitMs} ms'
+                            : 'Standard Speed · 70 ms',
                         style: textTheme.labelLarge?.copyWith(color: scheme.primary, fontSize: 12),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: onOpenAssessment,
-                    icon: const Icon(Icons.quiz_rounded),
-                    label: const Text('Start Recognition Test'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: onOpenPractice,
-                        icon: const Icon(Icons.fitness_center_rounded, size: 18),
-                        label: const Text('Practice'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const CalibrationScreen()),
-                          );
-                        },
-                        icon: const Icon(Icons.tune_rounded, size: 18),
-                        label: const Text('Calibrate'),
-                      ),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 8),
+                TactileOrb3D(
+                  size: 168,
+                  isUrgent: demoMsg.urgency == Urgency.high && _orbPulseTrigger > 0,
+                  pulseTrigger: _orbPulseTrigger,
+                  onTap: _onTapOrb,
+                  semanticLabel: 'Tap to feel live HapticLang demo: $demoTitle',
+                ),
+                Text(
+                  _orbPulseTrigger == 0 ? 'Tap the orb to feel Sparsh' : demoTitle,
+                  style: textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  demoSub,
+                  style: textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
+                      flex: 6,
+                      child: FilledButton.icon(
+                        onPressed: widget.onOpenAssessment,
+                        icon: const Icon(Icons.quiz_rounded, size: 19),
+                        label: const Text('Start Test'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 5,
                       child: OutlinedButton.icon(
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const SmartAiScreen()),
                         ),
-                        icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                        icon: const Icon(Icons.auto_awesome_rounded, size: 19),
                         label: const Text('Smart AI'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
-                        ),
-                        icon: const Icon(Icons.touch_app_rounded, size: 18),
-                        label: const Text('Tap-Back'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: onOpenLab,
-                        icon: const Icon(Icons.science_outlined, size: 18),
-                        label: const Text('Sparsh Lab'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const TactileStatusScreen()),
-                        ),
-                        icon: const Icon(Icons.schedule_rounded, size: 18),
-                        label: const Text('Time & Battery'),
                       ),
                     ),
                   ],
@@ -266,33 +384,151 @@ class LearnScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Touch Lessons (${completed.length}/${kLessonModules.length} complete)',
-          style: textTheme.titleLarge,
+        const SizedBox(height: 14),
+
+        // 2. Clean 4-Tile Quick Strip (Uncluttered, Consumer-Grade)
+        Row(
+          children: [
+            Expanded(
+              child: _QuickTile(
+                icon: Icons.fitness_center_rounded,
+                label: 'Practice',
+                onTap: widget.onOpenPractice,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickTile(
+                icon: Icons.tune_rounded,
+                label: 'Calibrate',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CalibrationScreen()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickTile(
+                icon: Icons.schedule_rounded,
+                label: 'Status',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TactileStatusScreen()),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickTile(
+                icon: Icons.science_outlined,
+                label: 'Studio',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const StudioScreen()),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 22),
+
+        // 3. Progressive Touch Lessons with Real-World Metaphors
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text('Touch Lessons', style: textTheme.titleLarge),
+            ),
+            Text(
+              '${completed.length}/${kLessonModules.length} done',
+              style: textTheme.labelLarge?.copyWith(color: scheme.primary),
+            ),
+          ],
         ),
         const SizedBox(height: 10),
         for (final module in kLessonModules)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                title: Text(module.title, style: textTheme.titleMedium),
-                subtitle: Text(module.subtitle, style: textTheme.bodyMedium),
-                trailing: completed.contains(module.id)
-                    ? Icon(Icons.check_circle_rounded, color: scheme.primary, semanticLabel: 'Completed')
-                    : const Icon(Icons.chevron_right_rounded),
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => LessonDetailScreen(module: module)),
-                  );
-                  ref.invalidate(completedLessonsProvider);
-                },
+            child: SpringPress(
+              onTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => LessonDetailScreen(module: module)),
+                );
+                ref.invalidate(completedLessonsProvider);
+              },
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(module.title, style: textTheme.titleMedium),
+                            const SizedBox(height: 3),
+                            Text(module.subtitle, style: textTheme.bodyMedium),
+                            const SizedBox(height: 6),
+                            Text(
+                              module.metaphor,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: scheme.primary,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      completed.contains(module.id)
+                          ? Icon(Icons.check_circle_rounded,
+                              color: scheme.primary, semanticLabel: 'Completed')
+                          : Icon(Icons.chevron_right_rounded, color: scheme.outline),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+class _QuickTile extends StatelessWidget {
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return SpringPress(
+      onTap: onTap,
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: scheme.primary, size: 22),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelLarge?.copyWith(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -354,6 +590,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen>
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.module.title)),
@@ -367,7 +604,6 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen>
               Builder(builder: (context) {
                 final item = widget.module.items[i];
                 final pattern = _compileItem(item);
-                final rhythm = item.glyph != null ? HapticVocabulary.of(item.glyph!).rhythmCode : null;
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -377,17 +613,30 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
                             children: [
-                              Expanded(
-                                child: Text(item.title, style: textTheme.titleMedium),
+                              Text(item.title, style: textTheme.titleMedium),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: scheme.primary.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  item.feelCue,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: scheme.primary,
+                                    fontSize: 12,
+                                  ),
+                                ),
                               ),
-                              if (rhythm != null)
-                                Chip(label: Text(rhythm)),
                             ],
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
                           Text(item.meaning, style: textTheme.bodyMedium),
                           const SizedBox(height: 12),
                           AnimatedBuilder(
@@ -408,7 +657,7 @@ class _LessonDetailScreenState extends ConsumerState<LessonDetailScreen>
                             child: OutlinedButton.icon(
                               onPressed: () => _playItem(i, item),
                               icon: const Icon(Icons.play_arrow_rounded),
-                              label: Text('Feel Pattern (${pattern.totalMs} ms)'),
+                              label: Text('Feel It (${pattern.totalMs} ms)'),
                             ),
                           ),
                         ],

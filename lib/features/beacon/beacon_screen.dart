@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +9,7 @@ import '../../core/database.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
 import 'beacon_math.dart';
+import 'beacon_radar_painter.dart';
 
 class BeaconScreen extends ConsumerStatefulWidget {
   const BeaconScreen({super.key});
@@ -319,13 +319,10 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (relAngle != null)
-                  Transform.rotate(
-                    angle: relAngle * math.pi / 180.0,
-                    child: Icon(Icons.navigation_rounded, size: 72, color: scheme.primary),
-                  )
-                else
-                  const CircularProgressIndicator(),
+                BeaconRadar3D(
+                  relativeAngleDeg: relAngle,
+                  isArrived: msg?.confirm == true,
+                ),
                 const SizedBox(height: 10),
                 Text(
                   msg?.summary ?? 'Waiting for GPS & compass heading...',

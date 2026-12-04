@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Quick-reference HapticLang v1 cheat sheet modal so users & judges
-/// can glance at every touch rhythm in 1 tap from anywhere in Sparsh.
+/// Quick-reference Sparsh Touch Guide built around intuitive real-world metaphors
+/// (zero Morse-code feel) so anyone understands Sparsh in 60 seconds.
 void showHapticCheatSheet(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
@@ -13,7 +13,7 @@ void showHapticCheatSheet(BuildContext context) {
       return SafeArea(
         child: DraggableScrollableSheet(
           expand: false,
-          initialChildSize: 0.65,
+          initialChildSize: 0.68,
           minChildSize: 0.4,
           maxChildSize: 0.9,
           builder: (_, controller) => ListView(
@@ -23,33 +23,32 @@ void showHapticCheatSheet(BuildContext context) {
               Text('Sparsh Touch Guide', style: textTheme.titleLarge),
               const SizedBox(height: 4),
               Text(
-                'S = Short crisp tap (~60 ms)  ·  L = Long steady buzz (~224 ms)',
+                'No Morse code to memorize — every feel mirrors a real-world gesture.',
                 style: textTheme.bodyMedium?.copyWith(color: scheme.primary),
               ),
               const SizedBox(height: 14),
               const _CheatGroup('1. How Urgent Is It?', [
-                ('Low Priority', 'S'),
-                ('Normal', 'L'),
-                ('Urgent!', 'S – S – S'),
+                ('Low Priority', '1 whisper tap'),
+                ('Normal', '1 calm pulse'),
+                ('Urgent!', '3 fast knocks'),
               ]),
               const _CheatGroup('2. Which Way To Go?', [
-                ('Straight Ahead', 'L'),
-                ('Turn Left', 'S – L'),
-                ('Turn Right', 'L – S'),
-                ('Behind You', 'L – L'),
+                ('Straight Ahead', '1 firm forward'),
+                ('Turn Left', 'Tap → Sweep'),
+                ('Turn Right', 'Sweep → Tap'),
+                ('Behind You', '2 heavy pulses'),
               ]),
-              const _CheatGroup('3. How Far Away?', [
-                ('Very Close (<20m)', 'S'),
-                ('Medium (20–100m)', 'S – S'),
-                ('Far (>100m)', 'S – S – S'),
-                ('You Arrived!', 'S – L'),
+              const _CheatGroup('3. How Far Away? (Sonar)', [
+                ('Very Close (<20m)', '1 sonar tap'),
+                ('Medium (20–100m)', '2 sonar taps'),
+                ('Far (>100m)', '3 sonar taps'),
+                ('You Arrived!', 'Arrival rise'),
               ]),
-              const _CheatGroup('4. Calls, Messages & Alerts', [
-                ('Message (WhatsApp/SMS)', 'S – S'),
-                ('Incoming Call', 'L – L'),
-                ('Calendar / Reminder', 'S – L'),
-                ('General Alert', 'L – S'),
-                ('VIP Priority Contact', 'L – S'),
+              const _CheatGroup('4. Calls, Chats & VIPs', [
+                ('WhatsApp / SMS', 'Chat double-tap'),
+                ('Incoming Call', 'Double ring'),
+                ('Calendar / Alarm', 'Chime rise'),
+                ('VIP Contact', 'VIP heartbeat'),
               ]),
             ],
           ),
@@ -78,13 +77,14 @@ class _CheatGroup extends StatelessWidget {
             children: [
               Text(title, style: textTheme.titleMedium),
               const SizedBox(height: 8),
-              for (final (label, code) in rows)
+              for (final (label, cue) in rows)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(label, style: textTheme.bodyMedium),
+                      Flexible(child: Text(label, style: textTheme.bodyMedium)),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                         decoration: BoxDecoration(
@@ -92,8 +92,8 @@ class _CheatGroup extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          code,
-                          style: textTheme.labelLarge?.copyWith(color: scheme.primary),
+                          cue,
+                          style: textTheme.labelLarge?.copyWith(color: scheme.primary, fontSize: 12.5),
                         ),
                       ),
                     ],
