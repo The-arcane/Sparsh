@@ -1,0 +1,273 @@
+package com.sparsh.sparsh
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+
+class HapticEngine(private val context: Context) {
+
+    private val vibrator: Vibrator? by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    fun getCapabilities(): Map<String, Any?> {
+        val vib = vibrator
+        val hasVibrator = vib?.hasVibrator() == true
+        val hasAmplitudeControl = if (hasVibrator) vib?.hasAmplitudeControl() == true else false
+
+        val primitiveMap = mutableMapOf<String, Boolean>(
+            "click" to false,
+            "tick" to false,
+            "thud" to false,
+            "quick_rise" to false,
+            "low_tick" to false,
+            "spin" to false,
+            "slow_rise" to false
+        )
+
+        var supportsComposition = false
+        if (hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && vib != null) {
+            supportsComposition = true
+            val ids = intArrayOf(
+                VibrationEffect.Composition.PRIMITIVE_CLICK,
+                VibrationEffect.Composition.PRIMITIVE_TICK,
+                VibrationEffect.Composition.PRIMITIVE_QUICK_RISE,
+                VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
+            )
+            val results = vib.arePrimitivesSupported(*ids)
+            if (results.size == 4) {
+                primitiveMap["click"] = results[0]
+                primitiveMap["tick"] = results[1]
+                primitiveMap["quick_rise"] = results[2]
+                primitiveMap["slow_rise"] = results[3]
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val ids31 = intArrayOf(
+                    VibrationEffect.Composition.PRIMITIVE_THUD,
+                    VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    VibrationEffect.Composition.PRIMITIVE_SPIN
+                )
+                val res31 = vib.arePrimitivesSupported(*ids31)
+                if (res31.size == 3) {
+                    primitiveMap["thud"] = res31[0]
+                    primitiveMap["low_tick"] = res31[1]
+                    primitiveMap["spin"] = res31[2]
+                }
+            }
+        }
+
+        val hasFrequencyControl = if (hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vib != null) {
+            try {
+                vib.hasFrequencyControl()
+            } catch (_: Throwable) {
+                false
+            }
+        } else {
+            false
+        }
+
+        val resonantFrequencyHz: Double? = if (hasVibrator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && vib != null) {
+            try {
+                val f = vib.resonantFrequency
+                if (f.isNaN() || f <= 0f) null else f.toDouble()
+            } catch (_: Throwable) {
+                null
+            }
+        } else {
+            null
+        }
+
+        val areEnvelopeEffectsSupported = if (hasVibrator && Build.VERSION.SDK_INT >= 36 && vib != null) {
+            try {
+                vib.areEnvelopeEffectsSupported()
+            } catch (_: Throwable) {
+                false
+            }
+        } else {
+            false
+        }
+
+        val coreRichPrimitives = (primitiveMap["click"] == true) &&
+            (primitiveMap["tick"] == true) &&
+            (primitiveMap["thud"] == true || primitiveMap["quick_rise"] == true)
+
+        val detectedTier = when {
+            !hasVibrator -> "none"
+            hasAmplitudeControl && coreRichPrimitives -> "rich"
+            hasAmplitudeControl -> "amplitude"
+            else -> "binary"
+        }
+
+        return mapOf(
+            "model" to Build.MODEL,
+            "manufacturer" to Build.MANUFACTURER,
+            "device" to Build.DEVICE,
+            "sdkInt" to Build.VERSION.SDK_INT,
+            "androidRelease" to Build.VERSION.RELEASE,
+            "hasVibrator" to hasVibrator,
+            "hasAmplitudeControl" to hasAmplitudeControl,
+            "supportsComposition" to supportsComposition,
+            "supportedPrimitives" to primitiveMap,
+            "hasFrequencyControl" to hasFrequencyControl,
+            "resonantFrequencyHz" to resonantFrequencyHz,
+            "areEnvelopeEffectsSupported" to areEnvelopeEffectsSupported,
+            "detectedTier" to detectedTier
+        )
+    }
+
+    fun playPattern(pattern: Map<*, *>): Map<String, Any> {
+        val vib = vibrator
+        if (vib == null || !vib.hasVibrator()) {
+            return mapOf("played" to false, "reason" to "no_vibrator")
+        }
+
+        val tier = (pattern["tier"] as? String) ?: "binary"
+        val usage = (pattern["usage"] as? String) ?: "notification"
+        @Suppress("UNCHECKED_CAST")
+        val rawSegments = (pattern["segments"] as? List<Map<*, *>>) ?: emptyList()
+        if (rawSegments.isEmpty()) {
+            return mapOf("played" to false, "reason" to "empty_segments")
+        }
+
+        val sorted = rawSegments.sortedBy { (it["startMs"] as? Number)?.toLong() ?: 0L }
+
+        // Try Rich Composition if requested and all primitives in the pattern are supported
+        if (tier == "rich" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val compEffect = buildCompositionOrNull(vib, sorted)
+            if (compEffect != null) {
+                val startWall = System.currentTimeMillis()
+                vibrateWithUsage(vib, compEffect, usage)
+                return mapOf("played" to true, "mode" to "rich_composition", "scheduledAtMs" to startWall)
+            }
+        }
+
+        // Waveform path (Amplitude or Binary)
+        val timings = mutableListOf<Long>()
+        val amplitudes = mutableListOf<Int>()
+        var cursorMs = 0L
+
+        for (seg in sorted) {
+            val startMs = ((seg["startMs"] as? Number)?.toLong() ?: cursorMs).coerceAtLeast(cursorMs)
+            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 50L).coerceAtLeast(10L)
+            val amp = ((seg["amplitude"] as? Number)?.toInt() ?: 200).coerceIn(1, 255)
+
+            val gap = startMs - cursorMs
+            if (timings.isEmpty()) {
+                timings.add(gap)
+                amplitudes.add(0)
+            } else if (gap > 0) {
+                timings.add(gap)
+                amplitudes.add(0)
+            } else {
+                // Ensure alternating off/on structure
+                timings.add(10L)
+                amplitudes.add(0)
+            }
+
+            timings.add(durMs)
+            amplitudes.add(amp)
+            cursorMs = startMs + durMs
+        }
+
+        val effect = if (tier != "binary" && vib.hasAmplitudeControl()) {
+            VibrationEffect.createWaveform(timings.toLongArray(), amplitudes.toIntArray(), -1)
+        } else {
+            VibrationEffect.createWaveform(timings.toLongArray(), -1)
+        }
+
+        val startWall = System.currentTimeMillis()
+        vibrateWithUsage(vib, effect, usage)
+        val actualMode = if (tier != "binary" && vib.hasAmplitudeControl()) "amplitude_waveform" else "binary_waveform"
+        return mapOf("played" to true, "mode" to actualMode, "scheduledAtMs" to startWall)
+    }
+
+    private fun buildCompositionOrNull(vib: Vibrator, sorted: List<Map<*, *>>): VibrationEffect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val primitives = mutableListOf<Triple<Int, Float, Int>>() // (primitiveId, scale, delayMs)
+        var prevStart = 0L
+
+        for ((index, seg) in sorted.withIndex()) {
+            val primName = seg["primitive"] as? String ?: return null
+            val primId = mapPrimitiveId(primName) ?: return null
+            if (!vib.areAllPrimitivesSupported(primId)) return null
+
+            val startMs = ((seg["startMs"] as? Number)?.toLong() ?: 0L).coerceAtLeast(0L)
+            val scale = ((seg["primitiveScale"] as? Number)?.toFloat()
+                ?: (((seg["amplitude"] as? Number)?.toFloat() ?: 200f) / 255f)).coerceIn(0.1f, 1.0f)
+            val delay = if (index == 0) startMs.toInt() else (startMs - prevStart).coerceAtLeast(15L).toInt()
+            primitives.add(Triple(primId, scale, delay))
+            prevStart = startMs
+        }
+
+        val composition = VibrationEffect.startComposition()
+        for ((primId, scale, delay) in primitives) {
+            composition.addPrimitive(primId, scale, delay)
+        }
+        return composition.compose()
+    }
+
+    private fun mapPrimitiveId(name: String): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return when (name) {
+            "click" -> VibrationEffect.Composition.PRIMITIVE_CLICK
+            "tick" -> VibrationEffect.Composition.PRIMITIVE_TICK
+            "quick_rise" -> VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+            "slow_rise" -> VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
+            "thud" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) VibrationEffect.Composition.PRIMITIVE_THUD else null
+            "low_tick" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else null
+            "spin" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) VibrationEffect.Composition.PRIMITIVE_SPIN else null
+            else -> null
+        }
+    }
+
+    private fun vibrateWithUsage(vib: Vibrator, effect: VibrationEffect, usage: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val usageFlag = when (usage) {
+                "alarm" -> VibrationAttributes.USAGE_ALARM
+                "touch" -> VibrationAttributes.USAGE_TOUCH
+                "communication" -> VibrationAttributes.USAGE_COMMUNICATION_REQUEST
+                else -> VibrationAttributes.USAGE_NOTIFICATION
+            }
+            val attrs = VibrationAttributes.Builder().setUsage(usageFlag).build()
+            vib.vibrate(effect, attrs)
+        } else {
+            val audioUsage = when (usage) {
+                "alarm" -> AudioAttributes.USAGE_ALARM
+                "touch" -> AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
+                "communication" -> AudioAttributes.USAGE_NOTIFICATION_COMMUNICATION_INSTANT
+                else -> AudioAttributes.USAGE_NOTIFICATION
+            }
+            @Suppress("DEPRECATION")
+            val attrs = AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(audioUsage)
+                .build()
+            @Suppress("DEPRECATION")
+            vib.vibrate(effect, attrs)
+        }
+    }
+
+    fun cancel() {
+        vibrator?.cancel()
+    }
+
+    fun scheduleDelayedTest(delayMs: Long, pattern: Map<*, *>) {
+        mainHandler.postDelayed({
+            playPattern(pattern)
+        }, delayMs.coerceIn(500L, 15000L))
+    }
+}
