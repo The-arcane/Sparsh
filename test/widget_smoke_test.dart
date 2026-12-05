@@ -6,7 +6,9 @@ import 'package:sparsh/core/theme.dart';
 import 'package:sparsh/features/feelings/feelings_screen.dart';
 import 'package:sparsh/features/life/breathe_screen.dart';
 import 'package:sparsh/features/life/focus_shield_screen.dart';
+import 'package:sparsh/features/life/rider_mode_screen.dart';
 import 'package:sparsh/features/life/safe_walk_screen.dart';
+import 'package:sparsh/features/life/silent_alarm_screen.dart';
 import 'package:sparsh/features/pocket/pocket_mode_screen.dart';
 import 'package:sparsh/features/sense/sense_screen.dart';
 import 'package:sparsh/features/setup/guided_setup_screen.dart';
@@ -57,15 +59,23 @@ void main() {
   });
 
   for (final mode in [ThemeMode.dark, ThemeMode.light]) {
-    testWidgets('Renders all Sparsh 2.2 spatial 3D & life screens cleanly in ${mode.name} mode',
+    testWidgets('Renders all Sparsh 4.0 bespoke spatial screens cleanly in ${mode.name} mode',
         (tester) async {
       await tester.pumpWidget(_wrap(const AppShell(), mode: mode));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Touches'), findsOneWidget);
-      expect(find.text('Feelings'), findsOneWidget);
-      expect(find.text('Sense'), findsOneWidget);
+      expect(find.text('Pulse'), findsOneWidget);
+      expect(find.text('3D Studio'), findsOneWidget);
+      expect(find.text('Canvas'), findsOneWidget);
+      expect(find.text('Radar'), findsOneWidget);
       expect(find.byType(AttentionShieldDial), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(const RiderModeScreen(), mode: mode));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Rider Maps'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(const SilentAlarmScreen(), mode: mode));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Silent Alarm'), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const FocusShieldScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
@@ -115,7 +125,7 @@ void main() {
     });
   }
 
-  testWidgets('Automated NO-JARGON audit across all 11 consumer screens', (tester) async {
+  testWidgets('Automated NO-JARGON audit across all 13 consumer screens', (tester) async {
     final banned = RegExp(
       r'\b(HapticLang|Naive|Bayes|Level B|Relay|Beacon|P01|P02|Calibrate|Assessment)\b|µs',
       caseSensitive: false,
@@ -123,6 +133,8 @@ void main() {
 
     final screens = <String, Widget>{
       'TodayScreen': const Scaffold(body: TodayScreen()),
+      'RiderModeScreen': const RiderModeScreen(),
+      'SilentAlarmScreen': const SilentAlarmScreen(),
       'FocusShieldScreen': const FocusShieldScreen(),
       'BreatheScreen': const BreatheScreen(),
       'SafeWalkScreen': const SafeWalkScreen(),
@@ -166,6 +178,6 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_wrap(const AppShell(), mode: ThemeMode.light, textScale: 2.0));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Pulse'), findsOneWidget);
   });
 }

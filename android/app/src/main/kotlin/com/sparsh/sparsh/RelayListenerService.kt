@@ -123,7 +123,35 @@ class RelayListenerService : NotificationListenerService() {
         val textInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
         val combinedInMemory = "$titleInMemory $textInMemory"
 
-        // 1. Check for "Send a Feeling" token (✦SP1·...✦) — plays immediately even with screen off!
+        // 1. Check for Live Google Maps Turn-by-Turn Navigation (Rider / Commuter Mode!)
+        if (pkg == "com.google.android.apps.maps") {
+            val mapsCue = parseGoogleMapsDirection(combinedInMemory)
+            if (mapsCue != null) {
+                val (dirName, segs) = mapsCue
+                val patternMap = mapOf(
+                    "tier" to "rich",
+                    "usage" to "alarm",
+                    "segments" to segs
+                )
+                playWithWakeLock(patternMap, delayMs = 80L)
+                appendMetadataEvent(
+                    alertId = UUID.randomUUID().toString().take(8),
+                    pkg = pkg,
+                    sourceLabel = "Google Maps",
+                    eventType = "alert",
+                    senderTier = "known",
+                    urgency = "high",
+                    touch = "arrow",
+                    reason = "$dirName · Rider Mode",
+                    replyCategory = "general",
+                    canReply = false,
+                    silenced = false
+                )
+                return
+            }
+        }
+
+        // 2. Check for "Send a Feeling" token (invisible zero-width) — plays immediately even with screen off!
         val feelingSegments = decodeFeelingFromText(combinedInMemory)
         if (feelingSegments != null) {
             val alertId = UUID.randomUUID().toString().take(8)
@@ -208,7 +236,8 @@ class RelayListenerService : NotificationListenerService() {
             else -> "low"
         }
 
-        val quietSilenced = !isOwnTest && isInQuietHours(config) && urgency != "high" && !isFavourite
+        val riderMode = config.optBoolean("riderModeEnabled", false)
+        val quietSilenced = !isOwnTest && (isInQuietHours(config) || riderMode) && urgency != "high" && !isFavourite
         val promoSilenced = !isOwnTest && (ruleLevel == "mute" || (muteLowPromo && urgency == "low" && eventType != "call")) && !isFavourite
         val silenced = quietSilenced || promoSilenced
 
@@ -346,6 +375,43 @@ class RelayListenerService : NotificationListenerService() {
             cursor += dur
         }
         return if (segs.isEmpty()) null else segs
+    }
+
+    /**
+     * Parses live Google Maps turn-by-turn notification text strictly in RAM into
+     * unmistakable directional LRA waveforms (never saves raw location or street names).
+     */
+    private fun parseGoogleMapsDirection(raw: String): Pair<String, List<Map<String, Any>>>? {
+        val lower = raw.lowercase(Locale.US)
+        return when {
+            Regex("\\b(arrived|destination|reached)\\b").containsMatchIn(lower) ->
+                "Arrived!" to listOf(
+                    mapOf("startMs" to 0, "durationMs" to 90, "amplitude" to 150),
+                    mapOf("startMs" to 150, "durationMs" to 110, "amplitude" to 210),
+                    mapOf("startMs" to 320, "durationMs" to 220, "amplitude" to 255)
+                )
+            Regex("\\b(u-turn|u turn|turn around|make a u)\\b").containsMatchIn(lower) ->
+                "U-Turn" to listOf(
+                    mapOf("startMs" to 0, "durationMs" to 210, "amplitude" to 250),
+                    mapOf("startMs" to 310, "durationMs" to 210, "amplitude" to 250)
+                )
+            Regex("\\b(left|slight left|sharp left|keep left)\\b").containsMatchIn(lower) ->
+                "Turn Left" to listOf(
+                    mapOf("startMs" to 0, "durationMs" to 65, "amplitude" to 180),
+                    mapOf("startMs" to 140, "durationMs" to 240, "amplitude" to 255)
+                )
+            Regex("\\b(right|slight right|sharp right|keep right)\\b").containsMatchIn(lower) ->
+                "Turn Right" to listOf(
+                    mapOf("startMs" to 0, "durationMs" to 240, "amplitude" to 255),
+                    mapOf("startMs" to 320, "durationMs" to 65, "amplitude" to 180)
+                )
+            Regex("\\b(straight|continue|head north|head south|head east|head west|proceed)\\b").containsMatchIn(lower) ->
+                "Keep Straight" to listOf(
+                    mapOf("startMs" to 0, "durationMs" to 140, "amplitude" to 215),
+                    mapOf("startMs" to 140, "durationMs" to 100, "amplitude" to 140)
+                )
+            else -> null
+        }
     }
 
     private fun isInQuietHours(config: JSONObject): Boolean {

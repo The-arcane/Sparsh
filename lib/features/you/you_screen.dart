@@ -152,7 +152,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                   SegmentedButton<double>(
                     segments: const [
                       ButtonSegment(value: 0.55, label: Text('Soft')),
-                      ButtonSegment(value: 0.95, label: Text('Balanced')),
+                      ButtonSegment(value: 0.95, label: Text('Medium')),
                       ButtonSegment(value: 1.25, label: Text('Strong')),
                     ],
                     selected: {

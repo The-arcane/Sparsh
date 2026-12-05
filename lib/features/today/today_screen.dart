@@ -10,15 +10,16 @@ import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
 import '../../widgets/attention_shield_dial.dart';
-import '../../widgets/glass_card.dart';
 import '../life/breathe_screen.dart';
 import '../life/focus_shield_screen.dart';
+import '../life/rider_mode_screen.dart';
 import '../life/safe_walk_screen.dart';
+import '../life/silent_alarm_screen.dart';
 import '../pocket/pocket_mode_screen.dart';
 
-/// Tab 1: Today — Your Tactile Attention Shield Dashboard.
-/// Immediately shows real spam blocked, important alerts felt, 1-tap Shield Modes,
-/// daily real-life tools (Focus, Breathe 3D, Safe Walk, Pocket), and live alert timeline.
+/// Tab 1 · PULSE — Frameless Editorial Control Deck (ZERO stacked pastel boxes).
+/// Precision Watch-Dial floating directly on the canvas + 6-Mode horizontal dock
+/// + Linear-style hairline alert feed + offline "Tell Sparsh…" command bar.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -126,8 +127,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
 
     final settings = ref.read(sparshSettingsProvider);
     final notifier = ref.read(sparshSettingsProvider.notifier);
-    final parser = TellRuleParser(settings.buildClassifier());
-    final res = parser.parse(text);
+    final res = TellRuleParser(settings.buildClassifier()).parse(text);
 
     switch (res.type) {
       case TellActionType.setAppLevel:
@@ -306,6 +306,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     final notifier = ref.read(sparshSettingsProvider.notifier);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final importantCount =
         _events.where((e) => e.urgency == Urgency.high && !e.silenced).length;
@@ -313,83 +314,95 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
         _events.where((e) => e.urgency == Urgency.normal && !e.silenced).length;
     final silencedCount = _events.where((e) => e.silenced).length;
 
-    final shieldAccent = settings.quietEnabled ? const Color(0xFF00D68F) : scheme.primary;
+    final shieldAccent = (settings.quietEnabled || settings.riderModeEnabled)
+        ? const Color(0xFF00D68F)
+        : scheme.primary;
 
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+        padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
         children: [
-          // 1. Editorial Header
+          // 1. Clean Editorial Header
           Text(_greeting(settings.userName), style: textTheme.headlineMedium),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           Text(
-            _listenerEnabled
-                ? (settings.quietEnabled
-                    ? 'Focus Shield active · VIP emergencies only'
-                    : 'Attention Shield active · filtering spam automatically')
-                : 'Turn on Alert Access to silence spam & feel who matters',
+            settings.riderModeEnabled
+                ? 'Rider Mode active · Google Maps turns buzz in your pocket'
+                : (_listenerEnabled
+                    ? (settings.quietEnabled
+                        ? 'VIP-Only Shield active · noisy apps silenced'
+                        : 'Attention Shield active · filtering spam automatically')
+                    : 'Enable Alert Access to silence spam & feel who matters'),
             style: textTheme.bodyMedium,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 18),
 
-          // 2. Hero Precision Attention Shield Dial + 1-Tap Shield Mode
-          GlassCard(
-            accentColor: shieldAccent,
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            child: Column(
-              children: [
-                AttentionShieldDial(
-                  importantCount: importantCount,
-                  normalCount: normalCount,
-                  silencedCount: silencedCount,
-                  shieldModeLabel: settings.quietEnabled ? 'Shielded' : 'Active',
-                  accentColor: shieldAccent,
-                  onTapCenter: _feelShieldTap,
-                ),
-                const SizedBox(height: 14),
-                // Clean 3-column real metrics
-                Row(
-                  children: [
-                    _MetricCol('$importantCount', 'Important', scheme.error),
-                    _MetricCol('$normalCount', 'Normal', scheme.primary),
-                    _MetricCol('$silencedCount', 'Silenced', const Color(0xFF00D68F)),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(
-                        value: false,
-                        icon: Icon(Icons.notifications_active_outlined, size: 17),
-                        label: Text('Smart Filter'),
-                      ),
-                      ButtonSegment(
-                        value: true,
-                        icon: Icon(Icons.shield_outlined, size: 17),
-                        label: Text('VIP Only'),
-                      ),
-                    ],
-                    selected: {settings.quietEnabled},
-                    onSelectionChanged: (sel) async {
-                      HapticFeedback.mediumImpact();
-                      await notifier.update(settings.copyWith(quietEnabled: sel.first));
-                      await _feelShieldTap();
-                    },
-                  ),
-                ),
-              ],
+          // 2. Frameless Floating Watch-Dial Hero (NO boxy pastel card!)
+          Center(
+            child: AttentionShieldDial(
+              importantCount: importantCount,
+              normalCount: normalCount,
+              silencedCount: silencedCount,
+              shieldModeLabel: settings.riderModeEnabled
+                  ? 'Rider'
+                  : (settings.quietEnabled ? 'Shielded' : 'Active'),
+              accentColor: shieldAccent,
+              onTapCenter: _feelShieldTap,
             ),
           ),
           const SizedBox(height: 14),
-
-          // 3. Daily Real-Life Modes (Crisp Vector Icons, Zero Truncation)
           Row(
             children: [
-              Expanded(
-                child: _ModeTile(
+              _MetricCol('$importantCount', 'Important', scheme.error),
+              _MetricCol('$normalCount', 'Normal', scheme.primary),
+              _MetricCol('$silencedCount', 'Silenced', const Color(0xFF00D68F)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(
+                  value: false,
+                  icon: Icon(Icons.notifications_active_outlined, size: 17),
+                  label: Text('Smart Filter'),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: Icon(Icons.shield_outlined, size: 17),
+                  label: Text('VIP Only'),
+                ),
+              ],
+              selected: {settings.quietEnabled},
+              onSelectionChanged: (sel) async {
+                HapticFeedback.mediumImpact();
+                await notifier.update(settings.copyWith(quietEnabled: sel.first));
+                await _feelShieldTap();
+              },
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // 3. Horizontal 6-Mode Real-Life Power Strip (Rider, Focus, Alarm, Breathe, Safe Walk, Pocket)
+          Text('Daily Modes', style: textTheme.titleLarge),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 82,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _DockPill(
+                  icon: Icons.two_wheeler_rounded,
+                  label: 'Rider Maps',
+                  color: const Color(0xFF00D68F),
+                  active: settings.riderModeEnabled,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const RiderModeScreen()),
+                  ),
+                ),
+                _DockPill(
                   icon: Icons.timer_outlined,
                   label: 'Focus',
                   color: const Color(0xFF8B5CF6),
@@ -397,21 +410,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                     MaterialPageRoute(builder: (_) => const FocusShieldScreen()),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ModeTile(
+                _DockPill(
+                  icon: Icons.alarm_rounded,
+                  label: 'Silent Alarm',
+                  color: const Color(0xFFFF5A1F),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SilentAlarmScreen()),
+                  ),
+                ),
+                _DockPill(
                   icon: Icons.air_rounded,
-                  label: 'Breathe',
+                  label: 'Breathe 3D',
                   color: const Color(0xFF00C2FF),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const BreatheScreen()),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ModeTile(
+                _DockPill(
                   icon: Icons.health_and_safety_outlined,
                   label: 'Safe Walk',
                   color: const Color(0xFFFF2E54),
@@ -419,10 +434,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                     MaterialPageRoute(builder: (_) => const SafeWalkScreen()),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ModeTile(
+                _DockPill(
                   icon: Icons.visibility_off_outlined,
                   label: 'Pocket',
                   color: scheme.primary,
@@ -430,16 +442,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                     MaterialPageRoute(builder: (_) => PocketModeScreen(events: _events)),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
 
-          // 4. Live Alert Timeline — Immediately Visible!
+          // 4. Linear-Style Hairline Alert Timeline (NO chunky stacked pastel cards!)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: Text('Your Alerts Today', style: textTheme.titleLarge)),
+              Expanded(child: Text('Live Alert Timeline', style: textTheme.titleLarge)),
               if (!_listenerEnabled)
                 TextButton(
                   onPressed: () => ref.read(relayBridgeProvider).openListenerSettings(),
@@ -447,104 +459,103 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
 
           if (_events.isEmpty)
-            GlassCard(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
               child: Text(
-                'As WhatsApp, Gmail, UPI, or promo alerts arrive, Sparsh automatically silences spam and shows every decision right here.',
+                'As WhatsApp, Gmail, Google Maps, or promo alerts arrive, Sparsh automatically filters spam and logs every decision here.',
                 style: textTheme.bodyMedium,
               ),
             )
           else
-            for (final ev in _events.take(12))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _AlertTimelineCard(
-                  event: ev,
-                  onFeel: () => _feelEvent(ev),
-                  onThumbsUp: () {
-                    HapticFeedback.lightImpact();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Saved — Sparsh will keep doing that!')),
-                    );
-                  },
-                  onThumbsDown: () => _showTeachSheet(ev),
-                  onReply: (r) => _sendQuickReply(ev, r),
+            Container(
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF111117) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
                 ),
               ),
-          const SizedBox(height: 12),
-
-          // 5. "Tell Sparsh…" Natural Rule Bar
-          GlassCard(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.auto_awesome_rounded, size: 18, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('Tell Sparsh anything…', style: textTheme.titleMedium)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _tellCtrl,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _runTellCommand(),
-                        decoration: InputDecoration(
-                          hintText: 'e.g. Ignore Swiggy offers',
-                          isDense: true,
-                          filled: true,
-                          fillColor: scheme.surfaceContainerHighest,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      tooltip: 'Apply',
-                      onPressed: () => _runTellCommand(),
-                      icon: const Icon(Icons.arrow_upward_rounded),
+              child: Column(
+                children: [
+                  for (var i = 0; i < _events.take(10).length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    _HairlineAlertRow(
+                      event: _events[i],
+                      onFeel: () => _feelEvent(_events[i]),
+                      onThumbsUp: () {
+                        HapticFeedback.lightImpact();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Saved — Sparsh will keep doing that!')),
+                        );
+                      },
+                      onThumbsDown: () => _showTeachSheet(_events[i]),
+                      onReply: (r) => _sendQuickReply(_events[i], r),
                     ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final s in _tellSuggestions)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ActionChip(
-                            label: Text(s),
-                            onPressed: () => _runTellCommand(s),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                if (_tellFeedback != null) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    _tellFeedback!,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
                 ],
+              ),
+            ),
+          const SizedBox(height: 20),
+
+          // 5. Minimal "Tell Sparsh…" Command Line
+          Text('Tell Sparsh anything…', style: textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _tellCtrl,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _runTellCommand(),
+                  decoration: InputDecoration(
+                    hintText: 'e.g. Ignore Swiggy offers',
+                    isDense: true,
+                    filled: true,
+                    fillColor: scheme.surfaceContainerHighest,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(
+                tooltip: 'Apply',
+                onPressed: () => _runTellCommand(),
+                icon: const Icon(Icons.arrow_upward_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final s in _tellSuggestions)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ActionChip(
+                      label: Text(s),
+                      onPressed: () => _runTellCommand(s),
+                    ),
+                  ),
               ],
             ),
           ),
+          if (_tellFeedback != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _tellFeedback!,
+              style: textTheme.bodyMedium?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -564,7 +575,7 @@ class _MetricCol extends StatelessWidget {
         children: [
           Text(
             value,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: color),
           ),
           Text(label, style: Theme.of(context).textTheme.bodyMedium),
         ],
@@ -573,45 +584,68 @@ class _MetricCol extends StatelessWidget {
   }
 }
 
-class _ModeTile extends StatelessWidget {
-  const _ModeTile({
+class _DockPill extends StatelessWidget {
+  const _DockPill({
     required this.icon,
     required this.label,
     required this.color,
     required this.onTap,
+    this.active = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      accentColor: color,
-      radius: 18,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 22, color: color),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Container(
+            width: 88,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: active
+                  ? color.withValues(alpha: 0.22)
+                  : (isDark ? const Color(0xFF111117) : Colors.white),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: active
+                    ? color
+                    : (isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4)),
+                width: active ? 1.5 : 1,
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 22, color: color),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _AlertTimelineCard extends StatelessWidget {
-  const _AlertTimelineCard({
+class _HairlineAlertRow extends StatelessWidget {
+  const _HairlineAlertRow({
     required this.event,
     required this.onFeel,
     required this.onThumbsUp,
@@ -627,7 +661,6 @@ class _AlertTimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = lookupApp(event.pkg, fallbackLabel: event.sourceLabel);
     final touchSpec = iconicTouchById(event.touch);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
@@ -640,16 +673,16 @@ class _AlertTimelineCard extends StatelessWidget {
         : (isImp ? scheme.error : scheme.primary);
     final replies = const SmartReplyEngine().suggestionsFor(event.replyCategory);
 
-    return GlassCard(
-      padding: const EdgeInsets.all(14),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 10,
-                height: 10,
+                width: 9,
+                height: 9,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: badgeColor),
               ),
               const SizedBox(width: 10),
@@ -666,15 +699,15 @@ class _AlertTimelineCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   badgeText,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: badgeColor,
                   ),
@@ -682,32 +715,34 @@ class _AlertTimelineCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Row(
             children: [
-              OutlinedButton.icon(
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  minimumSize: const Size(0, 34),
+                ),
                 onPressed: onFeel,
                 icon: const Icon(Icons.play_arrow_rounded, size: 17),
                 label: const Text('Feel'),
               ),
-              const SizedBox(width: 8),
-              IconButton.outlined(
+              IconButton(
                 tooltip: 'Right call',
+                visualDensity: VisualDensity.compact,
                 onPressed: onThumbsUp,
                 icon: const Icon(Icons.thumb_up_alt_outlined, size: 17),
               ),
-              const SizedBox(width: 6),
-              IconButton.outlined(
+              IconButton(
                 tooltip: 'Change importance',
+                visualDensity: VisualDensity.compact,
                 onPressed: onThumbsDown,
                 icon: const Icon(Icons.thumb_down_alt_outlined, size: 17),
               ),
-              const Spacer(),
-              Text(app.name, style: textTheme.bodyMedium),
             ],
           ),
           if (event.canReply) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Wrap(
               spacing: 6,
               runSpacing: 6,

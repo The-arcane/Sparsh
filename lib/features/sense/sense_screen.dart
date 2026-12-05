@@ -7,12 +7,11 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../platform/relay_bridge.dart';
-import '../../widgets/glass_card.dart';
 import '../beacon/beacon_screen.dart';
 
-/// Tab 4: Sense — your phone's senses for the world around you:
-///  1. Sound Sense (on-device sound-to-touch for deaf & hard-of-hearing users)
-///  2. Find My Way (eyes-free directional homing to saved places)
+/// Tab 4 · RADAR — Full-Screen Concentric Acoustic Radar + Spatial Find My Way.
+/// Completely distinct layout: circular radar stage with 4 directional sound nodes
+/// surrounding the live listening core (zero stacked boxes!).
 class SenseScreen extends ConsumerStatefulWidget {
   const SenseScreen({super.key});
 
@@ -21,7 +20,7 @@ class SenseScreen extends ConsumerStatefulWidget {
 }
 
 class _SenseScreenState extends ConsumerState<SenseScreen> {
-  int _section = 0; // 0 = Sound Sense, 1 = Find My Way
+  int _section = 0; // 0 = Sound Sense Radar, 1 = Find My Way
   bool _listening = false;
   double _rms = 0.0;
   final List<SoundSenseEvent> _detections = [];
@@ -56,7 +55,7 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
           } else if (ev.type == 'detected') {
             setState(() {
               _detections.insert(0, ev);
-              if (_detections.length > 10) _detections.removeLast();
+              if (_detections.length > 8) _detections.removeLast();
             });
           }
         },
@@ -80,7 +79,7 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Microphone access is needed only while Sound Sense is turned on.'),
+            content: Text('Microphone access is needed only while Sound Sense is on.'),
           ),
         );
       }
@@ -94,7 +93,7 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
       if (started) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Sound Sense is listening on-device — nothing is recorded or sent.'),
+            content: Text('Sound Sense listening on-device — zero audio saved or uploaded.'),
           ),
         );
       }
@@ -116,202 +115,266 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Sense', style: textTheme.headlineMedium),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<int>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 0,
-                      icon: Icon(Icons.hearing_rounded),
-                      label: Text('Sound Sense'),
-                    ),
-                    ButtonSegment(
-                      value: 1,
-                      icon: Icon(Icons.explore_rounded),
-                      label: Text('Find My Way'),
-                    ),
-                  ],
-                  selected: {_section},
-                  onSelectionChanged: (s) => setState(() => _section = s.first),
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(
+                  value: 0,
+                  icon: Icon(Icons.radar_rounded, size: 18),
+                  label: Text('Sound Sense'),
                 ),
-              ),
-            ],
+                ButtonSegment(
+                  value: 1,
+                  icon: Icon(Icons.explore_outlined, size: 18),
+                  label: Text('Find My Way'),
+                ),
+              ],
+              selected: {_section},
+              onSelectionChanged: (s) => setState(() => _section = s.first),
+            ),
           ),
         ),
         Expanded(
           child: _section == 0
-              ? _buildSoundSenseBody(textTheme, scheme)
+              ? _buildRadarStage(textTheme, scheme, isDark)
               : const BeaconScreen(),
         ),
       ],
     );
   }
 
-  Widget _buildSoundSenseBody(TextTheme textTheme, ColorScheme scheme) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+  Widget _buildRadarStage(TextTheme textTheme, ColorScheme scheme, bool isDark) {
+    final accent = _listening ? const Color(0xFF00D68F) : scheme.primary;
+    return Column(
       children: [
-        GlassCard(
-          accentColor: _listening ? scheme.tertiary : null,
-          child: Column(
-            children: [
-              GestureDetector(
-                onTap: _toggleSoundSense,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 220),
-                  width: 112 + (_listening ? _rms * 42 : 0),
-                  height: 112 + (_listening ? _rms * 42 : 0),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (_listening ? scheme.tertiary : scheme.primary)
-                        .withValues(alpha: _listening ? 0.25 : 0.16),
-                    border: Border.all(
-                      color: _listening ? scheme.tertiary : scheme.primary,
-                      width: 2.2,
+        // Full-Screen Concentric Radar with 4 Sound Nodes Around Live Core
+        Expanded(
+          child: Center(
+            child: SizedBox(
+              width: 310,
+              height: 310,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CustomPaint(
+                    size: const Size(310, 310),
+                    painter: _RadarRingsPainter(
+                      color: accent,
+                      isDark: isDark,
+                      rms: _listening ? _rms : 0,
                     ),
                   ),
-                  child: Icon(
-                    _listening ? Icons.graphic_eq_rounded : Icons.hearing_rounded,
-                    size: 46,
-                    color: _listening ? scheme.tertiary : scheme.primary,
+                  // Center live listen core
+                  GestureDetector(
+                    onTap: _toggleSoundSense,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 108 + (_listening ? _rms * 28 : 0),
+                      height: 108 + (_listening ? _rms * 28 : 0),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: accent.withValues(alpha: _listening ? 0.24 : 0.14),
+                        border: Border.all(color: accent, width: 2.2),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _listening ? Icons.graphic_eq_rounded : Icons.hearing_rounded,
+                            size: 36,
+                            color: accent,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _listening ? 'LISTENING' : 'TAP TO START',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  // 4 Sound Nodes positioned on the radar perimeter
+                  Positioned(
+                    top: 6,
+                    child: _RadarNode(
+                      emoji: '🚨',
+                      label: 'Fire Alarm',
+                      color: const Color(0xFFFF2E54),
+                      onTap: () => _previewSoundTouch(IconicTouchId.sos, true),
+                    ),
+                  ),
+                  Positioned(
+                    right: 4,
+                    child: _RadarNode(
+                      emoji: '🔔',
+                      label: 'Doorbell',
+                      color: const Color(0xFFFF5A1F),
+                      onTap: () => _previewSoundTouch(IconicTouchId.doorbell, false),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 6,
+                    child: _RadarNode(
+                      emoji: '🚪',
+                      label: 'Knock',
+                      color: const Color(0xFF00C2FF),
+                      onTap: () => _previewSoundTouch(IconicTouchId.knock, false),
+                    ),
+                  ),
+                  Positioned(
+                    left: 4,
+                    child: _RadarNode(
+                      emoji: '👶',
+                      label: 'Baby Cry',
+                      color: const Color(0xFFE1306C),
+                      onTap: () => _previewSoundTouch(IconicTouchId.heartbeat, true),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+            ),
+          ),
+        ),
+
+        // Bottom minimal status & privacy bar
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF111117) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(
+                color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
+              ),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                _listening ? 'Listening for real-world sounds' : 'Feel the sounds you can’t hear',
-                style: textTheme.titleLarge,
+                _detections.isNotEmpty
+                    ? 'Last detected: ${_detections.first.label}'
+                    : 'Tap any sound node on the radar to feel its touch',
+                style: textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               Text(
-                'Runs 100% on your phone. Audio is never saved or sent anywhere.',
+                '100% on-device · audio is never recorded or sent anywhere',
                 style: textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: _toggleSoundSense,
-                icon: Icon(_listening ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                label: Text(_listening ? 'Stop Listening' : 'Turn On Sound Sense'),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _toggleSoundSense,
+                  icon: Icon(_listening ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                  label: Text(_listening ? 'Stop Sound Sense' : 'Turn On Sound Sense'),
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-
-        Text('What Sparsh Feels For You', style: textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text('Tap any sound below to feel its touch.', style: textTheme.bodyMedium),
-        const SizedBox(height: 10),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.45,
-          children: [
-            _SoundCard(
-              emoji: '🚨',
-              title: 'Fire Alarm',
-              touchName: 'Urgent SOS',
-              color: const Color(0xFFFF2E54),
-              onTap: () => _previewSoundTouch(IconicTouchId.sos, true),
-            ),
-            _SoundCard(
-              emoji: '🔔',
-              title: 'Doorbell',
-              touchName: 'Ding-Dong',
-              color: const Color(0xFFFB923C),
-              onTap: () => _previewSoundTouch(IconicTouchId.doorbell, false),
-            ),
-            _SoundCard(
-              emoji: '🚪',
-              title: 'Door Knock',
-              touchName: 'Firm Knock',
-              color: const Color(0xFF60A5FA),
-              onTap: () => _previewSoundTouch(IconicTouchId.knock, false),
-            ),
-            _SoundCard(
-              emoji: '👶',
-              title: 'Baby Cry',
-              touchName: 'Heartbeat',
-              color: const Color(0xFFE1306C),
-              onTap: () => _previewSoundTouch(IconicTouchId.heartbeat, true),
-            ),
-          ],
-        ),
-
-        if (_detections.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text('Recently Heard', style: textTheme.titleLarge),
-          const SizedBox(height: 8),
-          for (final d in _detections)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: GlassCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.notifications_active_rounded, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(d.label ?? 'Sound detected', style: textTheme.titleMedium),
-                    ),
-                    Text('Felt', style: textTheme.bodyMedium?.copyWith(color: scheme.primary)),
-                  ],
-                ),
-              ),
-            ),
-        ],
       ],
     );
   }
 }
 
-class _SoundCard extends StatelessWidget {
-  const _SoundCard({
+class _RadarNode extends StatelessWidget {
+  const _RadarNode({
     required this.emoji,
-    required this.title,
-    required this.touchName,
+    required this.label,
     required this.color,
     required this.onTap,
   });
 
   final String emoji;
-  final String title;
-  final String touchName;
+  final String label;
   final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return GlassCard(
-      accentColor: color,
-      padding: const EdgeInsets.all(14),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(emoji, style: const TextStyle(fontSize: 24)),
-          const SizedBox(height: 6),
-          Text(title, style: textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(touchName, style: textTheme.bodyMedium?.copyWith(color: color)),
-        ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? const Color(0xFF14141C) : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: color.withValues(alpha: 0.65), width: 1.2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 16)),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+class _RadarRingsPainter extends CustomPainter {
+  const _RadarRingsPainter({
+    required this.color,
+    required this.isDark,
+    required this.rms,
+  });
+
+  final Color color;
+  final bool isDark;
+  final double rms;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    for (var i = 1; i <= 3; i++) {
+      final r = i * 48.0 + rms * 14.0;
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = color.withValues(alpha: (isDark ? 0.26 : 0.22) * (1.2 - i * 0.25)),
+      );
+    }
+    // Crosshair lines
+    final linePaint = Paint()
+      ..strokeWidth = 0.8
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.08)
+          : Colors.black.withValues(alpha: 0.08);
+    canvas.drawLine(Offset(c.dx, 14), Offset(c.dx, size.height - 14), linePaint);
+    canvas.drawLine(Offset(14, c.dy), Offset(size.width - 14, c.dy), linePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadarRingsPainter old) =>
+      old.color != color || old.isDark != isDark || old.rms != rms;
 }

@@ -174,7 +174,7 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Safety Notice: Beacon is a directional homing assistant only. It does NOT '
+                    'Safety Notice: Find My Way is a directional homing assistant only. It does NOT '
                     'provide obstacle detection, traffic awareness, pedestrian routing, or '
                     'road-crossing assistance. Never replace a white cane, guide dog, or visual vigilance.',
                     style: textTheme.bodyMedium,
@@ -228,18 +228,18 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('Saved Beacons', style: textTheme.titleLarge),
+        Text('Saved Places', style: textTheme.titleLarge),
         const SizedBox(height: 8),
         beaconsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => Text('Error loading beacons: $e'),
+          error: (e, _) => Text('Could not load saved places: $e'),
           data: (beacons) {
             if (beacons.isEmpty) {
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
-                    'No saved beacons yet. Save your current spot above to test relative directional haptic cues.',
+                    'No saved places yet. Save your current spot above to feel directional touch cues.',
                     style: textTheme.bodyMedium,
                   ),
                 ),
@@ -253,8 +253,7 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
                     child: Card(
                       child: ListTile(
                         title: Text(b.name, style: textTheme.titleMedium),
-                        subtitle: Text(
-                            '${b.latitude.toStringAsFixed(5)}, ${b.longitude.toStringAsFixed(5)}'),
+                        subtitle: const Text('Saved locally on this phone'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -263,7 +262,7 @@ class _BeaconScreenState extends ConsumerState<BeaconScreen> {
                               child: const Text('Guide'),
                             ),
                             IconButton(
-                              tooltip: 'Delete beacon',
+                              tooltip: 'Delete place',
                               icon: const Icon(Icons.delete_outline_rounded),
                               onPressed: () async {
                                 if (b.id != null) {

@@ -107,6 +107,7 @@ class SparshSettings {
     this.quietEnabled = false,
     this.quietStartHour = 23,
     this.quietEndHour = 7,
+    this.riderModeEnabled = false,
     this.favourites = const [],
     this.appRules = const {},
     this.taughtExamples = const [],
@@ -121,6 +122,7 @@ class SparshSettings {
   final bool quietEnabled;
   final int quietStartHour;
   final int quietEndHour;
+  final bool riderModeEnabled;
   final List<String> favourites;
   final Map<String, AppTouchRule> appRules;
   final List<UserTaughtExample> taughtExamples;
@@ -140,6 +142,7 @@ class SparshSettings {
     bool? quietEnabled,
     int? quietStartHour,
     int? quietEndHour,
+    bool? riderModeEnabled,
     List<String>? favourites,
     Map<String, AppTouchRule>? appRules,
     List<UserTaughtExample>? taughtExamples,
@@ -154,6 +157,7 @@ class SparshSettings {
       quietEnabled: quietEnabled ?? this.quietEnabled,
       quietStartHour: quietStartHour ?? this.quietStartHour,
       quietEndHour: quietEndHour ?? this.quietEndHour,
+      riderModeEnabled: riderModeEnabled ?? this.riderModeEnabled,
       favourites: favourites ?? this.favourites,
       appRules: appRules ?? this.appRules,
       taughtExamples: taughtExamples ?? this.taughtExamples,
@@ -205,6 +209,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
       quietEnabled: prefs.getBool('sparsh_quiet_enabled') ?? false,
       quietStartHour: prefs.getInt('sparsh_quiet_start') ?? 23,
       quietEndHour: prefs.getInt('sparsh_quiet_end') ?? 7,
+      riderModeEnabled: prefs.getBool('sparsh_rider_mode') ?? false,
       favourites: prefs.getStringList('sparsh_relay_favs') ?? const [],
       appRules: rules,
       taughtExamples: taught,
@@ -224,6 +229,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
     await prefs.setBool('sparsh_quiet_enabled', next.quietEnabled);
     await prefs.setInt('sparsh_quiet_start', next.quietStartHour);
     await prefs.setInt('sparsh_quiet_end', next.quietEndHour);
+    await prefs.setBool('sparsh_rider_mode', next.riderModeEnabled);
     await prefs.setStringList('sparsh_relay_favs', next.favourites);
     await prefs.setString(
       'sparsh_app_rules',
@@ -297,6 +303,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
           quietEnabled: state.quietEnabled,
           quietStartHour: state.quietStartHour,
           quietEndHour: state.quietEndHour,
+          riderModeEnabled: state.riderModeEnabled,
           muteLowPromo: state.mutePromos,
           classifier: state.buildClassifier(),
         );

@@ -168,14 +168,24 @@ class HapticEngine(private val context: Context) {
                 timings.add(gap)
                 amplitudes.add(0)
             } else if (gap > 0L) {
-                // Guarantee a clearly felt silent break between separate pulses (>=65ms),
-                // while allowing contiguous amplitude-swell segments (gap == 0) to flow seamlessly!
                 timings.add(gap.coerceAtLeast(65L))
                 amplitudes.add(0)
             }
 
-            timings.add(durMs)
-            amplitudes.add(amp)
+            // Bypass OxygenOS/Oplus prebaked click interceptor:
+            // Oplus HAL replaces 1-2 short pulses (<=80ms) with a generic 45ms prebaked click.
+            // Expanding short pulses into a 3-step sculpted micro-envelope (rise -> peak -> tail)
+            // forces OxygenOS to render our authentic precision LRA waveform!
+            if (tier != "binary" && vib.hasAmplitudeControl() && durMs <= 85L && sorted.size <= 3) {
+                val riseAmp = (amp * 0.65).toInt().coerceIn(18, 255)
+                val tailAmp = (amp * 0.55).toInt().coerceIn(18, 255)
+                timings.add(28L); amplitudes.add(riseAmp)
+                timings.add((durMs - 20L).coerceAtLeast(36L)); amplitudes.add(amp)
+                timings.add(26L); amplitudes.add(tailAmp)
+            } else {
+                timings.add(durMs)
+                amplitudes.add(amp)
+            }
             cursorMs = startMs + durMs
         }
 
@@ -185,8 +195,15 @@ class HapticEngine(private val context: Context) {
             VibrationEffect.createWaveform(timings.toLongArray(), -1)
         }
 
+        // Cancel any previous vibration and use USAGE_ALARM for foreground playback so
+        // OxygenOS 15 NEVER drops it with ignored_for_higher_importance!
+        try {
+            vib.cancel()
+        } catch (_: Throwable) {}
+
         val startWall = System.currentTimeMillis()
-        vibrateWithUsage(vib, effect, usage)
+        val effectiveUsage = if (usage == "notification") "alarm" else usage
+        vibrateWithUsage(vib, effect, effectiveUsage)
         val actualMode = when {
             tier == "rich" && vib.hasAmplitudeControl() -> "rich_envelope_waveform"
             tier != "binary" && vib.hasAmplitudeControl() -> "amplitude_waveform"

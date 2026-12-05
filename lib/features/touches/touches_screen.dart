@@ -6,11 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
-import '../../widgets/glass_card.dart';
 import '../../widgets/interactive_3d_phone.dart';
-import '../../widgets/touch_wave_canvas.dart';
+import '../../widgets/tactile_orb_3d.dart';
 import '../learn/learn_screen.dart';
 
+/// Tab 2 · 3D STUDIO — Full-Bleed 3D Hardware Stage (Top 48%) + Draggable Sheet (Bottom 52%).
+/// Completely distinct layout from Tab 1: Apple/Spline-style spatial product studio.
 class TouchesScreen extends ConsumerStatefulWidget {
   const TouchesScreen({super.key});
 
@@ -19,20 +20,13 @@ class TouchesScreen extends ConsumerStatefulWidget {
 }
 
 class _TouchesScreenState extends ConsumerState<TouchesScreen> {
-  final _pageCtrl = PageController(viewportFraction: 0.86);
-  int _activePage = 0;
+  int _selectedIdx = 0;
   int _wavePulse = 0;
-  Color _phoneAccent = const Color(0xFFFF5A1F);
+  Color _phoneAccent = const Color(0xFF34D399);
   String _phoneEmoji = '📞';
   String _phoneLabel = 'Ring-Ring';
 
-  @override
-  void dispose() {
-    _pageCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _feelTouch(IconicTouchSpec spec, {bool important = false}) async {
+  Future<void> _feelTouch(IconicTouchSpec spec, {bool important = false, int? idx}) async {
     final settings = ref.read(sparshSettingsProvider);
     final pat = ref.read(iconicCompilerProvider).compile(
           touch: spec.id,
@@ -41,6 +35,7 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
           strengthScale: settings.strengthScale,
         );
     setState(() {
+      if (idx != null) _selectedIdx = idx;
       _wavePulse++;
       _phoneAccent = Color(spec.accentHex);
       _phoneEmoji = spec.emoji;
@@ -135,20 +130,15 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
     );
   }
 
-  void _openGuessGame() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const _GuessTheAppGameScreen()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(sparshSettingsProvider);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final touches = kSelectableIconicTouches;
+    final activeSpec = touches[_selectedIdx % touches.length];
 
-    // Combine built-in popular Indian apps with any custom apps in rules
     final featuredApps = [
       lookupApp('com.whatsapp'),
       lookupApp('com.google.android.gm'),
@@ -164,308 +154,216 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
       lookupApp('com.google.android.dialer'),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
+    return Stack(
       children: [
-        Text('3D Touch Studio', style: textTheme.headlineMedium),
-        const SizedBox(height: 4),
-        Text(
-          'Drag the 3D phone & tap any touch or app below to feel it live.',
-          style: textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        Interactive3DPhone(
-          accentColor: _phoneAccent,
-          badgeEmoji: _phoneEmoji,
-          badgeLabel: _phoneLabel,
-          pulseTrigger: _wavePulse,
-          height: 210,
-          onTap: () => _feelTouch(touches[_activePage]),
-        ),
-        const SizedBox(height: 10),
-
-        // Feel Style Toggle (Simple vs Pro Code)
-        GlassCard(
-          padding: const EdgeInsets.all(14),
+        // Top 46%: Full-bleed Spatial 3D Phone Stage
+        Positioned.fill(
+          bottom: MediaQuery.of(context).size.height * 0.42,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Your Feel Style', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                    value: 'simple',
-                    icon: Icon(Icons.music_note_rounded),
-                    label: Text('Simple'),
-                  ),
-                  ButtonSegment(
-                    value: 'pro',
-                    icon: Icon(Icons.grid_view_rounded),
-                    label: Text('Pro Code'),
-                  ),
-                ],
-                selected: {settings.feelMode},
-                onSelectionChanged: (sel) {
-                  ref
-                      .read(sparshSettingsProvider.notifier)
-                      .update(settings.copyWith(feelMode: sel.first));
-                },
+              Interactive3DPhone(
+                accentColor: _phoneAccent,
+                badgeEmoji: _phoneEmoji,
+                badgeLabel: _phoneLabel,
+                pulseTrigger: _wavePulse,
+                height: 214,
+                onTap: () => _feelTouch(activeSpec),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                settings.isSimpleMode
-                    ? 'Simple gives every app one iconic touch you learn in a minute.'
-                    : 'Pro Code plays structured 3-part touch phrases (urgency + type + sender).',
-                style: textTheme.bodyMedium,
+                activeSpec.feelLine,
+                style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
 
-        // Swipeable Touch Ringtone Gallery with Generative Glowing Art
-        SizedBox(
-          height: 235,
-          child: PageView.builder(
-            controller: _pageCtrl,
-            itemCount: touches.length,
-            onPageChanged: (i) => setState(() => _activePage = i),
-            itemBuilder: (ctx, i) {
-              final spec = touches[i];
-              final color = Color(spec.accentHex);
-              return Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: GlassCard(
-                  accentColor: color,
-                  onTap: () => _feelTouch(spec),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(spec.emoji, style: const TextStyle(fontSize: 28)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(spec.name, style: textTheme.titleLarge),
-                                Text(spec.feelLine, style: textTheme.bodyMedium),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Spacer(),
-                      TouchWaveCanvas(
-                        color: color,
-                        intensity: settings.strengthScale <= 0.7
-                            ? 0.35
-                            : (settings.strengthScale >= 1.1 ? 1.1 : 0.75),
-                        pulseTrigger: i == _activePage ? _wavePulse : 0,
-                        height: 62,
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              spec.usedByHint,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodyMedium?.copyWith(color: color),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.tonalIcon(
-                            onPressed: () => _feelTouch(spec),
-                            icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                            label: const Text('Feel'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < touches.length; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == _activePage ? 18 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: i == _activePage
-                      ? scheme.primary
-                      : scheme.outline.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Play & Learn by Feeling
-        GlassCard(
-          accentColor: scheme.primary,
-          onTap: _openGuessGame,
-          child: Row(
-            children: [
-              const Text('🎮', style: TextStyle(fontSize: 30)),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Play: Guess the App', style: textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Feel a buzz, tap the right app — build a streak in 60 seconds.',
-                      style: textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: scheme.primary),
-            ],
-          ),
-        ),
-
-        if (!settings.isSimpleMode) ...[
-          const SizedBox(height: 12),
-          GlassCard(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => Scaffold(
-                  appBar: AppBar(title: const Text('Pro Code Lessons')),
-                  body: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      for (final mod in kLessonModules)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: GlassCard(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => LessonDetailScreen(module: mod),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(mod.title, style: textTheme.titleMedium),
-                                const SizedBox(height: 4),
-                                Text(mod.metaphor,
-                                    style: textTheme.bodyMedium
-                                        ?.copyWith(color: scheme.primary)),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+        // Bottom Draggable Architectural Drawer (swipe up to full-screen!)
+        DraggableScrollableSheet(
+          initialChildSize: 0.52,
+          minChildSize: 0.48,
+          maxChildSize: 0.94,
+          builder: (ctx, scrollCtrl) => Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF111117) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
                 ),
               ),
             ),
-            child: Row(
+            child: ListView(
+              controller: scrollCtrl,
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
               children: [
-                const Text('📘', style: TextStyle(fontSize: 28)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Pro Code Lessons', style: textTheme.titleMedium),
-                      Text(
-                        'Learn all 5 structured touch building blocks.',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: scheme.outline,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded),
+                // Feel Style Segmented Switch
+                Row(
+                  children: [
+                    Expanded(child: Text('Your Feel Style', style: textTheme.titleMedium)),
+                    TextButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const _GuessTheAppGameScreen()),
+                      ),
+                      icon: const Icon(Icons.sports_esports_outlined, size: 18),
+                      label: const Text('Play Game'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'simple',
+                        icon: Icon(Icons.music_note_rounded, size: 17),
+                        label: Text('Simple'),
+                      ),
+                      ButtonSegment(
+                        value: 'pro',
+                        icon: Icon(Icons.grid_view_rounded, size: 17),
+                        label: Text('Pro Code'),
+                      ),
+                    ],
+                    selected: {settings.feelMode},
+                    onSelectionChanged: (sel) {
+                      ref
+                          .read(sparshSettingsProvider.notifier)
+                          .update(settings.copyWith(feelMode: sel.first));
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Touch Ringtone Horizontal Strip (tap -> 3D Phone shakes & plays!)
+                Text('Touch Ringtones', style: textTheme.titleMedium),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 52,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: touches.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) {
+                      final spec = touches[i];
+                      final sel = i == _selectedIdx;
+                      final col = Color(spec.accentHex);
+                      return ChoiceChip(
+                        avatar: Text(spec.emoji, style: const TextStyle(fontSize: 16)),
+                        label: Text(spec.name),
+                        selected: sel,
+                        selectedColor: col.withValues(alpha: 0.22),
+                        side: BorderSide(color: sel ? col : scheme.outline),
+                        onSelected: (_) => _feelTouch(spec, idx: i),
+                      );
+                    },
+                  ),
+                ),
+
+                if (!settings.isSimpleMode) ...[
+                  const SizedBox(height: 14),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.menu_book_rounded, color: scheme.primary),
+                    title: const Text('Pro Code Lessons'),
+                    subtitle: const Text('Learn all 5 structured touch building blocks'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => Scaffold(
+                          appBar: AppBar(title: const Text('Pro Code Lessons')),
+                          body: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              for (final mod in kLessonModules)
+                                ListTile(
+                                  title: Text(mod.title),
+                                  subtitle: Text(mod.metaphor),
+                                  trailing: const Icon(Icons.chevron_right_rounded),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => LessonDetailScreen(module: mod),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+
+                // Clean Hairline Your Apps List
+                Text('Your Apps', style: textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  'Tap any app to change its touch or silence its promos.',
+                  style: textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 8),
+                for (var i = 0; i < featuredApps.length; i++) ...[
+                  if (i > 0) const Divider(height: 1),
+                  Builder(builder: (context) {
+                    final app = featuredApps[i];
+                    final rule = settings.appRules[app.packageName] ??
+                        AppTouchRule(
+                          packageName: app.packageName,
+                          appName: app.name,
+                          touch: app.defaultTouch,
+                          level: app.defaultLevel,
+                        );
+                    final spec = iconicTouchById(rule.touch);
+                    final levelLabel = rule.level == 'mute'
+                        ? 'Silenced'
+                        : (rule.level == 'important'
+                            ? 'Important'
+                            : (rule.level == 'normal' ? 'Normal' : 'Auto'));
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(vertical: 2),
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: app.color.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(app.emoji, style: const TextStyle(fontSize: 18)),
+                      ),
+                      title: Text(app.name, style: textTheme.titleMedium),
+                      subtitle: Text('${spec.name} · $levelLabel', style: textTheme.bodyMedium),
+                      trailing: IconButton(
+                        tooltip: 'Feel ${app.name}',
+                        onPressed: () => _feelTouch(
+                          spec,
+                          important: rule.level == 'important',
+                        ),
+                        icon: Icon(Icons.play_arrow_rounded, color: app.color),
+                      ),
+                      onTap: () => _pickTouchForApp(app, rule),
+                    );
+                  }),
+                ],
               ],
             ),
           ),
-        ],
-        const SizedBox(height: 20),
-
-        // Your Apps — Per-App Touch Mapping
-        Text('Your Apps', style: textTheme.titleLarge),
-        const SizedBox(height: 4),
-        Text(
-          'Tap any app to change its touch or silence its promos.',
-          style: textTheme.bodyMedium,
         ),
-        const SizedBox(height: 10),
-        for (final app in featuredApps)
-          Builder(builder: (context) {
-            final rule = settings.appRules[app.packageName] ??
-                AppTouchRule(
-                  packageName: app.packageName,
-                  appName: app.name,
-                  touch: app.defaultTouch,
-                  level: app.defaultLevel,
-                );
-            final spec = iconicTouchById(rule.touch);
-            final levelLabel = rule.level == 'mute'
-                ? 'Silenced'
-                : (rule.level == 'important'
-                    ? 'Always Important'
-                    : (rule.level == 'normal' ? 'Normal' : 'Smart Auto'));
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: GlassCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                accentColor: app.color,
-                onTap: () => _pickTouchForApp(app, rule),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: app.color.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(app.emoji, style: const TextStyle(fontSize: 20)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(app.name, style: textTheme.titleMedium),
-                          Text(
-                            '${spec.emoji} ${spec.name} · $levelLabel',
-                            style: textTheme.bodyMedium,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Feel ${app.name}',
-                      onPressed: () => _feelTouch(
-                        spec,
-                        important: rule.level == 'important',
-                      ),
-                      icon: Icon(Icons.play_circle_outline_rounded, color: app.color),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
       ],
     );
   }
@@ -496,9 +394,8 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
   int _streak = 0;
   int _score = 0;
   int _rounds = 0;
+  int _orbPulse = 0;
   String? _feedback;
-  String? _coachTip;
-  final Map<String, int> _mixups = {};
 
   @override
   void initState() {
@@ -524,6 +421,7 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
           tier: ref.read(effectiveTierProvider),
           strengthScale: settings.strengthScale,
         );
+    setState(() => _orbPulse++);
     await playWithRipple(ref, pat, color: _target.color);
   }
 
@@ -532,15 +430,10 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
     if (choice.packageName == _target.packageName) {
       _streak++;
       _score++;
-      _feedback = 'Spot on! That was ${_target.name} (${iconicTouchById(_target.defaultTouch).name}).';
+      _feedback = 'Spot on! ${_target.name} (${iconicTouchById(_target.defaultTouch).name})';
     } else {
       _streak = 0;
-      final pairKey = '${_target.name} & ${choice.name}';
-      _mixups[pairKey] = (_mixups[pairKey] ?? 0) + 1;
-      _feedback = 'Close! That was ${_target.name} (${iconicTouchById(_target.defaultTouch).name}).';
-      if ((_mixups[pairKey] ?? 0) >= 2) {
-        _coachTip = 'Smart Coach: You mixed up $pairKey — feel them side-by-side in Touches!';
-      }
+      _feedback = 'That was ${_target.name} (${iconicTouchById(_target.defaultTouch).name})';
     }
     setState(() {});
     Future<void>.delayed(const Duration(milliseconds: 1100), () {
@@ -552,12 +445,13 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Guess the App')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: Column(
             children: [
               Row(
@@ -568,68 +462,73 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
-                      '🔥 Streak $_streak',
+                      'Streak $_streak',
                       style: textTheme.labelLarge?.copyWith(color: scheme.primary),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              GlassCard(
+              const Spacer(),
+              TactileOrb3D(
+                size: 176,
+                pulseTrigger: _orbPulse,
                 onTap: _playTarget,
-                child: Column(
-                  children: [
-                    Icon(Icons.vibration_rounded, size: 46, color: scheme.primary),
-                    const SizedBox(height: 10),
-                    Text('Which app just buzzed?', style: textTheme.titleLarge),
-                    const SizedBox(height: 6),
-                    FilledButton.tonalIcon(
-                      onPressed: _playTarget,
-                      icon: const Icon(Icons.replay_rounded),
-                      label: const Text('Feel again'),
-                    ),
-                  ],
-                ),
+                semanticLabel: 'Tap orb to feel the mystery app buzz again',
               ),
-              if (_feedback != null) ...[
-                const SizedBox(height: 14),
-                Text(_feedback!, style: textTheme.titleMedium, textAlign: TextAlign.center),
-              ],
-              if (_coachTip != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _coachTip!,
-                  style: textTheme.bodyMedium?.copyWith(color: scheme.primary),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+              const SizedBox(height: 10),
+              Text(
+                _feedback ?? 'Tap the orb to feel again',
+                style: textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
               const Spacer(),
               GridView.count(
                 shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.55,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.75,
                 children: [
                   for (final c in _choices)
-                    GlassCard(
-                      accentColor: c.color,
-                      onTap: _feedback == null ? () => _pick(c) : null,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(c.emoji, style: const TextStyle(fontSize: 28)),
-                          const SizedBox(height: 6),
-                          Text(c.name, style: textTheme.titleMedium),
-                        ],
+                    Material(
+                      color: isDark ? const Color(0xFF111117) : Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: _feedback == null ? () => _pick(c) : null,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark
+                                  ? const Color(0xFF262633)
+                                  : const Color(0xFFE0DDD4),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(c.emoji, style: const TextStyle(fontSize: 22)),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  c.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.titleMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 12),
             ],
           ),
         ),
