@@ -272,17 +272,17 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   ),
   EvaluatorTopic.pocketMode: EvaluatorGuideItem(
     topic: EvaluatorTopic.pocketMode,
-    title: 'Pocket Mode (Eyes-Free Gestures)',
+    title: 'Pocket Mode (Safe Eyes-Free Pad)',
     category: 'LIFE MODE · HANDS-FREE CONTROL',
     rubricTag: 'Blind/Low-Vision Friendly · AMOLED',
     whatItDoes:
-        'Full-screen AMOLED black gesture pad: tap to replay your latest alert, double-tap to reply "OK", swipe right for "On my way", or long-press for "Busy".',
+        'Full-screen AMOLED black gesture pad: tap to replay your latest alert, double-tap to feel the time, swipe right to feel battery %, or long-press to toggle Quiet Shield — zero accidental messages.',
     howToTest: [
       'Tap once to feel the latest alert rhythm.',
-      'Try double-tap, swipe right, swipe up, and long-press to feel each distinct confirmation pulse.',
+      'Try double-tap (Feel Time), swipe right (Feel Battery), and long-press (Toggle Quiet Shield).',
     ],
     underTheHood:
-        'Maps pocket-safe multi-touch gestures directly to Android RemoteInput replies with tactile confirmation.',
+        'Maps pocket-safe multi-touch gestures strictly to local tactile feedback & quiet state — never dispatches outbound messages.',
     sampleTouch: IconicTouchId.arrow,
   ),
 };

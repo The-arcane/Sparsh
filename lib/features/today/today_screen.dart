@@ -665,16 +665,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     );
   }
 
-  Future<void> _showSafeReplySheet(NativeRelayEvent ev) async {
-    final suggestions = const SmartReplyEngine().suggestionsFor(ev.replyCategory);
-    final ctrl = TextEditingController(text: suggestions.isNotEmpty ? suggestions.first : 'OK 👍');
-    final parsedTime = DateTime.tryParse(ev.timestampIso);
-    final ageSec = parsedTime == null
-        ? 0
-        : DateTime.now().difference(parsedTime).inSeconds.clamp(0, 86400);
-    final ageLabel = ageSec < 60
-        ? 'Just now'
-        : (ageSec < 3600 ? '${ageSec ~/ 60}m ago' : '${ageSec ~/ 3600}h ago');
+  Future<void> _openVerifiedAiReplySheet(NativeRelayEvent ev) async {
+    final live = await ref.read(relayBridgeProvider).getReplyContext(ev.alertId);
+    if (!mounted) return;
+    if (live == null || live.messagePreview.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Message preview expired — open ${ev.sourceLabel} to reply safely.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final aiDrafts = const SmartReplyEngine().generateContextReplies(
+      message: live.messagePreview,
+      sender: live.sender,
+      groupName: live.groupName,
+    );
+    final ctrl = TextEditingController(text: aiDrafts.first);
+    final targetLabel = live.isGroup ? '${live.groupName} (${live.sender})' : live.sender;
 
     final chosen = await showModalBottomSheet<String>(
       context: context,
@@ -687,94 +698,151 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           20,
           MediaQuery.of(ctx).viewInsets.bottom + 24,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Safe Reply · ${ev.sourceLabel}', style: Theme.of(ctx).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              'Alert received $ageLabel (${ev.reason}) · Confirm before sending so you never mis-tap.',
-              style: Theme.of(ctx).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final s in suggestions)
-                  ActionChip(
-                    label: Text(s),
-                    onPressed: () {
-                      ctrl.text = s;
-                      ctrl.selection = TextSelection.collapsed(offset: s.length);
-                    },
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (live.isGroup) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.6)),
                   ),
+                  child: Text(
+                    '👥 GROUP CHAT: ${live.groupName}\nSent by: ${live.sender} (${ev.sourceLabel})',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFF59E0B),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ] else ...[
+                Text(
+                  '👤 ${live.sender} · ${ev.sourceLabel}',
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
               ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              autofocus: false,
-              decoration: InputDecoration(
-                labelText: 'Your reply message',
-                filled: true,
-                border: OutlineInputBorder(
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(14),
                 ),
+                child: Text(
+                  '"${live.messagePreview}"',
+                  style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                ),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Cancel'),
+              const SizedBox(height: 12),
+              Text(
+                '✨ AI Suggested Replies (tap to edit — never auto-sends)',
+                style: Theme.of(ctx).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final draft in aiDrafts)
+                    ActionChip(
+                      label: Text(draft),
+                      onPressed: () {
+                        ctrl.text = draft;
+                        ctrl.selection = TextSelection.collapsed(offset: draft.length);
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                maxLines: 2,
+                minLines: 1,
+                decoration: InputDecoration(
+                  labelText: 'Reply to $targetLabel',
+                  filled: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      final txt = ctrl.text.trim();
-                      if (txt.isNotEmpty) Navigator.pop(ctx, txt);
-                    },
-                    icon: const Icon(Icons.send_rounded, size: 17),
-                    label: Text('Send to ${ev.sourceLabel}'),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Cancel'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final draft = ctrl.text.trim();
+                        if (draft.isEmpty) return;
+                        final confirmed = await showDialog<bool>(
+                          context: ctx,
+                          builder: (dCtx) => AlertDialog(
+                            title: const Text('Confirm Send Reply?'),
+                            content: Text(
+                              'Send:\n"$draft"\n\nTo: $targetLabel (${ev.sourceLabel})',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dCtx, false),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(dCtx, true),
+                                child: const Text('Yes, Send'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed == true && ctx.mounted) {
+                          Navigator.pop(ctx, draft);
+                        }
+                      },
+                      icon: const Icon(Icons.send_rounded, size: 17),
+                      label: const Text('Review & Send'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
     ctrl.dispose();
-    if (chosen != null && chosen.isNotEmpty) {
-      await _sendQuickReply(ev, chosen);
-    }
-  }
 
-  Future<void> _sendQuickReply(NativeRelayEvent ev, String text) async {
-    final ok = await ref.read(relayBridgeProvider).replyToAlert(
-          alertId: ev.alertId,
-          text: text,
-        );
-    final pat = ref.read(iconicCompilerProvider).compileSentConfirmation(
-          tier: ref.read(effectiveTierProvider),
-        );
-    await playWithRipple(ref, pat, color: const Color(0xFF00D68F));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? 'Sent "$text" via ${ev.sourceLabel}!'
-                : 'Notification expired — open ${ev.sourceLabel} to reply.',
+    if (chosen != null && chosen.isNotEmpty) {
+      final ok = await ref.read(relayBridgeProvider).replyToAlert(
+            alertId: ev.alertId,
+            text: chosen,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ok
+                  ? 'Sent "$chosen" to $targetLabel ✓'
+                  : 'Notification expired — open ${ev.sourceLabel} to reply.',
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
   }
 
@@ -1010,7 +1078,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                         );
                       },
                       onThumbsDown: () => _showTeachSheet(visibleEvents[i]),
-                      onOpenSafeReply: () => _showSafeReplySheet(visibleEvents[i]),
+                      onReply: () => _openVerifiedAiReplySheet(visibleEvents[i]),
                     ),
                   ],
                 ],
@@ -1236,14 +1304,14 @@ class _HairlineAlertRow extends StatelessWidget {
     required this.onFeel,
     required this.onThumbsUp,
     required this.onThumbsDown,
-    required this.onOpenSafeReply,
+    required this.onReply,
   });
 
   final NativeRelayEvent event;
   final VoidCallback onFeel;
   final VoidCallback onThumbsUp;
   final VoidCallback onThumbsDown;
-  final VoidCallback onOpenSafeReply;
+  final VoidCallback onReply;
 
   @override
   Widget build(BuildContext context) {
@@ -1324,16 +1392,16 @@ class _HairlineAlertRow extends StatelessWidget {
                 onPressed: onThumbsDown,
                 icon: const Icon(Icons.thumb_down_alt_outlined, size: 17),
               ),
-              if (event.canReply) ...[
+              if (event.canReply && !event.silenced) ...[
                 const Spacer(),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   ),
-                  onPressed: onOpenSafeReply,
-                  icon: const Icon(Icons.reply_rounded, size: 16),
-                  label: const Text('Reply…'),
+                  onPressed: onReply,
+                  icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                  label: const Text('AI Reply…'),
                 ),
               ],
             ],

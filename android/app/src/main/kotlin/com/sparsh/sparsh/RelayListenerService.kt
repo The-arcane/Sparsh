@@ -39,10 +39,26 @@ class RelayListenerService : NotificationListenerService() {
         const val MODEL_FILE = "relay_nb_model.json"
         const val EVENTS_FILE = "relay_events.jsonl"
 
+        data class LiveReplyContext(
+            val sender: String,
+            val groupName: String,
+            val messagePreview: String
+        )
+
         private val recentDedupe = ConcurrentHashMap<String, Long>()
         private val replyActions = LinkedHashMap<String, Notification.Action>()
+        private val replyContexts = LinkedHashMap<String, LiveReplyContext>()
         private val zwFeelingRegex = Regex("\u2060([\u200B\u200C\u200D\uFEFF]{8,})\u2060")
         private val zwDigits = listOf('\u200B', '\u200C', '\u200D', '\uFEFF')
+
+        fun getReplyContext(alertId: String): Map<String, String>? {
+            val ctx = synchronized(replyContexts) { replyContexts[alertId] } ?: return null
+            return mapOf(
+                "sender" to ctx.sender,
+                "groupName" to ctx.groupName,
+                "messagePreview" to ctx.messagePreview
+            )
+        }
 
         fun replyToAlert(context: Context, alertId: String, replyText: String): Boolean {
             val action = synchronized(replyActions) { replyActions[alertId] } ?: return false
@@ -251,9 +267,27 @@ class RelayListenerService : NotificationListenerService() {
             urgency = urgency
         )
 
-        val replyAction = findReplyAction(notification)
+        val rawReplyAction = findReplyAction(notification)
+        val isPromoOrCompany = isAutomatedOrPromoMessage(pkg, titleInMemory, textInMemory, silenced)
+        val allowReply = rawReplyAction != null && !isPromoOrCompany
         val alertId = UUID.randomUUID().toString().take(8)
-        if (replyAction != null) cacheReplyAction(alertId, replyAction)
+        if (allowReply && rawReplyAction != null) {
+            val convTitle = notification.extras
+                ?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+                ?.toString()
+                ?.trim()
+                ?: ""
+            val (groupName, senderName) = extractGroupAndSender(convTitle, titleInMemory)
+            cacheReplyAction(
+                alertId,
+                rawReplyAction,
+                LiveReplyContext(
+                    sender = senderName,
+                    groupName = groupName,
+                    messagePreview = textInMemory.trim().take(240)
+                )
+            )
+        }
         val replyCat = classifyReplyCategory(combinedInMemory)
 
         // Always log metadata (even silenced ones so Today shows "12 promos silenced")
@@ -267,7 +301,7 @@ class RelayListenerService : NotificationListenerService() {
             touch = effectiveTouch,
             reason = reason,
             replyCategory = replyCat,
-            canReply = replyAction != null,
+            canReply = allowReply,
             silenced = silenced
         )
 
@@ -316,7 +350,11 @@ class RelayListenerService : NotificationListenerService() {
         }, delayMs)
     }
 
-    private fun cacheReplyAction(alertId: String, action: Notification.Action) {
+    private fun cacheReplyAction(
+        alertId: String,
+        action: Notification.Action,
+        context: LiveReplyContext? = null
+    ) {
         synchronized(replyActions) {
             replyActions[alertId] = action
             while (replyActions.size > 10) {
@@ -324,6 +362,66 @@ class RelayListenerService : NotificationListenerService() {
                 replyActions.remove(firstKey)
             }
         }
+        if (context != null) {
+            synchronized(replyContexts) {
+                replyContexts[alertId] = context
+                while (replyContexts.size > 10) {
+                    val firstKey = replyContexts.keys.firstOrNull() ?: break
+                    replyContexts.remove(firstKey)
+                }
+            }
+        }
+    }
+
+    private fun extractGroupAndSender(convTitle: String, rawTitle: String): Pair<String, String> {
+        val cleanTitle = rawTitle.trim()
+        if (convTitle.isNotEmpty()) {
+            // WhatsApp / Telegram group: EXTRA_CONVERSATION_TITLE = Group Name, EXTRA_TITLE = "Group: Sender" or "Sender"
+            val sender = cleanTitle.removePrefix("$convTitle:").trim().ifEmpty { cleanTitle }
+            return Pair(convTitle, sender)
+        }
+        val colonIdx = cleanTitle.indexOf(':')
+        if (colonIdx > 1 && colonIdx < cleanTitle.length - 1) {
+            val maybeGroup = cleanTitle.substring(0, colonIdx).trim()
+            val maybeSender = cleanTitle.substring(colonIdx + 1).trim()
+            return Pair(maybeGroup, maybeSender)
+        }
+        return Pair("", cleanTitle.ifEmpty { "Unknown sender" })
+    }
+
+    /// Strictly rejects promotional, marketing, company, OTP, or automated notifications
+    /// so Sparsh NEVER offers a Reply button on brand/company/promo alerts!
+    private fun isAutomatedOrPromoMessage(
+        pkg: String,
+        title: String,
+        text: String,
+        silenced: Boolean
+    ): Boolean {
+        if (silenced) return true
+        val lowerTitle = title.lowercase(Locale.ROOT)
+        val lowerAll = "$lowerTitle ${text.lowercase(Locale.ROOT)}"
+
+        // Automated SMS shortcodes like AD-HDFCBK, VM-SWIGGY, JD-AMAZON, DM-AIRTEL
+        if (Regex("^[a-z]{2}-[a-z0-9]{3,}").containsMatchIn(lowerTitle)) return true
+
+        val promoBrandMarkers = listOf(
+            "no-reply", "noreply", "support", "updates", "alerts", "official",
+            "swiggy", "zomato", "amazon", "flipkart", "myntra", "phonepe", "paytm",
+            "gpay", "hdfc", "icici", "sbi", "axis", "kotak", "airtel", "jio",
+            "uber", "ola", "rapido", "blinkit", "zepto", "nykaa", "bookmyshow",
+            "irctc", "makemytrip", "meesho", "cred", "lenskart", "dominos"
+        )
+        if (promoBrandMarkers.any { lowerTitle.contains(it) }) return true
+
+        val marketingKeywords = listOf(
+            "% off", "flat ", "discount", "cashback", "coupon", "promo code",
+            "sale", "offer", "limited time", "order now", "shop now", "buy now",
+            "unsubscribe", "t&c", "voucher", "reward", "win ", "deal", "otp",
+            "verification code", "debited", "credited", "a/c", "shipped", "delivered"
+        )
+        if (marketingKeywords.any { lowerAll.contains(it) }) return true
+
+        return false
     }
 
     private fun findReplyAction(notification: Notification): Notification.Action? {

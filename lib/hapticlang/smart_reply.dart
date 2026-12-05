@@ -49,7 +49,7 @@ class SmartReplyEngine {
   String primaryReplyFor(SmartReplyCategory category) =>
       suggestionsFor(category).first;
 
-  /// Three natural, everyday 1-tap replies for the Today card & Pocket Mode.
+  /// Three natural, everyday replies for a given category.
   List<String> suggestionsFor(SmartReplyCategory category) {
     switch (category) {
       case SmartReplyCategory.urgentHelp:
@@ -65,7 +65,73 @@ class SmartReplyEngine {
       case SmartReplyCategory.yesNo:
         return const ['Yes 👍', 'Done ✅', 'Give me a few mins'];
       case SmartReplyCategory.general:
-        return const ['OK 👍', 'On my way 🚶', 'Busy, will call you later'];
+        return const ['Got it, thanks 👍', 'Sure, will check soon', 'Busy right now, will reply shortly'];
     }
+  }
+
+  /// Context-aware on-device AI reply drafts that actually read the live message
+  /// (English + Hinglish) from volatile RAM and tailor 3 natural options.
+  List<String> generateContextReplies({
+    required String message,
+    String sender = '',
+    String groupName = '',
+  }) {
+    final lower = message.toLowerCase().trim();
+    if (lower.isEmpty) return suggestionsFor(SmartReplyCategory.general);
+
+    if (RegExp(r'\b(kahan|kidhar|where|reached|pahunche|gate|aaja|aa ja|waiting)\b')
+        .hasMatch(lower)) {
+      return const [
+        'Bas raste mein hu, 5 mins mein pahunch raha hu 🚶',
+        'Reached! Coming right now',
+        'Give me 10 mins, on my way',
+      ];
+    }
+    if (RegExp(r'\b(kab|when|time|baje|meeting|standup|class|lecture|join|zoom|meet|schedule)\b')
+        .hasMatch(lower)) {
+      return const [
+        'Haan, time pe join kar lunga 👍',
+        'Joining in 5 mins!',
+        'Thoda late ho sakta hu, update karta hu',
+      ];
+    }
+    if (RegExp(r'\b(call|phone|ring|pick up|baat karni|missed)\b').hasMatch(lower)) {
+      return const [
+        'Abhi call karta hu 📞',
+        'Thoda busy hu, 10 mins mein call back karta hu',
+        'Text kar do, abhi call nahi utha paunga',
+      ];
+    }
+    if (RegExp(r'\b(send|bhej|upi|pay|paise|notes|pdf|link|photo|file)\b').hasMatch(lower)) {
+      return const [
+        'Bhej raha hu abhi 👍',
+        'Done, check kar lo ✅',
+        'Thodi der mein share karta hu',
+      ];
+    }
+    if (RegExp(r'\b(thank|thanks|thx|shukriya|congrats|happy birthday|awesome|great)\b')
+        .hasMatch(lower)) {
+      return const [
+        'Thank you so much! 😊',
+        'Most welcome! 👍',
+        'Anytime!',
+      ];
+    }
+    if (RegExp(r'\b(sorry|maaf|apologies)\b').hasMatch(lower)) {
+      return const [
+        'No worries at all! 😊',
+        'It\'s completely fine 👍',
+        'All good, don\'t worry',
+      ];
+    }
+    if (lower.contains('?') ||
+        RegExp(r'\b(kya|can you|are you|will you|free ho|ready|done)\b').hasMatch(lower)) {
+      return const [
+        'Haan bilkul 👍',
+        'Check karke batata hu',
+        'Abhi thoda busy hu, thodi der mein reply karta hu',
+      ];
+    }
+    return suggestionsFor(classifyInMemory(message));
   }
 }

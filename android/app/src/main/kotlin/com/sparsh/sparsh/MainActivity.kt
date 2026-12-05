@@ -161,6 +161,13 @@ class MainActivity : FlutterActivity() {
                         postTestNotification(title, body, testPkg)
                         result.success(true)
                     }
+                    "getReplyContext" -> {
+                        val args = call.arguments as? Map<*, *>
+                        val alertId = (args?.get("alertId") as? String) ?: ""
+                        result.success(
+                            if (alertId.isNotEmpty()) RelayListenerService.getReplyContext(alertId) else null
+                        )
+                    }
                     "replyToAlert" -> {
                         val args = call.arguments as? Map<*, *>
                         val alertId = (args?.get("alertId") as? String) ?: ""

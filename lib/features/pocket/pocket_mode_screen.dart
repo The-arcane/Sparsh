@@ -5,17 +5,16 @@ import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
-import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/touch_wave_canvas.dart';
 
-/// Eyes-Free Pocket Mode:
-///  - Built for blind users, cyclists, or anyone who wants to feel alerts & reply
-///    to WhatsApp/SMS without opening apps or reading the screen.
-///  - Clearly shows whether a live WhatsApp/Messages reply channel is active right now.
+/// Safe Eyes-Free Pocket Mode:
+///  - Built for blind users, commuters, or anyone who wants to feel alerts, time,
+///    battery, or toggle VIP-Only Quiet Shield without looking at the screen.
+///  - NEVER sends outbound messages (zero risk of accidental replies in your pocket!).
 ///  - Includes a 1-tap "Blackout" toggle for pure AMOLED 0-pixel pocket mode.
 class PocketModeScreen extends ConsumerStatefulWidget {
   const PocketModeScreen({super.key, this.events = const []});
@@ -82,33 +81,25 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
     await playWithRipple(ref, pat, color: app.color, isImportant: imp == AlertImportance.important);
   }
 
-  Future<void> _sendReply(String text) async {
-    final ev = _current;
-    final sentPat = ref.read(iconicCompilerProvider).compileSentConfirmation(
+  Future<void> _toggleQuietShield() async {
+    final settings = ref.read(sparshSettingsProvider);
+    final nextQuiet = !settings.quietEnabled;
+    await ref
+        .read(sparshSettingsProvider.notifier)
+        .update(settings.copyWith(quietEnabled: nextQuiet));
+    final pat = ref.read(iconicCompilerProvider).compile(
+          touch: nextQuiet ? IconicTouchId.envelopeWave : IconicTouchId.bubblePop,
           tier: ref.read(effectiveTierProvider),
+          strengthScale: settings.strengthScale,
         );
-    if (ev != null && ev.canReply) {
-      final ok = await ref.read(relayBridgeProvider).replyToAlert(
-            alertId: ev.alertId,
-            text: text,
-          );
-      setState(() {
-        _wavePulse++;
-        _accent = const Color(0xFF34D399);
-        _statusLine = ok
-            ? 'Sent "$text" directly via ${ev.sourceLabel} ✓'
-            : '${ev.sourceLabel} notification was cleared — open app to reply';
-      });
-      await playWithRipple(ref, sentPat, color: const Color(0xFF34D399));
-    } else {
-      setState(() {
-        _wavePulse++;
-        _accent = const Color(0xFFFFB020);
-        _statusLine =
-            'No active WhatsApp/SMS in your shade right now. When one arrives, this gesture sends "$text" automatically!';
-      });
-      await playWithRipple(ref, sentPat, color: const Color(0xFFFFB020));
-    }
+    setState(() {
+      _wavePulse++;
+      _accent = nextQuiet ? const Color(0xFF00D68F) : const Color(0xFFFF5A1F);
+      _statusLine = nextQuiet
+          ? 'VIP-Only Quiet Shield ON · noisy apps muted'
+          : 'All Touches active · normal alerts restored';
+    });
+    await playWithRipple(ref, pat, color: _accent);
   }
 
   Future<void> _feelTime() async {
@@ -170,18 +161,14 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ev = _current;
-    final hasLiveReply = ev != null && ev.canReply;
-    final smartReply = ev != null
-        ? const SmartReplyEngine().primaryReplyFor(ev.replyCategory)
-        : 'On my way 🚶';
+    final settings = ref.watch(sparshSettingsProvider);
     final textTheme = Theme.of(context).textTheme;
 
     final gestureBody = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _feelCurrent,
-      onDoubleTap: () => _sendReply('OK 👍'),
-      onLongPress: () => _sendReply('Busy, will call you later'),
+      onDoubleTap: _feelTime,
+      onLongPress: _toggleQuietShield,
       onPanStart: (d) => _panStart = d.localPosition,
       onPanEnd: (d) {
         final start = _panStart;
@@ -189,11 +176,9 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
         if (start == null) return;
         final v = d.velocity.pixelsPerSecond;
         if (v.dx > 320) {
-          _sendReply('On my way 🚶');
+          _feelBattery();
         } else if (v.dx < -320) {
           _nextAlert();
-        } else if (v.dy < -320) {
-          _sendReply(smartReply);
         }
       },
       child: SafeArea(
@@ -237,24 +222,20 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
 
               if (!_blackout) ...[
                 const SizedBox(height: 8),
-                // Live Reply Channel Status Banner
+                // Safe Eyes-Free Status Banner
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    color: (hasLiveReply ? const Color(0xFF34D399) : const Color(0xFFFFB020))
-                        .withValues(alpha: 0.14),
+                    color: const Color(0xFF00D68F).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: (hasLiveReply ? const Color(0xFF34D399) : const Color(0xFFFFB020))
-                          .withValues(alpha: 0.45),
+                      color: const Color(0xFF00D68F).withValues(alpha: 0.45),
                     ),
                   ),
-                  child: Text(
-                    hasLiveReply
-                        ? '🟢 Live Reply Ready for ${ev.sourceLabel} — swipe to send without opening the app!'
-                        : '💡 How it works: When a real WhatsApp or SMS arrives in your shade, swipe here eyes-free to reply directly without unlocking or opening it.',
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.35),
+                  child: const Text(
+                    '🛡️ 100% Safe Pocket Pad — feel alerts, time, battery & Quiet Shield without ever sending accidental messages.',
+                    style: TextStyle(color: Colors.white, fontSize: 12.5, height: 1.35),
                   ),
                 ),
                 const Spacer(),
@@ -271,24 +252,24 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
                   style: textTheme.titleLarge?.copyWith(color: Colors.white),
                 ),
                 const SizedBox(height: 22),
-                // Clean 2x2 Gesture Cards
+                // Clean 2x2 Safe Tactile Gesture Cards (zero outbound messaging!)
                 Row(
                   children: [
                     Expanded(
                       child: _GestureTile(
-                        icon: Icons.touch_app_rounded,
+                        icon: Icons.schedule_rounded,
                         gesture: 'Double-Tap',
-                        result: 'Reply "OK 👍"',
-                        onTap: () => _sendReply('OK 👍'),
+                        result: 'Feel Time',
+                        onTap: _feelTime,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: _GestureTile(
-                        icon: Icons.swipe_right_rounded,
+                        icon: Icons.battery_charging_full_rounded,
                         gesture: 'Swipe Right',
-                        result: '"On my way 🚶"',
-                        onTap: () => _sendReply('On my way 🚶'),
+                        result: 'Feel Battery',
+                        onTap: _feelBattery,
                       ),
                     ),
                   ],
@@ -298,19 +279,19 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
                   children: [
                     Expanded(
                       child: _GestureTile(
-                        icon: Icons.swipe_up_rounded,
-                        gesture: 'Swipe Up',
-                        result: 'AI: "$smartReply"',
-                        onTap: () => _sendReply(smartReply),
+                        icon: Icons.skip_next_rounded,
+                        gesture: 'Swipe Left',
+                        result: 'Next Alert',
+                        onTap: _nextAlert,
                       ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: _GestureTile(
-                        icon: Icons.pan_tool_alt_rounded,
+                        icon: Icons.shield_outlined,
                         gesture: 'Long-Press',
-                        result: '"Busy, call later"',
-                        onTap: () => _sendReply('Busy, will call you later'),
+                        result: settings.quietEnabled ? 'Quiet: ON' : 'Toggle Quiet',
+                        onTap: _toggleQuietShield,
                       ),
                     ),
                   ],

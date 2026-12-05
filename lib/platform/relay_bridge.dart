@@ -75,6 +75,26 @@ class NativeRelayEvent {
       );
 }
 
+class LiveReplyContext {
+  const LiveReplyContext({
+    required this.sender,
+    required this.groupName,
+    required this.messagePreview,
+  });
+
+  factory LiveReplyContext.fromMap(Map<dynamic, dynamic> m) => LiveReplyContext(
+        sender: (m['sender'] as String?) ?? '',
+        groupName: (m['groupName'] as String?) ?? '',
+        messagePreview: (m['messagePreview'] as String?) ?? '',
+      );
+
+  final String sender;
+  final String groupName;
+  final String messagePreview;
+
+  bool get isGroup => groupName.trim().isNotEmpty;
+}
+
 class SoundSenseEvent {
   const SoundSenseEvent({
     required this.type,
@@ -271,6 +291,16 @@ class RelayBridge {
         'testPkg': ?testPkg,
       });
     } catch (_) {}
+  }
+
+  Future<LiveReplyContext?> getReplyContext(String alertId) async {
+    try {
+      final raw = await _channel.invokeMethod<dynamic>('getReplyContext', {'alertId': alertId});
+      if (raw is Map) return LiveReplyContext.fromMap(raw);
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> replyToAlert({required String alertId, required String text}) async {
