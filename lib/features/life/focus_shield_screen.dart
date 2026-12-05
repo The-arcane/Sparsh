@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../hapticlang/spec.dart';
@@ -148,7 +149,15 @@ class _FocusShieldScreenState extends ConsumerState<FocusShieldScreen> {
         : 0.0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Focus Shield')),
+      appBar: AppBar(
+        title: const Text('Focus Shield'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 14),
+            child: Center(child: EvaluatorInfoButton(topic: EvaluatorTopic.focusShield)),
+          ),
+        ],
+      ),
       body: AuroraBackground(
         accentColor: const Color(0xFF8B5CF6),
         child: SafeArea(

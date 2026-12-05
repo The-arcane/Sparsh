@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -178,6 +179,11 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
               ),
             ],
           ),
+        ),
+        const Positioned(
+          top: 10,
+          right: 16,
+          child: EvaluatorInfoButton(topic: EvaluatorTopic.touchStudio),
         ),
 
         // Bottom Draggable Architectural Drawer (swipe up to full-screen!)

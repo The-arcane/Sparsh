@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -324,7 +325,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
         padding: const EdgeInsets.fromLTRB(18, 6, 18, 28),
         children: [
           // 1. Clean Editorial Header
-          Text(_greeting(settings.userName), style: textTheme.headlineMedium),
+          Row(
+            children: [
+              Expanded(child: Text(_greeting(settings.userName), style: textTheme.headlineMedium)),
+              const EvaluatorInfoButton(topic: EvaluatorTopic.pulseShield),
+            ],
+          ),
           const SizedBox(height: 3),
           Text(
             settings.riderModeEnabled
@@ -388,6 +394,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           // 3. Horizontal 6-Mode Real-Life Power Strip (Rider, Focus, Alarm, Breathe, Safe Walk, Pocket)
           Text('Daily Modes', style: textTheme.titleLarge),
           const SizedBox(height: 10),
+          Row(
+            children: [
+              Text('DAILY MODES', style: textTheme.labelMedium),
+              const SizedBox(width: 8),
+              const EvaluatorInfoButton(topic: EvaluatorTopic.powerModes, compact: true),
+            ],
+          ),
+          const SizedBox(height: 8),
           SizedBox(
             height: 82,
             child: ListView(
@@ -451,7 +465,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(child: Text('Live Alert Timeline', style: textTheme.titleLarge)),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(child: Text('Live Alert Timeline', style: textTheme.titleLarge)),
+                    const SizedBox(width: 8),
+                    const EvaluatorInfoButton(topic: EvaluatorTopic.liveTimeline, compact: true),
+                  ],
+                ),
+              ),
               if (!_listenerEnabled)
                 TextButton(
                   onPressed: () => ref.read(relayBridgeProvider).openListenerSettings(),

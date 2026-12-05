@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sparsh/core/evaluator_mode.dart';
 import 'package:sparsh/core/theme.dart';
+import 'package:sparsh/widgets/guided_tour_overlay.dart';
 import 'package:sparsh/features/feelings/feelings_screen.dart';
 import 'package:sparsh/features/life/breathe_screen.dart';
 import 'package:sparsh/features/life/focus_shield_screen.dart';
@@ -208,5 +210,89 @@ void main() {
     // Stop cleanly so no pending timers remain
     await tester.tap(find.text('Stop Session'));
     await tester.pump();
+  });
+
+  testWidgets('GuidedTourOverlay steps through Next, Back, and Skip/End cleanly', (tester) async {
+    int selectedTab = -1;
+    var completed = false;
+    await tester.pumpWidget(
+      _wrap(
+        Scaffold(
+          body: Stack(
+            children: [
+              const SizedBox.expand(),
+              GuidedTourOverlay(
+                onSelectTab: (i) => selectedTab = i,
+                onComplete: () => completed = true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('WALKTHROUGH · 1 / 6'), findsOneWidget);
+    expect(selectedTab, 0);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('WALKTHROUGH · 2 / 6'), findsOneWidget);
+
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('WALKTHROUGH · 3 / 6'), findsOneWidget);
+    expect(selectedTab, 1);
+
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(find.text('WALKTHROUGH · 2 / 6'), findsOneWidget);
+
+    await tester.tap(find.text('Skip'));
+    await tester.pump();
+    expect(completed, isTrue);
+  });
+
+  testWidgets('Evaluator Mode hides i-badges by default and opens guide sheet when enabled',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SparshTheme.dark(),
+          home: const Scaffold(
+            body: Center(
+              child: EvaluatorInfoButton(topic: EvaluatorTopic.pulseShield),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // Hidden by default when Evaluator Mode is OFF
+    expect(find.text('i'), findsNothing);
+
+    // Enable Evaluator Mode via persisted preference and verify badge appears & opens guide sheet
+    SharedPreferences.setMockInitialValues({'sparsh_evaluator_mode': true});
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        child: MaterialApp(
+          theme: SparshTheme.dark(),
+          home: const Scaffold(
+            body: Center(
+              child: EvaluatorInfoButton(topic: EvaluatorTopic.pulseShield),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+
+    expect(find.text('i'), findsOneWidget);
+    await tester.tap(find.text('i'));
+    await tester.pumpAndSettle();
+    expect(find.text('Attention Shield & Smart Filter'), findsOneWidget);
+    expect(find.text('10-SECOND LIVE TEST'), findsOneWidget);
   });
 }

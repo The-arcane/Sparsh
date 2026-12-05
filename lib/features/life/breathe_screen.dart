@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../platform/haptic_bridge.dart';
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
 import '../../widgets/aurora_background.dart';
@@ -269,7 +270,15 @@ class _BreatheScreenState extends ConsumerState<BreatheScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Breathe by Touch')),
+      appBar: AppBar(
+        title: const Text('Breathe by Touch'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 14),
+            child: Center(child: EvaluatorInfoButton(topic: EvaluatorTopic.breathe3d)),
+          ),
+        ],
+      ),
       body: AuroraBackground(
         accentColor: _preset.color,
         child: SafeArea(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/maps_nav_parser.dart';
 import '../../widgets/aurora_background.dart';
@@ -75,7 +76,15 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
     final accent = active ? const Color(0xFF00D68F) : const Color(0xFFFF5A1F);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Rider Maps')),
+      appBar: AppBar(
+        title: const Text('Rider Maps'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 14),
+            child: Center(child: EvaluatorInfoButton(topic: EvaluatorTopic.riderMaps)),
+          ),
+        ],
+      ),
       body: AuroraBackground(
         accentColor: accent,
         child: SafeArea(

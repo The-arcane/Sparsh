@@ -95,6 +95,13 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   Future<void> toggle() => setMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
+/// Set to `false` before final public Play Store upload to completely remove
+/// the Hackathon Evaluator Mode toggle and `i` guide badges.
+const bool kEnableEvaluatorModeOption = true;
+
+/// Live trigger to open or close the interactive 6-step Guided Walkthrough.
+final activeTourProvider = StateProvider<bool>((ref) => false);
+
 /// Complete Sparsh 2.0 user preferences (Simple vs Pro Code, name, VIPs, per-app rules, quiet hours, Expert Mode).
 class SparshSettings {
   const SparshSettings({
@@ -102,6 +109,7 @@ class SparshSettings {
     this.feelMode = 'simple', // simple | pro
     this.strengthScale = 1.0,
     this.expertMode = false,
+    this.evaluatorMode = false,
     this.alertsEnabled = true,
     this.mutePromos = true,
     this.quietEnabled = false,
@@ -117,6 +125,7 @@ class SparshSettings {
   final String feelMode;
   final double strengthScale;
   final bool expertMode;
+  final bool evaluatorMode;
   final bool alertsEnabled;
   final bool mutePromos;
   final bool quietEnabled;
@@ -128,6 +137,7 @@ class SparshSettings {
   final List<UserTaughtExample> taughtExamples;
 
   bool get isSimpleMode => feelMode == 'simple';
+  bool get isEvaluatorActive => kEnableEvaluatorModeOption && evaluatorMode;
 
   OfflineUrgencyClassifier buildClassifier() =>
       OfflineUrgencyClassifier(userExamples: taughtExamples);
@@ -137,6 +147,7 @@ class SparshSettings {
     String? feelMode,
     double? strengthScale,
     bool? expertMode,
+    bool? evaluatorMode,
     bool? alertsEnabled,
     bool? mutePromos,
     bool? quietEnabled,
@@ -152,6 +163,7 @@ class SparshSettings {
       feelMode: feelMode ?? this.feelMode,
       strengthScale: strengthScale ?? this.strengthScale,
       expertMode: expertMode ?? this.expertMode,
+      evaluatorMode: evaluatorMode ?? this.evaluatorMode,
       alertsEnabled: alertsEnabled ?? this.alertsEnabled,
       mutePromos: mutePromos ?? this.mutePromos,
       quietEnabled: quietEnabled ?? this.quietEnabled,
@@ -204,6 +216,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
       feelMode: prefs.getString('sparsh_feel_mode') ?? 'simple',
       strengthScale: prefs.getDouble('sparsh_strength_scale') ?? 1.0,
       expertMode: prefs.getBool('sparsh_expert_mode') ?? false,
+      evaluatorMode: prefs.getBool('sparsh_evaluator_mode') ?? false,
       alertsEnabled: prefs.getBool('sparsh_relay_active') ?? true,
       mutePromos: prefs.getBool('sparsh_relay_mute_promo') ?? true,
       quietEnabled: prefs.getBool('sparsh_quiet_enabled') ?? false,
@@ -224,6 +237,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
     await prefs.setString('sparsh_feel_mode', next.feelMode);
     await prefs.setDouble('sparsh_strength_scale', next.strengthScale);
     await prefs.setBool('sparsh_expert_mode', next.expertMode);
+    await prefs.setBool('sparsh_evaluator_mode', next.evaluatorMode);
     await prefs.setBool('sparsh_relay_active', next.alertsEnabled);
     await prefs.setBool('sparsh_relay_mute_promo', next.mutePromos);
     await prefs.setBool('sparsh_quiet_enabled', next.quietEnabled);

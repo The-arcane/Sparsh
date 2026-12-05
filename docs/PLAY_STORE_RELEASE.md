@@ -73,5 +73,6 @@ Because Sparsh omits `android.permission.INTERNET` and `android.permission.READ_
 - [x] Zero `INTERNET` and zero `READ_CONTACTS` permissions verified via `aapt dump permissions`
 - [x] 100% Dark + Light + 200% font-scale accessibility verified
 - [x] In-app Privacy & Data Safety summary + 1-tap Delete Everything
+- [ ] Set `kEnableEvaluatorModeOption = false` in `lib/core/providers.dart` to remove Hackathon Evaluator Mode for public release
 - [ ] Add hosted Privacy Policy URL in Play Console (e.g. GitHub Pages link to this repo's privacy statement)
 - [ ] Upload 2–8 clean Play Store phone screenshots (1080×2400) and 512×512 app icon

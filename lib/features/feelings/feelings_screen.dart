@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/feeling_codec.dart';
 
@@ -176,14 +177,24 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'TOUCH CANVAS',
-                                style: TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.8,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Text(
+                                    'TOUCH CANVAS',
+                                    style: TextStyle(
+                                      color: Colors.white54,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.8,
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  EvaluatorInfoButton(
+                                    topic: EvaluatorTopic.feelingCanvas,
+                                    compact: true,
+                                  ),
+                                ],
                               ),
                               if (_recorded.isNotEmpty)
                                 TextButton(

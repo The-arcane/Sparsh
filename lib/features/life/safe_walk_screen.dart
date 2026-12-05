@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/feeling_codec.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -121,7 +122,15 @@ class _SafeWalkScreenState extends ConsumerState<SafeWalkScreen> {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Safe Walk')),
+      appBar: AppBar(
+        title: const Text('Safe Walk'),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 14),
+            child: Center(child: EvaluatorInfoButton(topic: EvaluatorTopic.safeWalk)),
+          ),
+        ],
+      ),
       body: AuroraBackground(
         accentColor: const Color(0xFFFF4D6D),
         child: SafeArea(

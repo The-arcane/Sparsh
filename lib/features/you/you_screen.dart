@@ -276,6 +276,17 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.explore_outlined),
+                    title: const Text('Guided App Walkthrough'),
+                    subtitle: const Text('Step-by-step tour of every screen & touch'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      ref.read(activeTourProvider.notifier).state = true;
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.auto_fix_high_rounded),
                     title: const Text('Run Guided Setup Again'),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -293,6 +304,34 @@ class _YouScreenState extends ConsumerState<YouScreen> {
               ),
             ),
             const SizedBox(height: 14),
+
+            if (kEnableEvaluatorModeOption) ...[
+              GlassCard(
+                accentColor: settings.evaluatorMode ? const Color(0xFFF59E0B) : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Evaluator Mode'),
+                      subtitle: const Text(
+                        'Show orange "i" guide buttons on every feature so judges can learn & test live',
+                      ),
+                      value: settings.evaluatorMode,
+                      onChanged: (v) => notifier.update(settings.copyWith(evaluatorMode: v)),
+                    ),
+                    if (settings.evaluatorMode) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Orange "i" badges are now live on Pulse, 3D Studio, Canvas, Radar, and all 6 daily modes. Tap the EVAL pill in the top bar for the full feature map.',
+                        style: textTheme.bodySmall?.copyWith(color: const Color(0xFFF59E0B)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
 
             // 5. Expert Mode (OFF by default — keeps consumer UI 100% jargon-free while giving judges 1-tap access!)
             GlassCard(

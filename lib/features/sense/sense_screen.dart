@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../platform/relay_bridge.dart';
@@ -121,24 +122,29 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  icon: Icon(Icons.radar_rounded, size: 18),
-                  label: Text('Sound Sense'),
+          child: Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 0,
+                      icon: Icon(Icons.radar_rounded, size: 18),
+                      label: Text('Sound Sense'),
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      icon: Icon(Icons.explore_outlined, size: 18),
+                      label: Text('Find My Way'),
+                    ),
+                  ],
+                  selected: {_section},
+                  onSelectionChanged: (s) => setState(() => _section = s.first),
                 ),
-                ButtonSegment(
-                  value: 1,
-                  icon: Icon(Icons.explore_outlined, size: 18),
-                  label: Text('Find My Way'),
-                ),
-              ],
-              selected: {_section},
-              onSelectionChanged: (s) => setState(() => _section = s.first),
-            ),
+              ),
+              const SizedBox(width: 8),
+              const EvaluatorInfoButton(topic: EvaluatorTopic.soundRadar),
+            ],
           ),
         ),
         Expanded(

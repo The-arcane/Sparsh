@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -211,6 +212,8 @@ class _PocketModeScreenState extends ConsumerState<PocketModeScreen> {
                       color: Colors.white54,
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  const EvaluatorInfoButton(topic: EvaluatorTopic.pocketMode, compact: true),
                   const Spacer(),
                   TextButton.icon(
                     onPressed: () => setState(() => _blackout = !_blackout),
