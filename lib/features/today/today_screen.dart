@@ -12,6 +12,7 @@ import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/sparsh_ai_translator.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
+import '../../widgets/tactile_core_hero.dart';
 import '../../widgets/touch_wave_canvas.dart';
 import '../life/breathe_screen.dart';
 import '../life/focus_shield_screen.dart';
@@ -108,6 +109,138 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
       result.pattern,
       color: Color(result.accentHex),
       isImportant: result.isUrgent,
+    );
+  }
+
+  Future<void> _openAiTranslatorSheet() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: isDark ? const Color(0xFF12121A) : Colors.white,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final res = _aiResult;
+          final accent = res != null ? Color(res.accentHex) : Theme.of(ctx).colorScheme.primary;
+          Future<void> runPrompt([String? p]) async {
+            await _translateWithAi(p);
+            if (ctx.mounted) setSheetState(() {});
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              4,
+              20,
+              MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded, size: 18, color: accent),
+                      const SizedBox(width: 6),
+                      Text('Sparsh AI · Sentence to Touch',
+                          style: Theme.of(ctx).textTheme.titleLarge),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '100% on-device English & Hinglish intent + emotion synthesizer',
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _aiCtrl,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => runPrompt(),
+                          decoration: InputDecoration(
+                            hintText: 'Try "Bhai gate pe aa" or "Turn left 50m"',
+                            isDense: true,
+                            filled: true,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => runPrompt(),
+                        child: const Text('Feel'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in SparshAiTranslator.demoPrompts)
+                        ActionChip(
+                          visualDensity: VisualDensity.compact,
+                          label: Text(p, style: const TextStyle(fontSize: 11.5)),
+                          onPressed: () => runPrompt(p),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TouchWaveCanvas(
+                    color: accent,
+                    intensity: res == null ? 0.35 : (res.isUrgent ? 0.95 : 0.65),
+                    pulseTrigger: _aiWavePulse,
+                    height: 54,
+                  ),
+                  if (res != null) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _AiBadge(res.intentLabel, accent),
+                        _AiBadge(res.emotionLabel, const Color(0xFF8B5CF6)),
+                        _AiBadge('${res.urgencyPercent}% urgency', const Color(0xFF00D68F)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(res.summaryLine, style: Theme.of(ctx).textTheme.bodySmall),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => runPrompt(res.inputText),
+                            icon: const Icon(Icons.vibration_rounded, size: 16),
+                            label: const Text('Feel Again'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => ref
+                                .read(relayBridgeProvider)
+                                .shareFeeling(res.invisibleShareText),
+                            icon: const Icon(Icons.share_rounded, size: 16),
+                            label: const Text('Share Touch'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -465,177 +598,71 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 16),
 
-          // 2. HERO: Sparsh On-Device AI Tactile Translator (English + Hinglish -> Live Touch)
-          Container(
+          // 2. HERO: Frameless 3D Gyroscopic Tactile Core (ZERO chatbox clutter!)
+          Column(
             key: TourAnchors.pulseDial,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF12121A) : Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: aiAccent.withValues(alpha: isDark ? 0.5 : 0.45),
-                width: 1.4,
+            children: [
+              TactileCoreHero(
+                accentColor: aiAccent,
+                statusTag: _aiResult != null
+                    ? _aiResult!.emotionLabel
+                    : (settings.riderModeEnabled
+                        ? 'Rider Live'
+                        : (settings.quietEnabled ? 'VIP Only' : 'Sparsh AI')),
+                headline: _aiResult != null ? _aiResult!.touchName : 'Touch Ready',
+                subtitle: _aiResult != null
+                    ? '${_aiResult!.intentLabel} · ${_aiResult!.urgencyPercent}% AI priority'
+                    : 'Tap the 3D core or a quick pulse below to feel Sparsh',
+                pulseTrigger: _aiWavePulse,
+                onTapCore: () {
+                  setState(() => _aiWavePulse++);
+                  if (_aiResult != null) {
+                    _translateWithAi(_aiResult!.inputText);
+                  } else {
+                    _feelShieldTap();
+                  }
+                },
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: aiAccent.withValues(alpha: isDark ? 0.16 : 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: aiAccent.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.auto_awesome_rounded, size: 13, color: aiAccent),
-                          const SizedBox(width: 5),
-                          Text(
-                            'SPARSH AI · ON-DEVICE',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.1,
-                              color: aiAccent,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _QuickFeelPill(
+                      emoji: '🏍️',
+                      label: 'Turn',
+                      color: const Color(0xFF00D68F),
+                      onTap: () => _translateWithAi('Turn left in 50m'),
                     ),
-                    if (_aiResult != null)
-                      Text(
-                        '${_aiResult!.urgencyPercent}% urgency',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: aiAccent,
-                        ),
-                      )
-                    else
-                      Text(
-                        'English & Hinglish',
-                        style: textTheme.bodySmall,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text('Turn any sentence into touch', style: textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _aiCtrl,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _translateWithAi(),
-                        decoration: InputDecoration(
-                          hintText: 'Try "Bhai gate pe aa" or "Turn left 50m"',
-                          isDense: true,
-                          filled: true,
-                          fillColor: scheme.surfaceContainerHighest,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
+                    _QuickFeelPill(
+                      emoji: '💳',
+                      label: 'UPI',
+                      color: const Color(0xFFF59E0B),
+                      onTap: () => _translateWithAi('₹2,450 received on PhonePe'),
                     ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: aiAccent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: () => _translateWithAi(),
-                      child: const Text('Feel'),
+                    _QuickFeelPill(
+                      emoji: '🤗',
+                      label: 'Hug',
+                      color: const Color(0xFFFF4D6D),
+                      onTap: () => _translateWithAi('Miss you, sending a warm hug'),
+                    ),
+                    _QuickFeelPill(
+                      emoji: '🚨',
+                      label: 'SOS',
+                      color: const Color(0xFFFF2E54),
+                      onTap: () => _translateWithAi('Fire alarm! Leave building now'),
+                    ),
+                    _QuickFeelPill(
+                      emoji: '✨',
+                      label: 'AI Translate',
+                      color: const Color(0xFF8B5CF6),
+                      onTap: _openAiTranslatorSheet,
                     ),
                   ],
                 ),
-                const SizedBox(height: 9),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final prompt in SparshAiTranslator.demoPrompts)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ActionChip(
-                            visualDensity: VisualDensity.compact,
-                            label: Text(prompt, style: const TextStyle(fontSize: 11.5)),
-                            onPressed: () => _translateWithAi(prompt),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TouchWaveCanvas(
-                  color: aiAccent,
-                  intensity: _aiResult == null ? 0.35 : (_aiResult!.isUrgent ? 0.95 : 0.65),
-                  pulseTrigger: _aiWavePulse,
-                  height: 54,
-                ),
-                if (_aiResult != null) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _AiBadge(_aiResult!.intentLabel, aiAccent),
-                      _AiBadge(_aiResult!.emotionLabel, const Color(0xFF8B5CF6)),
-                      _AiBadge(_aiResult!.touchName, const Color(0xFF00D68F)),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(_aiResult!.summaryLine, style: textTheme.bodySmall),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => _translateWithAi(_aiResult!.inputText),
-                          icon: const Icon(Icons.vibration_rounded, size: 16),
-                          label: const Text('Feel Again'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => ref
-                              .read(relayBridgeProvider)
-                              .shareFeeling(_aiResult!.invisibleShareText),
-                          icon: const Icon(Icons.share_rounded, size: 16),
-                          label: const Text('Share Touch'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           SizedBox(
@@ -877,6 +904,61 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _QuickFeelPill extends StatelessWidget {
+  const _QuickFeelPill({
+    required this.emoji,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF13131C) : Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: color.withValues(alpha: 0.45),
+                width: 1.1,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 13)),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isDark ? Colors.white : const Color(0xFF111114),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
