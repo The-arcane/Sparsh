@@ -87,16 +87,23 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
   }
 
   Future<void> _finish() async {
-    final s = ref.read(sparshSettingsProvider);
-    await ref.read(sparshSettingsProvider.notifier).update(
-          s.copyWith(
-            userName: _nameCtrl.text.trim(),
-            feelMode: _feelMode,
-            strengthScale: _strength,
-            alertsEnabled: true,
-          ),
-        );
+    try {
+      final s = ref.read(sparshSettingsProvider);
+      await ref.read(sparshSettingsProvider.notifier).update(
+            s.copyWith(
+              userName: _nameCtrl.text.trim(),
+              feelMode: _feelMode,
+              strengthScale: _strength,
+              alertsEnabled: true,
+            ),
+          );
+    } catch (_) {
+      // Never block entering Sparsh if native sync throws.
+    }
     await ref.read(onboardingCompleteProvider.notifier).complete();
+    if (mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 
   @override
