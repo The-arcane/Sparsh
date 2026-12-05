@@ -1,188 +1,181 @@
 import 'package:flutter/material.dart';
 
-class SparshColors {
-  // Dark theme — Tactile Minimalism
-  static const darkBg = Color(0xFF0E0F12);
-  static const darkSurface = Color(0xFF17191F);
-  static const darkElevated = Color(0xFF1F222A);
-  static const darkHairline = Color(0xFF2B303B);
-  static const darkText = Color(0xFFF2EFE9);
-  static const darkMuted = Color(0xFFA7A49D);
-  static const darkAmber = Color(0xFFFFB547);
-  static const darkUrgent = Color(0xFFFF5A5F);
-  static const darkOk = Color(0xFF4ADE80);
-
-  // Light theme — High-contrast warm neutral
-  static const lightBg = Color(0xFFF7F5F0);
-  static const lightSurface = Color(0xFFFFFFFF);
-  static const lightElevated = Color(0xFFEEEAE1);
-  static const lightHairline = Color(0xFFD6D0C4);
-  static const lightText = Color(0xFF141518);
-  static const lightMuted = Color(0xFF55524B);
-  static const lightAmber = Color(0xFFB36200);
-  static const lightUrgent = Color(0xFFC81E2B);
-  static const lightOk = Color(0xFF15803D);
-}
-
+/// Sparsh 2.0 — Aurora Glass Design System (Night Aurora Dark + Sunrise Light)
 class SparshTheme {
-  static ThemeData dark() => _build(
-        brightness: Brightness.dark,
-        bg: SparshColors.darkBg,
-        surface: SparshColors.darkSurface,
-        elevated: SparshColors.darkElevated,
-        hairline: SparshColors.darkHairline,
-        text: SparshColors.darkText,
-        muted: SparshColors.darkMuted,
-        amber: SparshColors.darkAmber,
-        onAmber: SparshColors.darkBg,
-        urgent: SparshColors.darkUrgent,
-      );
+  // Night Aurora (Dark)
+  static const Color bgDark = Color(0xFF070913);
+  static const Color surfaceDark = Color(0xFF111526);
+  static const Color surfaceElevatedDark = Color(0xFF1A2038);
+  static const Color borderDark = Color(0xFF283152);
+  static const Color primaryAmber = Color(0xFFFFB020);
+  static const Color urgentCoral = Color(0xFFFF4D6D);
+  static const Color auroraViolet = Color(0xFF8B5CF6);
+  static const Color auroraTeal = Color(0xFF2DD4BF);
+  static const Color textPrimaryDark = Color(0xFFF6F7FB);
+  static const Color textSecondaryDark = Color(0xFFA7B0C6);
 
-  static ThemeData light() => _build(
-        brightness: Brightness.light,
-        bg: SparshColors.lightBg,
-        surface: SparshColors.lightSurface,
-        elevated: SparshColors.lightElevated,
-        hairline: SparshColors.lightHairline,
-        text: SparshColors.lightText,
-        muted: SparshColors.lightMuted,
-        amber: SparshColors.lightAmber,
-        onAmber: Colors.white,
-        urgent: SparshColors.lightUrgent,
-      );
+  // Sunrise (Light)
+  static const Color bgLight = Color(0xFFFAF6F0);
+  static const Color surfaceLight = Color(0xFFFFFFFF);
+  static const Color surfaceElevatedLight = Color(0xFFF3ECE1);
+  static const Color borderLight = Color(0xFFE5DAC8);
+  static const Color primaryAmberLight = Color(0xFFC26B00);
+  static const Color urgentCoralLight = Color(0xFFD9264B);
+  static const Color textPrimaryLight = Color(0xFF17161C);
+  static const Color textSecondaryLight = Color(0xFF5A5866);
 
-  static ThemeData _build({
-    required Brightness brightness,
-    required Color bg,
-    required Color surface,
-    required Color elevated,
-    required Color hairline,
-    required Color text,
-    required Color muted,
-    required Color amber,
-    required Color onAmber,
-    required Color urgent,
-  }) {
-    final colorScheme = ColorScheme(
-      brightness: brightness,
-      primary: amber,
-      onPrimary: onAmber,
-      secondary: amber,
-      onSecondary: onAmber,
-      error: urgent,
+  // Backward-compatible aliases for Expert screens
+  static const Color bg = bgDark;
+  static const Color surface = surfaceDark;
+  static const Color surfaceElevated = surfaceElevatedDark;
+  static const Color border = borderDark;
+  static const Color textPrimary = textPrimaryDark;
+  static const Color textSecondary = textSecondaryDark;
+
+  static ThemeData dark() {
+    const scheme = ColorScheme.dark(
+      primary: primaryAmber,
+      onPrimary: Color(0xFF140D02),
+      secondary: auroraViolet,
+      onSecondary: Colors.white,
+      tertiary: auroraTeal,
+      error: urgentCoral,
       onError: Colors.white,
-      surface: surface,
-      onSurface: text,
-      surfaceContainerHighest: elevated,
-      outline: hairline,
-      outlineVariant: hairline,
+      surface: surfaceDark,
+      onSurface: textPrimaryDark,
+      surfaceContainerHighest: surfaceElevatedDark,
+      outline: borderDark,
     );
+    return _buildTheme(
+      scheme: scheme,
+      scaffoldBg: bgDark,
+      cardBg: surfaceDark,
+      borderColor: borderDark,
+      textPrimary: textPrimaryDark,
+      textSecondary: textSecondaryDark,
+      isDark: true,
+    );
+  }
 
+  static ThemeData light() {
+    const scheme = ColorScheme.light(
+      primary: primaryAmberLight,
+      onPrimary: Colors.white,
+      secondary: Color(0xFF6D28D9),
+      onSecondary: Colors.white,
+      tertiary: Color(0xFF0F766E),
+      error: urgentCoralLight,
+      onError: Colors.white,
+      surface: surfaceLight,
+      onSurface: textPrimaryLight,
+      surfaceContainerHighest: surfaceElevatedLight,
+      outline: borderLight,
+    );
+    return _buildTheme(
+      scheme: scheme,
+      scaffoldBg: bgLight,
+      cardBg: surfaceLight,
+      borderColor: borderLight,
+      textPrimary: textPrimaryLight,
+      textSecondary: textSecondaryLight,
+      isDark: false,
+    );
+  }
+
+  static ThemeData _buildTheme({
+    required ColorScheme scheme,
+    required Color scaffoldBg,
+    required Color cardBg,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
+    required bool isDark,
+  }) {
     return ThemeData(
       useMaterial3: true,
-      brightness: brightness,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: bg,
-      dividerColor: hairline,
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      scaffoldBackgroundColor: scaffoldBg,
+      colorScheme: scheme,
+      textTheme: TextTheme(
+        headlineMedium: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.6,
+          color: textPrimary,
+          height: 1.15,
+        ),
+        headlineSmall: TextStyle(
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.4,
+          color: textPrimary,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+          color: textPrimary,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+        ),
+        bodyLarge: TextStyle(fontSize: 15.5, color: textPrimary, height: 1.45),
+        bodyMedium: TextStyle(fontSize: 13.5, color: textSecondary, height: 1.42),
+        labelLarge: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: textPrimary,
+        ),
+      ),
       appBarTheme: AppBarTheme(
-        backgroundColor: bg,
-        foregroundColor: text,
+        backgroundColor: Colors.transparent,
+        foregroundColor: textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: text,
           fontSize: 20,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
+          color: textPrimary,
         ),
       ),
       cardTheme: CardThemeData(
-        color: surface,
+        color: cardBg.withValues(alpha: isDark ? 0.78 : 0.88),
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: hairline, width: 1),
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: borderColor.withValues(alpha: isDark ? 0.65 : 0.85)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          side: BorderSide(color: hairline, width: 1.2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-      ),
-      textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          minimumSize: const Size(48, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: elevated,
-        selectedColor: amber.withValues(alpha: 0.22),
-        side: BorderSide(color: hairline),
-        labelStyle: TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.w500),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        backgroundColor: scheme.surfaceContainerHighest.withValues(alpha: isDark ? 0.7 : 0.9),
+        selectedColor: scheme.primary.withValues(alpha: 0.22),
+        side: BorderSide(color: borderColor.withValues(alpha: 0.6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surface,
-        indicatorColor: amber.withValues(alpha: 0.18),
-        elevation: 0,
-        height: 70,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            color: selected ? amber : muted,
-          );
-        }),
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(color: selected ? amber : muted, size: 24);
-        }),
-      ),
-      textTheme: TextTheme(
-        headlineMedium: TextStyle(
-          color: text,
-          fontSize: 28,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.6,
-          height: 1.15,
-        ),
-        titleLarge: TextStyle(
-          color: text,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.3,
-        ),
-        titleMedium: TextStyle(
-          color: text,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
-        bodyLarge: TextStyle(color: text, fontSize: 16, height: 1.45),
-        bodyMedium: TextStyle(color: muted, fontSize: 14, height: 1.45),
-        labelLarge: TextStyle(
-          color: text,
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
+      dividerTheme: DividerThemeData(color: borderColor.withValues(alpha: 0.5), thickness: 1),
     );
   }
 }

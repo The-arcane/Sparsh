@@ -1,8 +1,11 @@
 package com.sparsh.sparsh
 
 import android.app.Notification
+import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -12,9 +15,11 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.exp
 
@@ -25,12 +30,37 @@ class RelayListenerService : NotificationListenerService() {
         var isConnected: Boolean = false
             private set
 
+        @Volatile
+        var activeInstance: RelayListenerService? = null
+            private set
+
         const val PATTERNS_FILE = "relay_patterns.json"
         const val CONFIG_FILE = "relay_config.json"
         const val MODEL_FILE = "relay_nb_model.json"
         const val EVENTS_FILE = "relay_events.jsonl"
 
         private val recentDedupe = ConcurrentHashMap<String, Long>()
+        private val replyActions = LinkedHashMap<String, Notification.Action>()
+        private val feelingRegex = Regex("✦SP1·([0-9A-Za-z]{4,36})✦")
+        private const val BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+        fun replyToAlert(context: Context, alertId: String, replyText: String): Boolean {
+            val action = synchronized(replyActions) { replyActions[alertId] } ?: return false
+            val remoteInputs = action.remoteInputs ?: return false
+            if (remoteInputs.isEmpty()) return false
+            return try {
+                val intent = Intent()
+                val bundle = Bundle()
+                for (ri in remoteInputs) {
+                    bundle.putCharSequence(ri.resultKey, replyText)
+                }
+                RemoteInput.addResultsToIntent(remoteInputs, intent, bundle)
+                action.actionIntent.send(context, 0, intent)
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
     }
 
     private lateinit var hapticEngine: HapticEngine
@@ -39,11 +69,18 @@ class RelayListenerService : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         hapticEngine = HapticEngine(applicationContext)
+        activeInstance = this
+    }
+
+    override fun onDestroy() {
+        if (activeInstance == this) activeInstance = null
+        super.onDestroy()
     }
 
     override fun onListenerConnected() {
         super.onListenerConnected()
         isConnected = true
+        activeInstance = this
     }
 
     override fun onListenerDisconnected() {
@@ -64,9 +101,9 @@ class RelayListenerService : NotificationListenerService() {
         if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return
         if ((flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
-        val pkg = sbn.packageName ?: return
-        val isOwnTest = pkg == packageName && sbn.tag == "sparsh_relay_test"
-        if (pkg == packageName && !isOwnTest) return
+        val rawPkg = sbn.packageName ?: return
+        val isOwnTest = rawPkg == packageName && sbn.tag == "sparsh_relay_test"
+        if (rawPkg == packageName && !isOwnTest) return
 
         val configFile = File(filesDir, CONFIG_FILE)
         if (!configFile.exists()) return
@@ -77,32 +114,53 @@ class RelayListenerService : NotificationListenerService() {
         }
         if (!config.optBoolean("enabled", false)) return
 
-        val eventType = classifyEventType(pkg, notification.category)
+        // For Sparsh's own multi-app demo test notifications, allow overriding simulated package
+        val testPkgOverride = if (isOwnTest) notification.extras?.getString("sparsh_test_pkg") else null
+        val pkg = testPkgOverride ?: rawPkg
 
-        // Respect per-category toggles
-        val allowCalls = config.optBoolean("allowCalls", true)
-        val allowMessages = config.optBoolean("allowMessages", true)
-        val allowCalendar = config.optBoolean("allowCalendar", true)
-        val allowAlerts = config.optBoolean("allowAlerts", false)
-        if (!isOwnTest) {
-            when (eventType) {
-                "call" -> if (!allowCalls) return
-                "message" -> if (!allowMessages) return
-                "calendar" -> if (!allowCalendar) return
-                else -> if (!allowAlerts) return
-            }
+        // Read title & text strictly in RAM — NEVER persisted to disk!
+        val titleInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+        val textInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
+        val combinedInMemory = "$titleInMemory $textInMemory"
+
+        // 1. Check for "Send a Feeling" token (✦SP1·...✦) — plays immediately even with screen off!
+        val feelingSegments = decodeFeelingFromText(combinedInMemory)
+        if (feelingSegments != null) {
+            val alertId = UUID.randomUUID().toString().take(8)
+            val replyAction = findReplyAction(notification)
+            if (replyAction != null) cacheReplyAction(alertId, replyAction)
+
+            val patternMap = mapOf(
+                "tier" to "rich",
+                "usage" to "alarm",
+                "segments" to feelingSegments
+            )
+            playWithWakeLock(patternMap, delayMs = if (isOwnTest) 100L else 350L)
+            appendMetadataEvent(
+                alertId = alertId,
+                pkg = pkg,
+                sourceLabel = friendlyAppLabel(pkg, isOwnTest, testPkgOverride),
+                eventType = "feeling",
+                senderTier = "favourite",
+                urgency = "high",
+                touch = "hug",
+                reason = "Shared feeling touch",
+                replyCategory = "thanks",
+                canReply = replyAction != null,
+                silenced = false
+            )
+            return
         }
 
-        val cooldownMs = config.optLong("cooldownMs", 4000L).coerceIn(1000L, 30000L)
+        val eventType = classifyEventType(pkg, notification.category)
+
+        // Dedupe rapid repeats from the same app
+        val cooldownMs = config.optLong("cooldownMs", 3500L).coerceIn(1000L, 30000L)
         val dedupeKey = "$pkg:${notification.category ?: "none"}"
         val now = System.currentTimeMillis()
         val lastFired = recentDedupe[dedupeKey] ?: 0L
         if (!isOwnTest && (now - lastFired) < cooldownMs) return
         recentDedupe[dedupeKey] = now
-
-        // Read title & text strictly in RAM for matching/classification — NEVER persisted!
-        val titleInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-        val textInMemory = notification.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString() ?: ""
 
         val favourites = mutableListOf<String>()
         val favArr = config.optJSONArray("favourites")
@@ -112,7 +170,6 @@ class RelayListenerService : NotificationListenerService() {
                 if (f.isNotEmpty()) favourites.add(f)
             }
         }
-
         val isFavourite = titleInMemory.isNotEmpty() &&
             favourites.any { fav -> titleInMemory.contains(fav, ignoreCase = true) }
 
@@ -122,34 +179,93 @@ class RelayListenerService : NotificationListenerService() {
             else -> "other"
         }
 
+        // Per-app rule lookup (fixes "all apps feel the same"!)
+        val appRulesObj = config.optJSONObject("appRules")
+        val ruleObj = appRulesObj?.optJSONObject(pkg)
+        val ruleTouch = ruleObj?.optString("touch")?.takeIf { it.isNotEmpty() } ?: defaultTouchFor(pkg, eventType)
+        val ruleLevel = ruleObj?.optString("level")?.takeIf { it.isNotEmpty() } ?: "auto"
+
+        val isMoneySms = isMoneyOrOtp(combinedInMemory)
+        val effectiveTouch = when {
+            isFavourite -> "hug"
+            isMoneySms -> "chaChing"
+            else -> ruleTouch
+        }
+
         val aiEnabled = config.optBoolean("aiUrgencyEnabled", true)
         val muteLowPromo = config.optBoolean("muteLowPromo", true)
-        val aiUrgency = if (aiEnabled) classifyUrgencyOffline("$titleInMemory $textInMemory") else null
+        val aiUrgency = if (aiEnabled) classifyUrgencyOffline(combinedInMemory) else null
 
         val urgency = when {
+            ruleLevel == "mute" && !isFavourite -> "low"
+            ruleLevel == "important" -> "high"
+            ruleLevel == "normal" -> "normal"
             eventType == "call" || notification.category == Notification.CATEGORY_ALARM -> "high"
             isFavourite -> "high"
+            isMoneySms -> "high"
             aiUrgency != null -> aiUrgency
             eventType == "message" || eventType == "calendar" -> "normal"
             else -> "low"
         }
 
-        // Skip promotional/low-priority noise when user enables Mute Promos
-        if (!isOwnTest && muteLowPromo && !isFavourite && urgency == "low" && eventType != "call") {
-            return
+        val quietSilenced = !isOwnTest && isInQuietHours(config) && urgency != "high" && !isFavourite
+        val promoSilenced = !isOwnTest && (ruleLevel == "mute" || (muteLowPromo && urgency == "low" && eventType != "call")) && !isFavourite
+        val silenced = quietSilenced || promoSilenced
+
+        val reason = buildReasonBucket(
+            isFavourite = isFavourite,
+            isMoneySms = isMoneySms,
+            eventType = eventType,
+            ruleLevel = ruleLevel,
+            quietSilenced = quietSilenced,
+            promoSilenced = promoSilenced,
+            urgency = urgency
+        )
+
+        val replyAction = findReplyAction(notification)
+        val alertId = UUID.randomUUID().toString().take(8)
+        if (replyAction != null) cacheReplyAction(alertId, replyAction)
+        val replyCat = classifyReplyCategory(combinedInMemory)
+
+        // Always log metadata (even silenced ones so Today shows "12 promos silenced")
+        appendMetadataEvent(
+            alertId = alertId,
+            pkg = pkg,
+            sourceLabel = friendlyAppLabel(pkg, isOwnTest, testPkgOverride),
+            eventType = eventType,
+            senderTier = senderTier,
+            urgency = urgency,
+            touch = effectiveTouch,
+            reason = reason,
+            replyCategory = replyCat,
+            canReply = replyAction != null,
+            silenced = silenced
+        )
+
+        if (silenced) return
+
+        // Choose pattern based on user's feel mode: "simple" (Touch Ringtones) vs "pro" (HapticLang)
+        val feelMode = config.optString("feelMode", "simple")
+        val importanceName = if (urgency == "high") "important" else "normal"
+        val patternKey = if (feelMode == "simple") {
+            "touch_${effectiveTouch}_$importanceName"
+        } else {
+            "${eventType}_${senderTier}_${urgency}"
         }
 
-        val patternKey = "${eventType}_${senderTier}_${urgency}"
-        val rawPatternMap = loadCompiledPattern(patternKey) ?: return
+        val rawPatternMap = loadCompiledPattern(patternKey)
+            ?: loadCompiledPattern("${eventType}_${senderTier}_${urgency}")
+            ?: return
 
-        // Use USAGE_ALARM for VIP / high-urgency cues so Android 15 / OxygenOS plays immediately
-        // while screen is locked (instead of deferring until screen-on), and briefly hold a 4s
-        // partial wake lock with a 450ms offset so the source app's default buzz doesn't cancel ours.
         val patternMap = rawPatternMap.toMutableMap()
         if (isFavourite || urgency == "high") {
             patternMap["usage"] = "alarm"
         }
 
+        playWithWakeLock(patternMap, delayMs = if (isOwnTest) 100L else 450L)
+    }
+
+    private fun playWithWakeLock(patternMap: Map<String, Any>, delayMs: Long) {
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
         val wakeLock = try {
             pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sparsh:relay_haptic")?.apply {
@@ -168,20 +284,140 @@ class RelayListenerService : NotificationListenerService() {
                     if (wakeLock?.isHeld == true) wakeLock.release()
                 } catch (_: Throwable) {}
             }
-        }, if (isOwnTest) 100L else 450L)
-
-        appendMetadataEvent(
-            sourceLabel = friendlyAppLabel(pkg, isOwnTest),
-            eventType = eventType,
-            senderTier = senderTier,
-            urgency = urgency
-        )
+        }, delayMs)
     }
 
-    /**
-     * Runs the exported on-device Multinomial Naive Bayes weights strictly in RAM.
-     * Returns "high", "normal", "low", or null if model file is missing or confidence < 0.55.
-     */
+    private fun cacheReplyAction(alertId: String, action: Notification.Action) {
+        synchronized(replyActions) {
+            replyActions[alertId] = action
+            while (replyActions.size > 10) {
+                val firstKey = replyActions.keys.firstOrNull() ?: break
+                replyActions.remove(firstKey)
+            }
+        }
+    }
+
+    private fun findReplyAction(notification: Notification): Notification.Action? {
+        val actions = notification.actions ?: return null
+        return actions.firstOrNull { act ->
+            val inputs = act.remoteInputs
+            inputs != null && inputs.isNotEmpty()
+        }
+    }
+
+    private fun decodeFeelingFromText(rawText: String): List<Map<String, Any>>? {
+        val m = feelingRegex.find(rawText) ?: return null
+        val body = m.groupValues[1]
+        if (body.length < 4 || body.length % 2 != 0) return null
+        val payload = body.substring(0, body.length - 2)
+        val check = body.substring(body.length - 2)
+        var acc = 17
+        for (ch in payload) acc = (acc * 31 + ch.code) % 3844
+        val expected = "${BASE62[acc / 62]}${BASE62[acc % 62]}"
+        if (check != expected) return null
+
+        val segs = mutableListOf<Map<String, Any>>()
+        var cursor = 0
+        var i = 0
+        while (i < payload.length) {
+            val hi = BASE62.indexOf(payload[i])
+            val lo = BASE62.indexOf(payload[i + 1])
+            if (hi < 0 || lo < 0) return null
+            val code = hi * 62 + lo
+            if (code > 575) return null
+            val gapStep = code / 36
+            val rem = code % 36
+            val durStep = rem / 3
+            val strIdx = rem % 3
+            cursor += gapStep * 35
+            val dur = 45 + durStep * 35
+            val amp = when (strIdx) {
+                0 -> 125
+                1 -> 195
+                else -> 255
+            }
+            segs.add(mapOf("startMs" to cursor, "durationMs" to dur, "amplitude" to amp))
+            cursor += dur
+            i += 2
+        }
+        return if (segs.isEmpty()) null else segs
+    }
+
+    private fun isInQuietHours(config: JSONObject): Boolean {
+        if (!config.optBoolean("quietEnabled", false)) return false
+        val start = config.optInt("quietStartHour", 23)
+        val end = config.optInt("quietEndHour", 7)
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return if (start > end) {
+            hour >= start || hour < end
+        } else {
+            hour in start until end
+        }
+    }
+
+    private fun isMoneyOrOtp(raw: String): Boolean {
+        val lower = raw.lowercase(Locale.US)
+        return Regex("\\b(otp|upi|debited|credited|a/c|acct|txn|transaction|bank|payment|rs\\.?|inr)\\b")
+            .containsMatchIn(lower)
+    }
+
+    private fun buildReasonBucket(
+        isFavourite: Boolean,
+        isMoneySms: Boolean,
+        eventType: String,
+        ruleLevel: String,
+        quietSilenced: Boolean,
+        promoSilenced: Boolean,
+        urgency: String
+    ): String = when {
+        quietSilenced -> "Quiet hours — silenced"
+        promoSilenced && ruleLevel == "mute" -> "Muted by your rule"
+        promoSilenced -> "Offer / promo — silenced"
+        isFavourite -> "From your VIP person"
+        isMoneySms -> "Money / OTP words"
+        eventType == "call" -> "Incoming call"
+        urgency == "high" -> "Urgent words detected"
+        urgency == "normal" -> "Everyday update"
+        else -> "Low priority"
+    }
+
+    private fun classifyReplyCategory(raw: String): String {
+        val lower = raw.lowercase(Locale.US)
+        return when {
+            Regex("\\b(emergency|stuck|help|accident|hospital|urgent|asap)\\b").containsMatchIn(lower) -> "urgentHelp"
+            Regex("\\b(where|reached|location|eta|coming|kahan|kidhar)\\b").containsMatchIn(lower) -> "location"
+            Regex("\\b(call me|ring|phone|pick up|missed call)\\b").containsMatchIn(lower) -> "callRequest"
+            Regex("\\b(meeting|standup|class|lecture|join|zoom|meet)\\b").containsMatchIn(lower) -> "meeting"
+            Regex("\\b(thank|thanks|thx|shukriya)\\b").containsMatchIn(lower) -> "thanks"
+            lower.contains("?") || Regex("\\b(done|ready|free|ok|can you)\\b").containsMatchIn(lower) -> "yesNo"
+            else -> "general"
+        }
+    }
+
+    private fun defaultTouchFor(pkg: String, eventType: String): String {
+        return when (pkg.lowercase(Locale.US)) {
+            "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger",
+            "com.google.android.apps.messaging", "com.android.mms" -> "bubblePop"
+            "com.google.android.gm", "com.microsoft.office.outlook" -> "envelopeWave"
+            "com.instagram.android", "com.snapchat.android" -> "heartbeat"
+            "com.phonepe.app", "com.google.android.apps.nbu.paisa.user",
+            "net.one97.paytm", "in.org.npci.upiapp", "com.dreamplug.androidapp" -> "chaChing"
+            "in.swiggy.android", "com.application.zomato", "com.grofers.customerapp",
+            "com.zeptoconsumerapp", "in.amazon.mshop.android.shopping",
+            "com.flipkart.android" -> "doorbell"
+            "com.google.android.apps.maps", "com.ubercab",
+            "com.olacabs.customer", "com.rapido.passenger" -> "arrow"
+            "com.slack", "com.microsoft.teams", "com.linkedin.android" -> "knock"
+            "com.google.android.calendar", "com.google.android.deskclock" -> "tickTock"
+            else -> when (eventType) {
+                "call" -> "ringRing"
+                "calendar" -> "tickTock"
+                "message" -> "bubblePop"
+                else -> "whisper"
+            }
+        }
+    }
+
     private fun classifyUrgencyOffline(rawText: String): String? {
         val modelFile = File(filesDir, MODEL_FILE)
         if (!modelFile.exists()) return null
@@ -246,13 +482,19 @@ class RelayListenerService : NotificationListenerService() {
             pkg == packageName
     }
 
-    private fun friendlyAppLabel(pkg: String, isOwnTest: Boolean): String {
-        if (isOwnTest) return "Sparsh Test"
+    private fun friendlyAppLabel(pkg: String, isOwnTest: Boolean, testOverride: String?): String {
+        if (isOwnTest && testOverride == null) return "Sparsh Test"
         return try {
             val ai = packageManager.getApplicationInfo(pkg, 0)
             packageManager.getApplicationLabel(ai).toString()
         } catch (_: Throwable) {
-            pkg.substringAfterLast('.')
+            when (pkg) {
+                "com.whatsapp" -> "WhatsApp"
+                "com.google.android.gm" -> "Gmail"
+                "com.phonepe.app" -> "PhonePe"
+                "in.swiggy.android" -> "Swiggy"
+                else -> pkg.substringAfterLast('.')
+            }
         }
     }
 
@@ -299,25 +541,39 @@ class RelayListenerService : NotificationListenerService() {
     }
 
     private fun appendMetadataEvent(
+        alertId: String,
+        pkg: String,
         sourceLabel: String,
         eventType: String,
         senderTier: String,
-        urgency: String
+        urgency: String,
+        touch: String,
+        reason: String,
+        replyCategory: String,
+        canReply: Boolean,
+        silenced: Boolean
     ) {
         try {
             val sdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
             sdf.timeZone = TimeZone.getTimeZone("UTC")
             val event = JSONObject()
+                .put("alertId", alertId)
                 .put("timestampIso", sdf.format(Date()))
+                .put("pkg", pkg)
                 .put("sourceLabel", sourceLabel)
                 .put("eventType", eventType)
                 .put("senderTier", senderTier)
                 .put("urgency", urgency)
+                .put("touch", touch)
+                .put("reason", reason)
+                .put("replyCategory", replyCategory)
+                .put("canReply", canReply)
+                .put("silenced", silenced)
 
             val file = File(filesDir, EVENTS_FILE)
             val lines = if (file.exists()) file.readLines().toMutableList() else mutableListOf()
             lines.add(event.toString())
-            val trimmed = if (lines.size > 50) lines.takeLast(50) else lines
+            val trimmed = if (lines.size > 60) lines.takeLast(60) else lines
             file.writeText(trimmed.joinToString("\n"))
         } catch (_: Throwable) {
             // Non-fatal

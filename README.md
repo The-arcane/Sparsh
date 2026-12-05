@@ -1,26 +1,24 @@
-# Sparsh — HapticLang Universal Haptic Communication Layer
+# Sparsh 2.0 — Ringtones for Your Skin & Your Phone's Sixth Sense
 
 **SpectoV National Hackathon 2026 (App Development Track — SNH-AD-02 HapticLang)**
 
-Sparsh is an offline-first, privacy-by-design Android accessibility application that turns ordinary smartphone vibrations into **HapticLang v1**: a formal, machine-readable, hardware-adaptive, and personalised tactile language.
+Sparsh is an offline-first, privacy-by-design Android accessibility application that gives every app its own iconic touch — and uses on-device AI to buzz only what matters, let you reply without looking, share feelings through WhatsApp, and feel real-world sounds you can't hear. Underneath sits **HapticLang v1 + v1.1**: a formal, machine-readable, hardware-adaptive tactile language.
 
 ## Problem Statement (SNH-AD-02)
-Smartphone vibrations today carry roughly 1 bit of information ("something happened"), forcing users to look at the screen or listen to audio. For blind, low-vision, and deafblind users — as well as anyone situationally unable to look or listen — touch can carry structured meaning instead.
+Smartphone vibrations today carry roughly 1 bit of information ("something happened"), forcing users to look at the screen or listen to audio. For blind, low-vision, and deafblind users — as well as anyone situationally unable to look or listen — touch can carry structured, unmistakable meaning instead.
 
-## Key Capabilities
-- **HapticLang v1 Engine:** Formal versioned JSON schema (`1.0`), deterministic semantic-to-haptic compilation pipeline, **symbolic decoding (Level A)**, and **compiled-pattern decoding (Level B)** strictly from raw timing/intensity segments (exhaustively unit-tested across 1,368 combinations).
-- **Hardware-Adaptive 3-Tier Renderer (Kotlin):** Probes real Android `Vibrator` APIs (`hasAmplitudeControl`, `VibrationEffect.Composition`, `getResonantFrequency`, `areEnvelopeEffectsSupported`) and compiles identically decodable patterns for **Rich**, **Amplitude**, and **Binary** tiers.
+## Key Capabilities (Sparsh 2.0)
+- **Two Feel Styles Chosen at Setup (Zero Morse Friction):**
+  - **Simple · Touch Ringtones (Default, HapticLang v1.1 Iconic Dialect):** 12 distinct amplitude-envelope touches (*Bubble Pop* for WhatsApp, *Envelope Wave* for Gmail, *Heartbeat* for Instagram, *Cha-Ching* for PhonePe/GPay/UPI/OTPs, *Doorbell* for Swiggy/Zomato/Amazon, *Warm Hug* for VIPs) with built-in defaults for 28 Indian & global apps — formally unit-tested for pairwise distinctness and template decodability.
+  - **Pro Code (HapticLang v1 Structured Dialect):** Formal versioned JSON schema (`1.0`), deterministic 3-slot semantic compilation, **Level A symbolic decoding**, and **Level B compiled-pattern decoding** exhaustively verified across **1,368 combinations** (`114 messages × 3 tiers × 4 contexts`).
+- **Reply Without Looking (`RemoteInput`) & Offline Smart Reply:** Draw simple eyes-free gestures in AMOLED-black **Pocket Mode** (or tap smart reply chips on **Today**) to send `"OK 👍"`, `"On my way 🚶"`, `"Busy, will call later"`, or an AI-matched Smart Reply directly through WhatsApp/Messages — zero SMS permission, zero internet.
+- **Send a Feeling (`✦SP1·...✦`):** Tap your own rhythm or pick a preset (*Warm Hug, Heartbeat, I'm Home Safe*) and share via WhatsApp — any friend with Sparsh feels your exact touch automatically, even with the screen off.
+- **On-Device Sound Sense (For Deaf & Hard-of-Hearing Users):** Real-time 16 kHz DSP acoustic detector strictly in RAM (zero audio saved, zero internet) turning **Smoke/Fire Alarms (SOS)**, **Doorbells**, **Door Knocks**, and **Baby Cries** into instant touches.
+- **Today Constellation & Aurora Glass UI:** Night Aurora Dark + Sunrise Light + Auto themes, drifting 60fps Aurora backdrop, **Constellation Orb** (today's real alerts orbiting in each app's brand color), full-screen **See What You Feel** synced ripples, **Tell Sparsh…** offline rule parser (*"Ignore Swiggy offers"*, *"Make Gmail feel like a heartbeat"*, *"Quiet from 11pm to 7am"*), **4 Quick Settings Tiles** (Feel Time, Feel Battery, Quiet Mode, Pocket Mode), and **60-Second Story Mode**.
+- **Human-First Copy + Expert Mode:** Everyday screens are 100% jargon-free (enforced by an automated No-Jargon test). Flip **You → Expert Mode** ON for 1-tap judge access to all 6 official HapticLang outputs (Sparsh Lab, Official Recognition Test `P01`–`P04`, Insights + Wilson CI + Shannon IT + CSV export, Two-Way Tap-Back, Adaptive Tempo Calibration, and Phone Vibration Check).
 - **Proven Two-Device Real Hardware Adaptation:**
   - **OnePlus 10R (`CPH2423`, Android 15 / API 35):** 8 primitives + 150.0 Hz resonant frequency → **RICH Tier**.
   - **OnePlus 12R (`CPH2585`, Android 16 / API 36):** Amplitude control, 0 HAL primitives, `NaN` resonant frequency → **AMPLITUDE Tier**.
-- **On-Device Offline AI & Intent Parser (<1 ms, 0 Internet):**
-  - **Multinomial Naive Bayes Urgency Classifier** with live on-device online learning (*Teach: Urgent / Normal / Spam*) running strictly in RAM inside `RelayListenerService` — elevates emergencies, OTPs & UPI alerts to High Urgency and auto-mutes promo spam without ever storing message text.
-  - **Offline Natural-Sentence Intent Parser** (*"Turn left in 15m urgent!"* → extracts structured HapticLang fields & vibrates).
-- **Psychophysical Personalisation:** 2-down-1-up adaptive tempo staircase + comfortable intensity floor + confusion-aware contrast adaptation with a transparent change log.
-- **Two-Way Tap-Back Rhythm Decoder (Level C) & Eyes-Free Status Cues:** Tap rhythms directly onto a tactile pad to decode & echo back, or feel current Time & real Android Battery level silently.
-- **Sparsh Relay:** Zero-isolate `NotificationListenerService` with zero-permission Android System Contact Picker for VIP Priority Contacts, per-category sync toggles (Calls, WhatsApp/SMS, Calendar, Alerts), screen-off VIP delivery (`PARTIAL_WAKE_LOCK` + `USAGE_ALARM`), and metadata-only haptic history ("What Was That?").
-- **Sparsh Beacon:** Controlled directional homing to saved spots using GPS + `TYPE_ROTATION_VECTOR` heading with mandatory safety disclaimers and `> 30 m` GPS arrival suppression.
-- **3D Tactile Orb & Flagship Tactile Minimalism UI (Light & Dark Modes):** Pure-Flutter 60/120fps 3D perspective Fibonacci-sphere + orbital shockwaves (`TactileOrb3D`) synced in real time to every tap and HapticLang vibration, cinematic 1.45s launch intro (auto-skips on reduced motion), intuitive real-world touch metaphors (zero Morse-code jargon), 1-tap Light/Dark toggle, Quick-Reference Touch Cheat Sheet (`?`), clean **Haptic Studio** hub, TalkBack semantics, and 200% text-scale verified layouts.
 
 ## Real Device Screenshots (Captured Live on OnePlus 10R & 12R)
 | Home — 3D Tactile Orb (Dark) | Home — 3D Tactile Orb (Light) | Smart Offline AI (<1 ms) |

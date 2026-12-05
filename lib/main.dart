@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
 import 'core/theme.dart';
-import 'features/onboarding/onboarding_screen.dart';
+import 'features/setup/guided_setup_screen.dart';
 import 'features/shell/app_shell.dart';
 import 'widgets/cinematic_intro.dart';
+import 'widgets/feel_ripple_overlay.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -13,27 +14,32 @@ void main() {
 }
 
 class SparshApp extends ConsumerStatefulWidget {
-  const SparshApp({super.key, this.skipIntro = false});
-
-  final bool skipIntro;
+  const SparshApp({super.key});
 
   @override
   ConsumerState<SparshApp> createState() => _SparshAppState();
 }
 
 class _SparshAppState extends ConsumerState<SparshApp> {
-  late bool _showIntro;
-
-  @override
-  void initState() {
-    super.initState();
-    _showIntro = !widget.skipIntro;
-  }
+  bool _introFinished = false;
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = ref.watch(themeModeProvider);
     final onboarded = ref.watch(onboardingCompleteProvider);
+    final themeMode = ref.watch(themeModeProvider);
+
+    Widget home;
+    if (!_introFinished) {
+      home = CinematicIntroScreen(
+        onFinished: () {
+          if (mounted) setState(() => _introFinished = true);
+        },
+      );
+    } else if (onboarded) {
+      home = const AppShell();
+    } else {
+      home = const GuidedSetupScreen();
+    }
 
     return MaterialApp(
       title: 'Sparsh',
@@ -41,19 +47,15 @@ class _SparshAppState extends ConsumerState<SparshApp> {
       theme: SparshTheme.light(),
       darkTheme: SparshTheme.dark(),
       themeMode: themeMode,
-      themeAnimationDuration: const Duration(milliseconds: 260),
+      builder: (context, child) => FeelRippleOverlay(
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 320),
-        child: _showIntro
-            ? CinematicIntroScreen(
-                key: const ValueKey('intro'),
-                onFinished: () {
-                  if (mounted) setState(() => _showIntro = false);
-                },
-              )
-            : (onboarded
-                ? const AppShell(key: ValueKey('shell'))
-                : const OnboardingScreen(key: ValueKey('onboarding'))),
+        duration: const Duration(milliseconds: 350),
+        child: KeyedSubtree(
+          key: ValueKey('intro:$_introFinished|onboarded:$onboarded'),
+          child: home,
+        ),
       ),
     );
   }

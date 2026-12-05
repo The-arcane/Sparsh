@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
@@ -21,12 +22,24 @@ class MainActivity : FlutterActivity() {
         const val RELAY_CHANNEL = "com.sparsh.app/relay"
         const val HEADING_EVENT_CHANNEL = "com.sparsh.app/heading"
         const val CONTEXT_EVENT_CHANNEL = "com.sparsh.app/context"
+        const val SOUND_SENSE_EVENT_CHANNEL = "com.sparsh.app/sound_sense"
         const val TEST_CHANNEL_ID = "sparsh_relay_test"
         const val REQ_PICK_CONTACT = 4201
     }
 
     private lateinit var hapticEngine: HapticEngine
     private var pendingContactResult: MethodChannel.Result? = null
+    private var launchTarget: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        launchTarget = intent?.getStringExtra("sparsh_launch_target")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        launchTarget = intent.getStringExtra("sparsh_launch_target")
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -143,8 +156,62 @@ class MainActivity : FlutterActivity() {
                     "triggerTestNotification" -> {
                         val args = call.arguments as? Map<*, *>
                         val title = (args?.get("title") as? String) ?: "Sparsh Demo"
-                        postTestNotification(title)
+                        val body = (args?.get("body") as? String) ?: "Feel how Sparsh turns alerts into touch"
+                        val testPkg = args?.get("testPkg") as? String
+                        postTestNotification(title, body, testPkg)
                         result.success(true)
+                    }
+                    "replyToAlert" -> {
+                        val args = call.arguments as? Map<*, *>
+                        val alertId = (args?.get("alertId") as? String) ?: ""
+                        val text = (args?.get("text") as? String) ?: ""
+                        val ok = if (alertId.isNotEmpty() && text.isNotEmpty()) {
+                            RelayListenerService.replyToAlert(applicationContext, alertId, text)
+                        } else {
+                            false
+                        }
+                        result.success(ok)
+                    }
+                    "shareFeeling" -> {
+                        val args = call.arguments as? Map<*, *>
+                        val text = (args?.get("text") as? String) ?: ""
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        val chooser = Intent.createChooser(sendIntent, "Send Feeling via…")
+                        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try {
+                            startActivity(chooser)
+                            result.success(true)
+                        } catch (_: Throwable) {
+                            result.success(false)
+                        }
+                    }
+                    "startSoundSense" -> {
+                        val svc = Intent(this, SoundSenseService::class.java)
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                startForegroundService(svc)
+                            } else {
+                                startService(svc)
+                            }
+                            result.success(true)
+                        } catch (_: Throwable) {
+                            result.success(false)
+                        }
+                    }
+                    "stopSoundSense" -> {
+                        stopService(Intent(this, SoundSenseService::class.java))
+                        result.success(true)
+                    }
+                    "isSoundSenseRunning" -> {
+                        result.success(SoundSenseService.isRunning)
+                    }
+                    "consumeLaunchTarget" -> {
+                        val t = launchTarget
+                        launchTarget = null
+                        result.success(t)
                     }
                     else -> result.notImplemented()
                 }
@@ -155,6 +222,17 @@ class MainActivity : FlutterActivity() {
 
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, CONTEXT_EVENT_CHANNEL)
             .setStreamHandler(ContextStreamHandler(applicationContext))
+
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, SOUND_SENSE_EVENT_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    SoundSenseService.eventSink = events
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    SoundSenseService.eventSink = null
+                }
+            })
     }
 
     @Deprecated("Overrides FlutterActivity result hook for system contact picker")
@@ -187,12 +265,12 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun postTestNotification(title: String) {
+    private fun postTestNotification(title: String, body: String, testPkg: String?) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
                 TEST_CHANNEL_ID,
-                "Sparsh Relay Test",
+                "Sparsh Test Alerts",
                 NotificationManager.IMPORTANCE_DEFAULT
             )
             ch.enableVibration(false)
@@ -204,13 +282,17 @@ class MainActivity : FlutterActivity() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
+        val extras = Bundle()
+        if (testPkg != null) extras.putString("sparsh_test_pkg", testPkg)
+
         val notif = builder
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
-            .setContentText("HapticLang Relay test notification")
+            .setContentText(body)
             .setCategory(Notification.CATEGORY_MESSAGE)
+            .setExtras(extras)
             .setAutoCancel(true)
             .build()
-        nm.notify("sparsh_relay_test", 1001, notif)
+        nm.notify("sparsh_relay_test", (System.currentTimeMillis() % 10000).toInt() + 1000, notif)
     }
 }

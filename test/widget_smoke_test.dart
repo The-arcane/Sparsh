@@ -3,17 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sparsh/core/theme.dart';
-import 'package:sparsh/features/ai/smart_ai_screen.dart';
-import 'package:sparsh/features/beacon/beacon_radar_painter.dart';
-import 'package:sparsh/features/lab/lab_screen.dart';
-import 'package:sparsh/features/onboarding/onboarding_screen.dart';
-import 'package:sparsh/features/settings/settings_screen.dart';
+import 'package:sparsh/features/feelings/feelings_screen.dart';
+import 'package:sparsh/features/pocket/pocket_mode_screen.dart';
+import 'package:sparsh/features/sense/sense_screen.dart';
+import 'package:sparsh/features/setup/guided_setup_screen.dart';
 import 'package:sparsh/features/shell/app_shell.dart';
-import 'package:sparsh/features/status/tactile_status_sheet.dart';
-import 'package:sparsh/features/studio/studio_screen.dart';
-import 'package:sparsh/features/tapback/tapback_screen.dart';
+import 'package:sparsh/features/story/story_mode_screen.dart';
+import 'package:sparsh/features/today/today_screen.dart';
+import 'package:sparsh/features/touches/touches_screen.dart';
+import 'package:sparsh/features/you/you_screen.dart';
 import 'package:sparsh/widgets/cinematic_intro.dart';
-import 'package:sparsh/widgets/tactile_orb_3d.dart';
+import 'package:sparsh/widgets/constellation_orb.dart';
 
 Widget _wrap(
   Widget child, {
@@ -38,58 +38,99 @@ Widget _wrap(
   );
 }
 
+/// Collects all visible Text widget strings in the current tree.
+List<String> _allVisibleTexts(WidgetTester tester) {
+  return tester
+      .widgetList<Text>(find.byType(Text))
+      .map((t) => t.data ?? '')
+      .where((s) => s.isNotEmpty)
+      .toList();
+}
+
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({'sparsh_onboarding_done': true});
+    SharedPreferences.setMockInitialValues({'sparsh_v2_setup_done': true});
   });
 
   for (final mode in [ThemeMode.dark, ThemeMode.light]) {
-    testWidgets('Renders all flagship screens cleanly in ${mode.name} mode', (tester) async {
+    testWidgets('Renders all Sparsh 2.0 consumer screens cleanly in ${mode.name} mode',
+        (tester) async {
       await tester.pumpWidget(_wrap(const AppShell(), mode: mode));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Sparsh · Learn'), findsOneWidget);
-      expect(find.text('Start Test'), findsOneWidget);
-      expect(find.text('Smart AI'), findsOneWidget);
-      expect(find.byType(TactileOrb3D), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Touches'), findsOneWidget);
+      expect(find.text('Feelings'), findsOneWidget);
+      expect(find.text('Sense'), findsOneWidget);
+      expect(find.byType(ConstellationOrb), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const StudioScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const Scaffold(body: TouchesScreen()), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Haptic Studio'), findsOneWidget);
-      expect(find.text('Sparsh Lab (Message Composer)'), findsOneWidget);
+      expect(find.text('Your Feel Style'), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const SmartAiScreen(), mode: mode));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Smart Offline AI'), findsOneWidget);
-
-      await tester.pumpWidget(_wrap(const SparshLabScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const Scaffold(body: FeelingsScreen()), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Sparsh Lab · Composer'), findsOneWidget);
+      expect(find.text('Send a Feeling'), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const TapBackDecoderScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const Scaffold(body: SenseScreen()), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Tap-Back Rhythm Decoder'), findsOneWidget);
+      expect(find.text('Sound Sense'), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const TactileStatusScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const GuidedSetupScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Eyes-Free Status Cues'), findsOneWidget);
+      expect(find.text('How should alerts feel?'), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const OnboardingScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const PocketModeScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Feel who, what and where — without looking.'), findsOneWidget);
+      expect(find.text('POCKET MODE'), findsOneWidget);
 
-      await tester.pumpWidget(_wrap(const SettingsScreen(), mode: mode));
+      await tester.pumpWidget(_wrap(const StoryModeScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Settings · Privacy · Help'), findsOneWidget);
+      expect(find.text('Close your eyes.'), findsOneWidget);
 
-      await tester.pumpWidget(
-        _wrap(const Scaffold(body: Center(child: BeaconRadar3D(relativeAngleDeg: 45))), mode: mode),
-      );
+      await tester.pumpWidget(_wrap(const YouScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.byType(BeaconRadar3D), findsOneWidget);
+      expect(find.text('60-Second Story Mode'), findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Expert Mode'), findsOneWidget);
+      // Expert Mode is OFF by default so research tools are hidden from everyday users
+      expect(find.text('Sparsh Lab'), findsNothing);
     });
   }
 
-  testWidgets('CinematicIntroScreen auto-skips cleanly when disableAnimations is true', (tester) async {
+  testWidgets('Automated NO-JARGON audit across all consumer screens', (tester) async {
+    final banned = RegExp(
+      r'\b(HapticLang|Naive|Bayes|Level B|Relay|Beacon|P01|P02|Calibrate|Assessment)\b|µs',
+      caseSensitive: false,
+    );
+
+    final screens = <String, Widget>{
+      'TodayScreen': const Scaffold(body: TodayScreen()),
+      'TouchesScreen': const Scaffold(body: TouchesScreen()),
+      'FeelingsScreen': const Scaffold(body: FeelingsScreen()),
+      'SenseScreen': const Scaffold(body: SenseScreen()),
+      'GuidedSetupScreen': const GuidedSetupScreen(),
+      'PocketModeScreen': const PocketModeScreen(),
+      'StoryModeScreen': const StoryModeScreen(),
+      'YouScreen': const YouScreen(),
+    };
+
+    for (final entry in screens.entries) {
+      await tester.pumpWidget(_wrap(entry.value));
+      await tester.pump(const Duration(milliseconds: 250));
+      final texts = _allVisibleTexts(tester);
+      for (final txt in texts) {
+        expect(
+          banned.hasMatch(txt),
+          isFalse,
+          reason: 'Found banned tech jargon "$txt" on ${entry.key}',
+        );
+      }
+    }
+  });
+
+  testWidgets('CinematicIntroScreen auto-skips cleanly when disableAnimations is true',
+      (tester) async {
     var finished = false;
     await tester.pumpWidget(
       _wrap(
@@ -101,9 +142,10 @@ void main() {
     expect(finished, isTrue);
   });
 
-  testWidgets('AppShell renders cleanly at 200% accessibility text scale in Light Mode', (tester) async {
+  testWidgets('AppShell renders cleanly at 200% accessibility text scale in Light Mode',
+      (tester) async {
     await tester.pumpWidget(_wrap(const AppShell(), mode: ThemeMode.light, textScale: 2.0));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Learn'), findsWidgets);
+    expect(find.text('Today'), findsOneWidget);
   });
 }

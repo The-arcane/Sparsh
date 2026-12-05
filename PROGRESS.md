@@ -15,15 +15,15 @@
 - [x] **M5 — Sparsh Relay:** Zero-isolate `RelayListenerService.kt` verified live on OnePlus 10R (caught real WhatsApp/Photos/Google notifications into metadata-only history with zero message text stored).
 - [x] **M6 — Sparsh Beacon:** `BeaconMath` (**4/4 tests passing**), live GPS + `TYPE_ROTATION_VECTOR` verified on OnePlus 10R, mandatory safety disclaimer, >30 m GPS arrival suppression.
 - [x] **M7 — Context, Insights, Privacy & Practical Extras:** Foreground sensors + manual context, Insights accessible heatmap + CSV file save, Delete-All-Data, **Two-Way Tap-Back Rhythm Decoder (Level C, verified live `[L]·[S-L]`)**, **Eyes-Free Time & Battery Cues (verified live `61%`)**, **Haptic Echo 200 Hz raw-accel check** (honest Nyquist finding documented).
-- [x] **M8 — Flagship UI Polish, 3D Tactile Animations, Accessibility & Live Visual Audit:** Added pure-Flutter 60/120fps `TactileOrb3D` + `CinematicIntroScreen` (respects `disableAnimations`), decluttered Home with real-world touch metaphors & `Haptic Studio`, 3D Beacon sonar rings, animated Smart AI probability bars, persisted 1-tap Light/Dark toggle, and completed full live Dark + Light visual audit on OnePlus 10R.
-- [ ] **M9a — 4-Participant Recognition Study (`P01`–`P04`)** *(Scheduled 5 Dec afternoon — zero fabricated data)*
-- [ ] **M9b — Study Results in Docs & GitHub Release** *(5 Dec evening before 20:30 IST code freeze)*
+- [x] **M8 — Sparsh 2.0 Complete Human-First Revamp:** Backup tagged (`v1.0-pre-revamp`), built HapticLang v1.1 Iconic Dialect (12 Touch Ringtones + 28-app defaults fixing "all apps feel the same"), Simple vs Pro Code setup, Reply Without Looking (`RemoteInput` + Offline Smart Reply), Send a Feeling (`✦SP1·...✦`), on-device Sound Sense, AMOLED Pocket Mode, 4 Quick Settings Tiles, 60-sec Story Mode, Aurora Glass UI (Today Constellation + synced screen ripple + floating glass pill nav), You/Expert Mode separation, and Automated No-Jargon audit.
+- [ ] **M9a — 4-Participant Recognition Study (`P01`–`P04`)** *(Scheduled 5 Dec afternoon/evening — zero fabricated data)*
+- [ ] **M9b — Study Results in Docs & GitHub Release** *(5 Dec evening)*
 - [ ] **M10 — Hackathon Submission (PPT, ≤5-min Demo Video, Public GitHub, Form)** *(6 Dec morning)*
 
 ## Verification Summary (Executed & Verified)
-- `flutter test`: **29/29 passed** (HapticLang v1 codec & 1,368 compiled-pattern decodes, SQLite persistence, Beacon safety, Offline Naive Bayes AI + online learning, Natural-Sentence Intent Parser, and Dark/Light/reduced-motion/200%-text-scale widget tests)
+- `flutter test`: **38/38 passed** (all 29 v1 tests + 8 Sparsh 2.0 engine/codec/parser tests + Automated No-Jargon audit + Dark/Light/200%-scale widget tests)
 - `flutter analyze`: **0 issues found**
-- `aapt dump permissions` (`app-release.apk`, 19.84 MB ARM64): **Verified NO `android.permission.INTERNET` and NO `android.permission.READ_CONTACTS`**
+- `aapt dump permissions` (`app-release.apk`, 20.05 MB ARM64): **Verified NO `android.permission.INTERNET` and NO `android.permission.READ_CONTACTS`**
 - Live ADB E2E verified on **BOTH** physical phones:
   - **OnePlus 10R (`CPH2423`, Android 15):** `RICH` tier (8 primitives, 150 Hz), foreground + screen-off `USAGE_NOTIFICATION` / `USAGE_ALARM`, real WhatsApp/app Relay, Beacon, Tap-Back `[L]·[S-L]`, Time & Battery, 3.8× S/L tactile feel, and full Dark + Light flagship visual audit.
   - **OnePlus 12R (`CPH2585`, Android 16):** `AMPLITUDE` tier (0 HAL primitives, `NaN` frequency), verified automatic `amplitude_waveform` fallback & identical Level-B compiled decoding.

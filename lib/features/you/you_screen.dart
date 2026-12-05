@@ -1,0 +1,401 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/providers.dart';
+import '../../hapticlang/iconic_touches.dart';
+import '../../widgets/aurora_background.dart';
+import '../../widgets/glass_card.dart';
+import '../calibration/calibration_screen.dart';
+import '../insights/insights_screen.dart';
+import '../lab/lab_screen.dart';
+import '../onboarding/onboarding_screen.dart';
+import '../setup/guided_setup_screen.dart';
+import '../story/story_mode_screen.dart';
+import '../tapback/tapback_screen.dart';
+import '../test/recognition_test_screen.dart';
+
+/// Everyday "You" screen — clean personal preferences on top,
+/// and an optional Expert Mode toggle (OFF by default) housing all research & judge tools.
+class YouScreen extends ConsumerStatefulWidget {
+  const YouScreen({super.key});
+
+  @override
+  ConsumerState<YouScreen> createState() => _YouScreenState();
+}
+
+class _YouScreenState extends ConsumerState<YouScreen> {
+  late final TextEditingController _nameCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: ref.read(sparshSettingsProvider).userName);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _deleteEverything() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete all local data?'),
+        content: const Text(
+          'This erases your alert history, saved places, VIP list, and preferences from this phone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete Everything'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(databaseProvider).deleteAllData();
+    await ref.read(relayBridgeProvider).clearNativeEvents();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await ref.read(sparshSettingsProvider.notifier).resetAll();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('All local data erased.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(sparshSettingsProvider);
+    final notifier = ref.read(sparshSettingsProvider.notifier);
+    final themeMode = ref.watch(themeModeProvider);
+    final participant = ref.watch(activeParticipantIdProvider);
+    final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('You')),
+      body: AuroraBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          children: [
+            // 1. Story Mode Highlight (for judges & first-time friends)
+            GlassCard(
+              accentColor: scheme.primary,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StoryModeScreen()),
+              ),
+              child: Row(
+                children: [
+                  const Text('🎬', style: TextStyle(fontSize: 30)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('60-Second Story Mode', style: textTheme.titleMedium),
+                        Text(
+                          'Hand your phone to a friend or judge so they can feel Sparsh in one minute.',
+                          style: textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.play_circle_filled_rounded, color: scheme.primary, size: 30),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 2. Personal Profile & Appearance
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Personal', style: textTheme.titleMedium),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Your name',
+                      isDense: true,
+                      filled: true,
+                      fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onSubmitted: (v) => notifier.update(settings.copyWith(userName: v.trim())),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Appearance', style: textTheme.bodyMedium),
+                  const SizedBox(height: 6),
+                  SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                      ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                      ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+                    ],
+                    selected: {themeMode},
+                    onSelectionChanged: (s) =>
+                        ref.read(themeModeProvider.notifier).setMode(s.first),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Touch Strength', style: textTheme.bodyMedium),
+                      Text(
+                        settings.strengthScale < 0.85
+                            ? 'Softer'
+                            : (settings.strengthScale > 1.1 ? 'Stronger' : 'Balanced'),
+                        style: textTheme.labelLarge?.copyWith(color: scheme.primary),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: settings.strengthScale,
+                    min: 0.6,
+                    max: 1.25,
+                    divisions: 6,
+                    onChanged: (v) => notifier.update(settings.copyWith(strengthScale: v)),
+                    onChangeEnd: (v) async {
+                      final pat = ref.read(iconicCompilerProvider).compile(
+                            touch: IconicTouchId.bubblePop,
+                            tier: ref.read(effectiveTierProvider),
+                            strengthScale: v,
+                          );
+                      await playWithRipple(ref, pat, color: scheme.primary);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 3. VIP People & Quiet Hours
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text('VIP People (Warm Hug)', style: textTheme.titleMedium),
+                      ),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final name = await ref.read(relayBridgeProvider).pickContact();
+                          if (name != null) await notifier.addVip(name);
+                        },
+                        icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                        label: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                  if (settings.favourites.isEmpty)
+                    Text(
+                      'No VIPs yet — add Mom, Dad, or close friends without sharing your contact list.',
+                      style: textTheme.bodyMedium,
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final vip in settings.favourites)
+                          InputChip(
+                            label: Text('🤗 $vip'),
+                            onDeleted: () => notifier.removeVip(vip),
+                          ),
+                      ],
+                    ),
+                  const Divider(height: 24),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Silence Promos & Offers'),
+                    subtitle: const Text('Smart on-device filter mutes coupon spam'),
+                    value: settings.mutePromos,
+                    onChanged: (v) => notifier.update(settings.copyWith(mutePromos: v)),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Quiet Hours (11 PM – 7 AM)'),
+                    subtitle: const Text('Only Important & VIP alerts buzz while you sleep'),
+                    value: settings.quietEnabled,
+                    onChanged: (v) => notifier.update(settings.copyWith(quietEnabled: v)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 4. Privacy & Setup
+            GlassCard(
+              child: Column(
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.shield_outlined),
+                    title: const Text('100% Offline & Private'),
+                    subtitle: const Text(
+                      'Zero internet permission · Zero contacts permission · Messages stay in memory only.',
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.auto_fix_high_rounded),
+                    title: const Text('Run Guided Setup Again'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const GuidedSetupScreen()),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+                    title: Text('Delete Everything', style: TextStyle(color: scheme.error)),
+                    onTap: _deleteEverything,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // 5. Expert Mode (OFF by default — keeps consumer UI 100% jargon-free while giving judges 1-tap access!)
+            GlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Expert Mode'),
+                    subtitle: const Text('Show developer lab, study tests, and hardware check'),
+                    value: settings.expertMode,
+                    onChanged: (v) => notifier.update(settings.copyWith(expertMode: v)),
+                  ),
+                  if (settings.expertMode) ...[
+                    const Divider(height: 18),
+                    Text('Study Participant', style: textTheme.bodyMedium),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final pid in kParticipantIds)
+                          ChoiceChip(
+                            label: Text(pid),
+                            selected: participant == pid,
+                            onSelected: (_) =>
+                                ref.read(activeParticipantIdProvider.notifier).state = pid,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _ExpertRow(
+                      icon: Icons.science_rounded,
+                      title: 'Sparsh Lab',
+                      subtitle: 'Compose messages, inspect schema & fallback tiers',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const SparshLabScreen()),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.quiz_rounded,
+                      title: 'Official Recognition Test',
+                      subtitle: '16-trial blind assessment for P01–P04 study',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const RecognitionTestScreen(practiceMode: false),
+                        ),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.insights_rounded,
+                      title: 'Insights & CSV Export',
+                      subtitle: 'Confusion heatmap, Wilson CI & Shannon IT bits',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('Insights')),
+                            body: InsightsScreen(
+                              onOpenTest: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const RecognitionTestScreen(practiceMode: false),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.touch_app_rounded,
+                      title: 'Two-Way Tap-Back',
+                      subtitle: 'Tap rhythms to decode & echo back',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.tune_rounded,
+                      title: 'Adaptive Tempo Calibration',
+                      subtitle: '2-down-1-up psychophysical staircase',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const CalibrationScreen()),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.memory_rounded,
+                      title: 'Phone Vibration Check',
+                      subtitle: 'Inspect motor capabilities & Haptic Echo check',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const OnboardingScreen(startAtCapabilities: true),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExpertRow extends StatelessWidget {
+  const _ExpertRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      title: Text(title),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
+}
