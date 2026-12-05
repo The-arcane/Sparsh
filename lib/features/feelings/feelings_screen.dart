@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../hapticlang/feeling_codec.dart';
 
 class _TapRipple {
@@ -141,6 +142,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen>
             onTapUp: (_) => _onPadUp(),
             onTapCancel: _onPadUp,
             child: Container(
+              key: TourAnchors.canvasPad,
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
               decoration: BoxDecoration(

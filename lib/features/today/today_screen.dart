@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../hapticlang/rule_parser.dart';
@@ -346,6 +347,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
 
           // 2. Frameless Floating Watch-Dial Hero (NO boxy pastel card!)
           Center(
+            key: TourAnchors.pulseDial,
             child: AttentionShieldDial(
               importantCount: importantCount,
               normalCount: normalCount,
@@ -367,6 +369,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 14),
           SizedBox(
+            key: TourAnchors.pulseFilter,
             width: double.infinity,
             child: SegmentedButton<bool>(
               segments: const [
@@ -392,22 +395,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           const SizedBox(height: 20),
 
           // 3. Horizontal 6-Mode Real-Life Power Strip (Rider, Focus, Alarm, Breathe, Safe Walk, Pocket)
-          Text('Daily Modes', style: textTheme.titleLarge),
-          const SizedBox(height: 10),
           Row(
             children: [
-              Text('DAILY MODES', style: textTheme.labelMedium),
+              Text('Daily Modes', style: textTheme.titleLarge),
               const SizedBox(width: 8),
               const EvaluatorInfoButton(topic: EvaluatorTopic.powerModes, compact: true),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           SizedBox(
             height: 82,
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
                 _DockPill(
+                  key: TourAnchors.modeRider,
                   icon: Icons.two_wheeler_rounded,
                   label: 'Rider Maps',
                   color: const Color(0xFF00D68F),
@@ -417,6 +419,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
+                  key: TourAnchors.modeFocus,
                   icon: Icons.timer_outlined,
                   label: 'Focus',
                   color: const Color(0xFF8B5CF6),
@@ -425,6 +428,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
+                  key: TourAnchors.modeAlarm,
                   icon: Icons.alarm_rounded,
                   label: 'Silent Alarm',
                   color: const Color(0xFFFF5A1F),
@@ -433,6 +437,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
+                  key: TourAnchors.modeBreathe,
                   icon: Icons.air_rounded,
                   label: 'Breathe 3D',
                   color: const Color(0xFF00C2FF),
@@ -441,6 +446,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
+                  key: TourAnchors.modeSafeWalk,
                   icon: Icons.health_and_safety_outlined,
                   label: 'Safe Walk',
                   color: const Color(0xFFFF2E54),
@@ -463,6 +469,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
 
           // 4. Linear-Style Hairline Alert Timeline (NO chunky stacked pastel cards!)
           Row(
+            key: TourAnchors.pulseTimeline,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -523,32 +530,38 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           const SizedBox(height: 20),
 
           // 5. Minimal "Tell Sparsh…" Command Line
-          Text('Tell Sparsh anything…', style: textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Row(
+          Column(
+            key: TourAnchors.pulseTellBar,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _tellCtrl,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _runTellCommand(),
-                  decoration: InputDecoration(
-                    hintText: 'e.g. Ignore Swiggy offers',
-                    isDense: true,
-                    filled: true,
-                    fillColor: scheme.surfaceContainerHighest,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+              Text('Tell Sparsh anything…', style: textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _tellCtrl,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _runTellCommand(),
+                      decoration: InputDecoration(
+                        hintText: 'e.g. Ignore Swiggy offers',
+                        isDense: true,
+                        filled: true,
+                        fillColor: scheme.surfaceContainerHighest,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: 'Apply',
-                onPressed: () => _runTellCommand(),
-                icon: const Icon(Icons.arrow_upward_rounded),
+                  const SizedBox(width: 8),
+                  IconButton.filled(
+                    tooltip: 'Apply',
+                    onPressed: () => _runTellCommand(),
+                    icon: const Icon(Icons.arrow_upward_rounded),
+                  ),
+                ],
               ),
             ],
           ),
@@ -608,6 +621,7 @@ class _MetricCol extends StatelessWidget {
 
 class _DockPill extends StatelessWidget {
   const _DockPill({
+    super.key,
     required this.icon,
     required this.label,
     required this.color,

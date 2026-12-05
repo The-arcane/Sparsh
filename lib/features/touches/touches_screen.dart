@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/interactive_3d_phone.dart';
@@ -164,6 +165,7 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Interactive3DPhone(
+                key: TourAnchors.studioPhone,
                 accentColor: _phoneAccent,
                 badgeEmoji: _phoneEmoji,
                 badgeLabel: _phoneLabel,

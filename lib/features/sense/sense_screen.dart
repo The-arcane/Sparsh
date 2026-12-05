@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../platform/relay_bridge.dart';
 import '../beacon/beacon_screen.dart';
@@ -164,6 +165,7 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
         Expanded(
           child: Center(
             child: SizedBox(
+              key: TourAnchors.radarCore,
               width: 310,
               height: 310,
               child: Stack(

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_pill_nav.dart';
 import '../../widgets/guided_tour_overlay.dart';
@@ -152,6 +153,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: IconButton(
+                  key: TourAnchors.youAvatar,
                   tooltip: 'You & Settings',
                   icon: CircleAvatar(
                     radius: 16,
@@ -182,8 +184,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           bottomNavigationBar: GlassPillNav(
             selectedIndex: _tabIndex,
             onSelected: (i) => setState(() => _tabIndex = i),
-            items: const [
-              GlassNavItem(
+            items: [
+              const GlassNavItem(
                 icon: Icons.auto_awesome_outlined,
                 activeIcon: Icons.auto_awesome_rounded,
                 label: 'Pulse',
@@ -192,16 +194,19 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                 icon: Icons.view_in_ar_outlined,
                 activeIcon: Icons.view_in_ar_rounded,
                 label: '3D Studio',
+                anchorKey: TourAnchors.navStudio,
               ),
               GlassNavItem(
                 icon: Icons.touch_app_outlined,
                 activeIcon: Icons.touch_app_rounded,
                 label: 'Canvas',
+                anchorKey: TourAnchors.navCanvas,
               ),
               GlassNavItem(
                 icon: Icons.radar_outlined,
                 activeIcon: Icons.radar_rounded,
                 label: 'Radar',
+                anchorKey: TourAnchors.navRadar,
               ),
             ],
           ),

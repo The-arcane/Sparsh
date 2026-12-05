@@ -6,11 +6,13 @@ class GlassNavItem {
     required this.icon,
     required this.activeIcon,
     required this.label,
+    this.anchorKey,
   });
 
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final GlobalKey? anchorKey;
 }
 
 /// Crisp docked architectural navigation bar — ZERO content bleed-through,
@@ -61,6 +63,7 @@ class GlassPillNav extends StatelessWidget {
                         onSelected(i);
                       },
                       child: AnimatedContainer(
+                        key: items[i].anchorKey,
                         duration: const Duration(milliseconds: 200),
                         curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
