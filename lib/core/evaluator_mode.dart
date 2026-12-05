@@ -105,13 +105,13 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.pulseShield: EvaluatorGuideItem(
     topic: EvaluatorTopic.pulseShield,
     title: 'Sparsh On-Device AI & Customizable Hero',
-    category: 'PULSE Â· THE IDEA & STORY',
-    rubricTag: 'On-Device NLP Â· Zero Internet',
+    category: 'PULSE · THE IDEA & STORY',
+    rubricTag: 'On-Device NLP · Zero Internet',
     whatItDoes:
-        'THE STORY: We realized people hate rigid home screens â€” some want a calm 3D tactile orb, some want a Spam Shield watch dial, and some want an AI translator up front. So we let users choose all 4 Hero Styles live â€” backed by an on-device English & Hinglish AI that turns any sentence into physical touch in <1 ms with ZERO internet!',
+        'THE STORY: We realized people hate rigid home screens — some want a calm 3D tactile orb, some want a Spam Shield watch dial, and some want an AI translator up front. So we let users choose all 4 Hero Styles live — backed by an on-device English & Hinglish AI that turns any sentence into physical touch in <1 ms with ZERO internet!',
     howToTest: [
       'Tap the 3D Core or any quick pill (Turn, UPI, Hug, SOS) to feel the motor respond live.',
-      'Tap "AI Translate" and type Hinglish like "Bhai jaldi gate pe aa" â€” feel Sparsh understand urgency & synthesize touch offline.',
+      'Tap "AI Translate" and type Hinglish like "Bhai jaldi gate pe aa" — feel Sparsh understand urgency & synthesize touch offline.',
       'Flip All vs VIP Only to watch both counts and timeline filter in real time.',
     ],
     underTheHood:
@@ -122,29 +122,29 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.powerModes: EvaluatorGuideItem(
     topic: EvaluatorTopic.powerModes,
     title: '7 Everyday Tactile Modes + Tactile Lab',
-    category: 'PULSE Â· WHY PEOPLE COME BACK DAILY',
-    rubricTag: 'Daily Habit Â· Accessibility + Retention',
+    category: 'PULSE · WHY PEOPLE COME BACK DAILY',
+    rubricTag: 'Daily Habit · Accessibility + Retention',
     whatItDoes:
-        'THE STORY: Most hackathon accessibility apps get uninstalled after 1 day because they only solve 1 rare scenario. We designed Sparsh for EVERY hour of the day â€” Silent Alarm at 7 AM, Rider Maps on the commute, Focus Shield in class, Tactile Lab Zen Fidget & Beat Reflex for stress/fun, Breathe 3D & Safe Walk at night!',
+        'THE STORY: Most hackathon accessibility apps get uninstalled after 1 day because they only solve 1 rare scenario. We designed Sparsh for EVERY hour of the day — Silent Alarm at 7 AM, Rider Maps on the commute, Focus Shield in class, Tactile Lab Zen Fidget & Beat Reflex for stress/fun, Breathe 3D & Safe Walk at night!',
     howToTest: [
       'Open Tactile Lab: spin the Mechanical Crown dial to feel 24 ratchet clicks, pop all 16 plasma bubbles, or play Beat Reflex!',
       'Swipe across Rider Maps, Focus, Silent Alarm, Breathe 3D, Safe Walk & Safe Pocket Mode.',
     ],
     underTheHood:
-        'WHAT MAKES US BETTER: Unifies assistive design with mainstream daily delight â€” driving real 10,000+ Play Store retention while keeping every feature 100% offline.',
+        'WHAT MAKES US BETTER: Unifies assistive design with mainstream daily delight — driving real 10,000+ Play Store retention while keeping every feature 100% offline.',
     tabIndex: 0,
   ),
   EvaluatorTopic.liveTimeline: EvaluatorGuideItem(
     topic: EvaluatorTopic.liveTimeline,
     title: 'Live Timeline & Verified 2-Step AI Reply',
-    category: 'PULSE Â· PRIVACY + ZERO MIS-TOUCHES',
-    rubricTag: 'RAM-Only Context Â· 2-Step Safety',
+    category: 'PULSE · PRIVACY + ZERO MIS-TOUCHES',
+    rubricTag: 'RAM-Only Context · 2-Step Safety',
     whatItDoes:
-        'THE STORY: Blind 1-tap auto-replies are dangerous â€” one pocket brush can spam an official group! So we engineered a strict promo/company blocker + RAM-only live preview showing exact Group Name, Sender & Message + English/Hinglish AI drafts + a 2-step confirmation dialog before anything is ever sent.',
+        'THE STORY: Blind 1-tap auto-replies are dangerous — one pocket brush can spam an official group! So we engineered a strict promo/company blocker + RAM-only live preview showing exact Group Name, Sender & Message + English/Hinglish AI drafts + a 2-step confirmation dialog before anything is ever sent.',
     howToTest: [
       'Tap Feel on any alert row to replay its tactile signature.',
-      'Tap ðŸ‘/ðŸ‘Ž to re-train Sparsh\'s on-device urgency AI immediately.',
-      'On any real human WhatsApp/SMS alert, tap AI Replyâ€¦ to see the Group warning, exact message & 2-step confirm.',
+      'Tap 👍/👎 to re-train Sparsh\'s on-device urgency AI immediately.',
+      'On any real human WhatsApp/SMS alert, tap AI Reply… to see the Group warning, exact message & 2-step confirm.',
     ],
     underTheHood:
         'WHAT MAKES US BETTER: Notification previews live strictly in volatile RAM (never written to disk/SQLite) and automated brand/OTP/marketing alerts are blocked from ever showing Reply.',
@@ -154,10 +154,10 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.touchStudio: EvaluatorGuideItem(
     topic: EvaluatorTopic.touchStudio,
     title: '3D Touch Studio & HapticLang v1.1',
-    category: '3D STUDIO Â· WHY IT BEATS MORSE CODE',
-    rubricTag: 'HapticLang v1 + v1.1 Â· Hardware Adaptation',
+    category: '3D STUDIO · WHY IT BEATS MORSE CODE',
+    rubricTag: 'HapticLang v1 + v1.1 · Hardware Adaptation',
     whatItDoes:
-        'THE STORY: Traditional vibration languages force users to memorize Morse code â€” nobody does that! We created HapticLang v1.1 Iconic Dialect: 11 real-world metaphors (Cha-Ching for UPI, Bubble Pop for WhatsApp, Doorbell for Swiggy) across 28 Indian & global apps, PLUS Pro Code for full structured encoding.',
+        'THE STORY: Traditional vibration languages force users to memorize Morse code — nobody does that! We created HapticLang v1.1 Iconic Dialect: 11 real-world metaphors (Cha-Ching for UPI, Bubble Pop for WhatsApp, Doorbell for Swiggy) across 28 Indian & global apps, PLUS Pro Code for full structured encoding.',
     howToTest: [
       'Drag the 3D smartphone model to rotate it live and tap to feel synced 3D shockwaves.',
       'Switch Simple vs Pro Code and tap different Touch Ringtones.',
@@ -171,46 +171,46 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.feelingCanvas: EvaluatorGuideItem(
     topic: EvaluatorTopic.feelingCanvas,
     title: 'Invisible Feelings Canvas',
-    category: 'CANVAS Â· EMOTIONAL TOUCH OVER WHATSAPP',
-    rubricTag: 'Zero-Width Steganography Â· Expressive',
+    category: 'CANVAS · EMOTIONAL TOUCH OVER WHATSAPP',
+    rubricTag: 'Zero-Width Steganography · Expressive',
     whatItDoes:
-        'THE STORY: Sending "miss you" on flat glass feels cold â€” and attaching ugly codes like "SP1Â·82A" ruins the moment. So we invented zero-width Unicode steganography: draw a Warm Hug or Heartbeat on the dark canvas, share on WhatsApp, and the touch travels INVISIBLY inside normal text!',
+        'THE STORY: Sending "miss you" on flat glass feels cold — and attaching ugly codes like "SP1·82A" ruins the moment. So we invented zero-width Unicode steganography: draw a Warm Hug or Heartbeat on the dark canvas, share on WhatsApp, and the touch travels INVISIBLY inside normal text!',
     howToTest: [
-      'Tap or hold on the dark plasma pad â€” short tap = crisp spark, long hold = warm squeeze.',
+      'Tap or hold on the dark plasma pad — short tap = crisp spark, long hold = warm squeeze.',
       'Tap Feel, then tap Test to watch Sparsh decode the invisible zero-width payload live.',
     ],
     underTheHood:
-        'WHAT MAKES US BETTER: Works over ANY existing messaging app (WhatsApp, SMS, Telegram) with zero servers and zero visible junk text â€” receivers with Sparsh feel your exact touch automatically.',
+        'WHAT MAKES US BETTER: Works over ANY existing messaging app (WhatsApp, SMS, Telegram) with zero servers and zero visible junk text — receivers with Sparsh feel your exact touch automatically.',
     sampleTouch: IconicTouchId.hug,
     tabIndex: 2,
   ),
   EvaluatorTopic.soundRadar: EvaluatorGuideItem(
     topic: EvaluatorTopic.soundRadar,
     title: 'Acoustic Sound Sense & Find My Way',
-    category: 'RADAR Â· DEAF & BLIND ACCESSIBILITY',
-    rubricTag: 'Parseval DSP Â· Speech Rejection',
+    category: 'RADAR · DEAF & BLIND ACCESSIBILITY',
+    rubricTag: 'Parseval DSP · Speech Rejection',
     whatItDoes:
-        'THE STORY: For a Deaf student alone in a room, a fire alarm, doorbell, or knock on the door is completely invisible. We built a 16 kHz on-device acoustic radar that turns critical sounds into instant touches â€” engineered with Parseval normalization & speech-fundamental rejection so normal talking never triggers false alarms.',
+        'THE STORY: For a Deaf student alone in a room, a fire alarm, doorbell, or knock on the door is completely invisible. We built a 16 kHz on-device acoustic radar that turns critical sounds into instant touches — engineered with Parseval normalization & speech-fundamental rejection so normal talking never triggers false alarms.',
     howToTest: [
       'Tap Fire Alarm, Doorbell, Knock, or Baby Cry on the radar to feel each distinct alert.',
       'Enable Sound Sense and knock twice crisply on a table to see live detection.',
       'Switch to Find My Way for eyes-free directional pulses to Saved Places.',
     ],
     underTheHood:
-        'WHAT MAKES US BETTER: 100% RAM-only Goertzel + impulse crest-factor DSP with adaptive background noise floor â€” zero audio is ever recorded, saved, or uploaded.',
+        'WHAT MAKES US BETTER: 100% RAM-only Goertzel + impulse crest-factor DSP with adaptive background noise floor — zero audio is ever recorded, saved, or uploaded.',
     sampleTouch: IconicTouchId.sos,
     tabIndex: 3,
   ),
   EvaluatorTopic.riderMaps: EvaluatorGuideItem(
     topic: EvaluatorTopic.riderMaps,
-    title: 'Rider Maps (Google Maps â†’ Pocket Touch)',
-    category: 'LIFE MODE Â· COMMUTER SAFETY',
-    rubricTag: 'Real-World Safety Â· Live Parser',
+    title: 'Rider Maps (Google Maps → Pocket Touch)',
+    category: 'LIFE MODE · COMMUTER SAFETY',
+    rubricTag: 'Real-World Safety · Live Parser',
     whatItDoes:
         'Converts live Google Maps turn-by-turn notifications into unmistakable directional vibrations (Left, Right, U-Turn, Arrived) so bikers never need to look at their phone.',
     howToTest: [
       'Tap Left, Right, U-Turn, and Arrived test buttons to feel each directional rhythm.',
-      'Turn ON Rider Mode â€” any real Google Maps navigation notification will automatically vibrate by direction.',
+      'Turn ON Rider Mode — any real Google Maps navigation notification will automatically vibrate by direction.',
     ],
     underTheHood:
         'Kotlin MapsNavParser inspects com.google.android.apps.maps notification titles/subtext in real time and dispatches sculpted directional waveforms.',
@@ -219,8 +219,8 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.focusShield: EvaluatorGuideItem(
     topic: EvaluatorTopic.focusShield,
     title: 'Focus Shield (Face-Down Study Mode)',
-    category: 'LIFE MODE Â· PRODUCTIVITY',
-    rubricTag: 'Digital Wellbeing Â· Eyes-Free',
+    category: 'LIFE MODE · PRODUCTIVITY',
+    rubricTag: 'Digital Wellbeing · Eyes-Free',
     whatItDoes:
         'Silences all noisy notifications during deep study/work while allowing VIPs & emergencies through, giving a soft 5-minute pace tap so you never check the clock.',
     howToTest: [
@@ -235,13 +235,13 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.silentAlarm: EvaluatorGuideItem(
     topic: EvaluatorTopic.silentAlarm,
     title: 'Silent Tactile Wake-Up Alarm',
-    category: 'LIFE MODE Â· HOSTEL & DEAF ACCESSIBILITY',
-    rubricTag: 'Inclusive Design Â· Sunrise Ramp',
+    category: 'LIFE MODE · HOSTEL & DEAF ACCESSIBILITY',
+    rubricTag: 'Inclusive Design · Sunrise Ramp',
     whatItDoes:
-        'Wakes ONLY you with a 3-stage Sunrise Vibration Ramp (Gentle Wave â†’ Warm Heartbeat â†’ Firm Wake) with zero sound â€” never wakes roommates or partners.',
+        'Wakes ONLY you with a 3-stage Sunrise Vibration Ramp (Gentle Wave → Warm Heartbeat → Firm Wake) with zero sound — never wakes roommates or partners.',
     howToTest: [
       'Tap Test Wake Ramp to feel Stage 1 escalate to Stage 2 and Stage 3 every 3 seconds.',
-      'Tap I\'m Awake â€” Dismiss to stop the vibration immediately.',
+      'Tap I\'m Awake — Dismiss to stop the vibration immediately.',
     ],
     underTheHood:
         'Uses progressive amplitude envelopes with USAGE_ALARM so Do Not Disturb or silent mode never suppresses your wake-up.',
@@ -250,7 +250,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.breathe3d: EvaluatorGuideItem(
     topic: EvaluatorTopic.breathe3d,
     title: 'Breathe by Touch (3D Plasma Torus)',
-    category: 'LIFE MODE Â· WELLNESS',
+    category: 'LIFE MODE · WELLNESS',
     rubricTag: '4-Phase Tactile Biofeedback',
     whatItDoes:
         'Eyes-closed breathing guide with 4 unmistakably distinct tactile phases: rising swell (Inhale), stillness (Hold), falling tide (Exhale), and 2-second calm stillness (Rest).',
@@ -264,8 +264,8 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.safeWalk: EvaluatorGuideItem(
     topic: EvaluatorTopic.safeWalk,
     title: 'Safe Walk (Discreet Safety Companion)',
-    category: 'LIFE MODE Â· PERSONAL SAFETY',
-    rubricTag: 'Zero-Internet SOS Â· Share Sheet',
+    category: 'LIFE MODE · PERSONAL SAFETY',
+    rubricTag: 'Zero-Internet SOS · Share Sheet',
     whatItDoes:
         'Gives discreet tactile heartbeat check-ins while walking alone at night, plus 1-tap GPS + invisible urgent touch sharing via Android Share Sheet.',
     howToTest: [
@@ -274,22 +274,22 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
       'Tap Send Location or Urgent SOS to preview the Android Share Sheet handoff.',
     ],
     underTheHood:
-        'Uses on-device GPS only when tapped and hands off via Android Share Sheet â€” Sparsh itself never needs internet permission.',
+        'Uses on-device GPS only when tapped and hands off via Android Share Sheet — Sparsh itself never needs internet permission.',
     sampleTouch: IconicTouchId.heartbeat,
   ),
   EvaluatorTopic.pocketMode: EvaluatorGuideItem(
     topic: EvaluatorTopic.pocketMode,
     title: 'Pocket Mode (Safe Eyes-Free Pad)',
-    category: 'LIFE MODE Â· HANDS-FREE CONTROL',
-    rubricTag: 'Blind/Low-Vision Friendly Â· AMOLED',
+    category: 'LIFE MODE · HANDS-FREE CONTROL',
+    rubricTag: 'Blind/Low-Vision Friendly · AMOLED',
     whatItDoes:
-        'Full-screen AMOLED black gesture pad: tap to replay your latest alert, double-tap to feel the time, swipe right to feel battery %, or long-press to toggle Quiet Shield â€” zero accidental messages.',
+        'Full-screen AMOLED black gesture pad: tap to replay your latest alert, double-tap to feel the time, swipe right to feel battery %, or long-press to toggle Quiet Shield — zero accidental messages.',
     howToTest: [
       'Tap once to feel the latest alert rhythm.',
       'Try double-tap (Feel Time), swipe right (Feel Battery), and long-press (Toggle Quiet Shield).',
     ],
     underTheHood:
-        'Maps pocket-safe multi-touch gestures strictly to local tactile feedback & quiet state â€” never dispatches outbound messages.',
+        'Maps pocket-safe multi-touch gestures strictly to local tactile feedback & quiet state — never dispatches outbound messages.',
     sampleTouch: IconicTouchId.arrow,
   ),
 };
@@ -315,8 +315,8 @@ Widget? _screenForTopic(EvaluatorTopic topic) {
   }
 }
 
-/// Compact glowing `i` info button (turns emerald `âœ“` once tested by the judge!).
-/// Renders ONLY when Evaluator Mode is ON â€” zero visual footprint in normal mode.
+/// Compact glowing `i` info button (turns emerald `✓` once tested by the judge!).
+/// Renders ONLY when Evaluator Mode is ON — zero visual footprint in normal mode.
 class EvaluatorInfoButton extends ConsumerWidget {
   const EvaluatorInfoButton({
     super.key,
@@ -424,24 +424,32 @@ Future<void> showEvaluatorGuideSheet(
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      'EVALUATOR GUIDE Â· ${item.category}',
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
-                        color: Color(0xFFF59E0B),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'EVALUATOR GUIDE · ${item.category}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.9,
+                            color: Color(0xFFF59E0B),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 6),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.close_rounded, size: 20),
                     onPressed: () => Navigator.pop(ctx),
                   ),
@@ -457,7 +465,7 @@ Future<void> showEvaluatorGuideSheet(
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'âœ“ Marked Tested Â· ${item.rubricTag}',
+                  '✓ Marked Tested · ${item.rubricTag}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -580,7 +588,7 @@ Future<void> showEvaluatorGuideSheet(
               ),
               const SizedBox(height: 10),
               _SheetSection(
-                label: 'WHAT MAKES US BETTER Â· UNDER THE HOOD',
+                label: 'WHAT MAKES US BETTER · UNDER THE HOOD',
                 body: item.underTheHood,
               ),
               const SizedBox(height: 16),
@@ -679,7 +687,7 @@ Future<void> showEvaluatorQuickMap(
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    const Text('ðŸ§ª', style: TextStyle(fontSize: 24)),
+                    const Text('🧪', style: TextStyle(fontSize: 24)),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -687,7 +695,7 @@ Future<void> showEvaluatorQuickMap(
                         children: [
                           Text('Evaluator Command Center', style: textTheme.titleLarge),
                           Text(
-                            '${tested.length} of $total features tested Â· 0 Internet Â· 0 Contacts',
+                            '${tested.length} of $total features tested · 0 Internet · 0 Contacts',
                             style: textTheme.bodySmall?.copyWith(color: const Color(0xFF00D68F)),
                           ),
                         ],
@@ -937,7 +945,7 @@ class _EvaluatorMapTile extends StatelessWidget {
       trailing: onDirectOpen != null
           ? TextButton(
               onPressed: onDirectOpen,
-              child: const Text('Open â†’'),
+              child: const Text('Open →'),
             )
           : const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
