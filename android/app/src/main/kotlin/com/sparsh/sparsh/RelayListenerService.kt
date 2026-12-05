@@ -41,8 +41,8 @@ class RelayListenerService : NotificationListenerService() {
 
         private val recentDedupe = ConcurrentHashMap<String, Long>()
         private val replyActions = LinkedHashMap<String, Notification.Action>()
-        private val feelingRegex = Regex("✦SP1·([0-9A-Za-z]{4,36})✦")
-        private const val BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+        private val zwFeelingRegex = Regex("\u2060([\u200B\u200C\u200D\uFEFF]{8,})\u2060")
+        private val zwDigits = listOf('\u200B', '\u200C', '\u200D', '\uFEFF')
 
         fun replyToAlert(context: Context, alertId: String, replyText: String): Boolean {
             val action = synchronized(replyActions) { replyActions[alertId] } ?: return false
@@ -306,39 +306,44 @@ class RelayListenerService : NotificationListenerService() {
     }
 
     private fun decodeFeelingFromText(rawText: String): List<Map<String, Any>>? {
-        val m = feelingRegex.find(rawText) ?: return null
-        val body = m.groupValues[1]
-        if (body.length < 4 || body.length % 2 != 0) return null
-        val payload = body.substring(0, body.length - 2)
-        val check = body.substring(body.length - 2)
-        var acc = 17
-        for (ch in payload) acc = (acc * 31 + ch.code) % 3844
-        val expected = "${BASE62[acc / 62]}${BASE62[acc % 62]}"
-        if (check != expected) return null
+        val m = zwFeelingRegex.find(rawText) ?: return null
+        val chars = m.groupValues[1]
+        if (chars.length < 8 || chars.length % 4 != 0) return null
+
+        val bytes = mutableListOf<Int>()
+        var i = 0
+        while (i < chars.length) {
+            val d0 = zwDigits.indexOf(chars[i])
+            val d1 = zwDigits.indexOf(chars[i + 1])
+            val d2 = zwDigits.indexOf(chars[i + 2])
+            val d3 = zwDigits.indexOf(chars[i + 3])
+            if (d0 < 0 || d1 < 0 || d2 < 0 || d3 < 0) return null
+            bytes.add((d0 shl 6) or (d1 shl 4) or (d2 shl 2) or d3)
+            i += 4
+        }
+        if (bytes.size < 2) return null
+        val payload = bytes.subList(0, bytes.size - 1)
+        val check = bytes.last()
+        var acc = 42
+        for (b in payload) acc = (acc * 31 + b) and 0xFF
+        if (acc != check) return null
 
         val segs = mutableListOf<Map<String, Any>>()
         var cursor = 0
-        var i = 0
-        while (i < payload.length) {
-            val hi = BASE62.indexOf(payload[i])
-            val lo = BASE62.indexOf(payload[i + 1])
-            if (hi < 0 || lo < 0) return null
-            val code = hi * 62 + lo
-            if (code > 575) return null
-            val gapStep = code / 36
-            val rem = code % 36
-            val durStep = rem / 3
-            val strIdx = rem % 3
-            cursor += gapStep * 35
-            val dur = 45 + durStep * 35
+        for (b in payload) {
+            val gapStep = (b shr 5) and 7
+            val durStep = (b shr 2) and 7
+            val strIdx = b and 3
+            if (strIdx > 2) return null
+            cursor += gapStep * 55
+            val dur = 45 + durStep * 45
             val amp = when (strIdx) {
-                0 -> 125
-                1 -> 195
+                0 -> 95
+                1 -> 185
                 else -> 255
             }
             segs.add(mapOf("startMs" to cursor, "durationMs" to dur, "amplitude" to amp))
             cursor += dur
-            i += 2
         }
         return if (segs.isEmpty()) null else segs
     }

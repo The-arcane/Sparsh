@@ -160,20 +160,20 @@ class HapticEngine(private val context: Context) {
 
         for (seg in sorted) {
             val startMs = ((seg["startMs"] as? Number)?.toLong() ?: cursorMs).coerceAtLeast(cursorMs)
-            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 70L).coerceAtLeast(35L)
-            val amp = ((seg["amplitude"] as? Number)?.toInt() ?: 220).coerceIn(40, 255)
+            val durMs = ((seg["durationMs"] as? Number)?.toLong() ?: 70L).coerceAtLeast(22L)
+            val amp = ((seg["amplitude"] as? Number)?.toInt() ?: 220).coerceIn(18, 255)
 
             val gap = startMs - cursorMs
             if (timings.isEmpty()) {
                 timings.add(gap)
                 amplitudes.add(0)
-            } else {
-                // Guarantee a clearly felt silent break between consecutive pulses (>=65ms)
+            } else if (gap > 0L) {
+                // Guarantee a clearly felt silent break between separate pulses (>=65ms),
+                // while allowing contiguous amplitude-swell segments (gap == 0) to flow seamlessly!
                 timings.add(gap.coerceAtLeast(65L))
                 amplitudes.add(0)
             }
 
-            // Keep Long pulses solid and steady across their full duration for maximum S vs L contrast
             timings.add(durMs)
             amplitudes.add(amp)
             cursorMs = startMs + durMs

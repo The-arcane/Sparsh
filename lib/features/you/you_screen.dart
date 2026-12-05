@@ -147,31 +147,35 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                         ref.read(themeModeProvider.notifier).setMode(s.first),
                   ),
                   const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Touch Strength', style: textTheme.bodyMedium),
-                      Text(
-                        settings.strengthScale < 0.85
-                            ? 'Softer'
-                            : (settings.strengthScale > 1.1 ? 'Stronger' : 'Balanced'),
-                        style: textTheme.labelLarge?.copyWith(color: scheme.primary),
-                      ),
+                  Text('Touch Strength', style: textTheme.bodyMedium),
+                  const SizedBox(height: 8),
+                  SegmentedButton<double>(
+                    segments: const [
+                      ButtonSegment(value: 0.55, label: Text('Soft')),
+                      ButtonSegment(value: 0.95, label: Text('Balanced')),
+                      ButtonSegment(value: 1.25, label: Text('Strong')),
                     ],
-                  ),
-                  Slider(
-                    value: settings.strengthScale,
-                    min: 0.6,
-                    max: 1.25,
-                    divisions: 6,
-                    onChanged: (v) => notifier.update(settings.copyWith(strengthScale: v)),
-                    onChangeEnd: (v) async {
+                    selected: {
+                      settings.strengthScale <= 0.7
+                          ? 0.55
+                          : (settings.strengthScale >= 1.1 ? 1.25 : 0.95),
+                    },
+                    onSelectionChanged: (sel) async {
+                      final v = sel.first;
+                      await notifier.update(settings.copyWith(strengthScale: v));
                       final pat = ref.read(iconicCompilerProvider).compile(
-                            touch: IconicTouchId.bubblePop,
+                            touch: IconicTouchId.chaChing,
                             tier: ref.read(effectiveTierProvider),
                             strengthScale: v,
                           );
-                      await playWithRipple(ref, pat, color: scheme.primary);
+                      await playWithRipple(
+                        ref,
+                        pat,
+                        color: v <= 0.7
+                            ? const Color(0xFF2DD4BF)
+                            : (v >= 1.1 ? const Color(0xFFFF4D6D) : scheme.primary),
+                        isImportant: v >= 1.1,
+                      );
                     },
                   ),
                 ],

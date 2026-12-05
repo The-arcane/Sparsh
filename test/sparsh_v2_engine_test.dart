@@ -73,16 +73,19 @@ void main() {
     });
   });
 
-  group('Send a Feeling Codec (✦SP1·...✦)', () {
+  group('Send a Feeling Codec (Invisible Zero-Width Unicode)', () {
     const codec = FeelingCodec();
 
-    test('Round-trips all built-in presets with valid checksum inside WhatsApp share text', () {
+    test('Round-trips all built-in presets invisibly with ZERO ugly visible codes', () {
       for (final preset in kFeelingPresets) {
         final msg = codec.buildShareText(
           senderName: 'Raunak',
           label: preset.title,
           pulses: preset.pulses,
         );
+        // Must NOT contain any ugly visible code or version tag
+        expect(msg.contains('SP1'), isFalse);
+        expect(msg.contains('✦'), isFalse);
         final decoded = codec.decodeFromText(msg);
         expect(decoded, isNotNull);
         expect(decoded!.length, preset.pulses.length);
@@ -91,9 +94,12 @@ void main() {
       }
     });
 
-    test('Rejects corrupted feeling token checksum', () {
+    test('Rejects corrupted invisible feeling checksum', () {
       final valid = codec.encodeToken(kFeelingPresets.first.pulses);
-      final tampered = valid.replaceRange(valid.length - 3, valid.length - 1, 'ZZ');
+      // Flip one zero-width digit inside the checksum
+      final lastDigit = valid[valid.length - 2];
+      final flipped = lastDigit == '\u200B' ? '\u200C' : '\u200B';
+      final tampered = '${valid.substring(0, valid.length - 2)}$flipped${valid[valid.length - 1]}';
       expect(codec.decodeFromText('hello $tampered'), isNull);
     });
   });

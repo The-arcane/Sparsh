@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/touch_wave_canvas.dart';
 import '../learn/learn_screen.dart';
 
 class TouchesScreen extends ConsumerStatefulWidget {
@@ -19,6 +20,7 @@ class TouchesScreen extends ConsumerStatefulWidget {
 class _TouchesScreenState extends ConsumerState<TouchesScreen> {
   final _pageCtrl = PageController(viewportFraction: 0.86);
   int _activePage = 0;
+  int _wavePulse = 0;
 
   @override
   void dispose() {
@@ -34,6 +36,7 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
           tier: ref.read(effectiveTierProvider),
           strengthScale: settings.strengthScale,
         );
+    setState(() => _wavePulse++);
     await playWithRipple(
       ref,
       pat,
@@ -237,12 +240,13 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
                         ],
                       ),
                       const Spacer(),
-                      SizedBox(
-                        height: 54,
-                        width: double.infinity,
-                        child: CustomPaint(
-                          painter: _TouchArtPainter(spec: spec, color: color),
-                        ),
+                      TouchWaveCanvas(
+                        color: color,
+                        intensity: settings.strengthScale <= 0.7
+                            ? 0.35
+                            : (settings.strengthScale >= 1.1 ? 1.1 : 0.75),
+                        pulseTrigger: i == _activePage ? _wavePulse : 0,
+                        height: 62,
                       ),
                       const Spacer(),
                       Row(
@@ -447,51 +451,6 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
       ],
     );
   }
-}
-
-class _TouchArtPainter extends CustomPainter {
-  const _TouchArtPainter({required this.spec, required this.color});
-  final IconicTouchSpec spec;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final maxEnd = spec.pulses.isEmpty
-        ? 500
-        : spec.pulses.map((p) => p.$1 + p.$2).reduce(math.max);
-    final midY = size.height / 2;
-
-    // Subtle baseline
-    canvas.drawLine(
-      Offset(0, midY),
-      Offset(size.width, midY),
-      Paint()
-        ..color = color.withValues(alpha: 0.22)
-        ..strokeWidth = 1.5,
-    );
-
-    for (final (start, dur, amp) in spec.pulses) {
-      final left = (start / maxEnd) * size.width;
-      final width = math.max(10.0, (dur / maxEnd) * size.width);
-      final h = (amp / 255.0) * (size.height * 0.85);
-      final rect = RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, midY - h / 2, width, h),
-        const Radius.circular(8),
-      );
-      canvas.drawRRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [color, color.withValues(alpha: 0.55)],
-          ).createShader(rect.outerRect),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TouchArtPainter old) => old.spec.id != spec.id;
 }
 
 class _GuessTheAppGameScreen extends ConsumerStatefulWidget {

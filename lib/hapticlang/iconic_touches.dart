@@ -264,11 +264,19 @@ class IconicTouchCompiler {
       offsetMs = 490; // crisp 180ms breath before app signature
     }
 
+    // Scale both duration & amplitude dramatically across Whisper Soft / Balanced / Pocket Strong
+    // so the difference is physically unmistakable on real LRA motors (e.g. OnePlus 10R).
+    final durFactor = strengthScale <= 0.7
+        ? 0.65
+        : (strengthScale >= 1.1 ? 1.42 : 1.0);
+
     for (final (s, d, a) in spec.pulses) {
+      final scaledStart = (s * durFactor).round();
+      final scaledDur = _clampDuration((d * durFactor).round(), tier);
       segments.add(
         HapticSegment(
-          startMs: offsetMs + s,
-          durationMs: _clampDuration(d, tier),
+          startMs: offsetMs + scaledStart,
+          durationMs: scaledDur,
           amplitude: _scaleAmp(
             a,
             strengthScale,
@@ -310,7 +318,7 @@ class IconicTouchCompiler {
   }
 
   int _clampDuration(int ms, HardwareTier tier) =>
-      tier == HardwareTier.binary ? math.max(60, ms) : ms;
+      tier == HardwareTier.binary ? math.max(60, ms) : math.max(24, ms);
 
   int _scaleAmp(
     int raw,
@@ -319,8 +327,19 @@ class IconicTouchCompiler {
     required HardwareTier tier,
   }) {
     if (tier == HardwareTier.binary) return 255;
-    final boost = boostImportant ? 1.12 : 1.0;
-    return (raw * scale * boost).round().clamp(55, 255);
+    if (boostImportant) {
+      return (raw * 1.15).round().clamp(210, 255);
+    }
+    if (scale <= 0.7) {
+      // Whisper Soft: genuinely feather-light on 150 Hz LRA
+      return (raw * 0.28).round().clamp(22, 74);
+    }
+    if (scale >= 1.1) {
+      // Pocket Strong: punchy, felt through jeans
+      return (raw * 1.18).round().clamp(225, 255);
+    }
+    // Balanced: crisp everyday feel
+    return (raw * 0.72).round().clamp(85, 185);
   }
 }
 

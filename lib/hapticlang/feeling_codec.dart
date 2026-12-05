@@ -38,9 +38,9 @@ const List<FeelingPreset> kFeelingPresets = [
     emoji: '🤗',
     message: 'Sending you a warm hug',
     pulses: [
-      FeelingPulse(gapBeforeMs: 0, durationMs: 220, strength: 1),
-      FeelingPulse(gapBeforeMs: 40, durationMs: 320, strength: 3),
-      FeelingPulse(gapBeforeMs: 40, durationMs: 200, strength: 2),
+      FeelingPulse(gapBeforeMs: 0, durationMs: 180, strength: 1),
+      FeelingPulse(gapBeforeMs: 0, durationMs: 280, strength: 3),
+      FeelingPulse(gapBeforeMs: 0, durationMs: 180, strength: 2),
     ],
   ),
   FeelingPreset(
@@ -51,7 +51,7 @@ const List<FeelingPreset> kFeelingPresets = [
     pulses: [
       FeelingPulse(gapBeforeMs: 0, durationMs: 90, strength: 3),
       FeelingPulse(gapBeforeMs: 90, durationMs: 70, strength: 2),
-      FeelingPulse(gapBeforeMs: 300, durationMs: 90, strength: 3),
+      FeelingPulse(gapBeforeMs: 280, durationMs: 90, strength: 3),
       FeelingPulse(gapBeforeMs: 90, durationMs: 70, strength: 2),
     ],
   ),
@@ -73,8 +73,8 @@ const List<FeelingPreset> kFeelingPresets = [
     message: 'Missing you right now',
     pulses: [
       FeelingPulse(gapBeforeMs: 0, durationMs: 140, strength: 2),
-      FeelingPulse(gapBeforeMs: 180, durationMs: 140, strength: 2),
-      FeelingPulse(gapBeforeMs: 180, durationMs: 260, strength: 3),
+      FeelingPulse(gapBeforeMs: 160, durationMs: 140, strength: 2),
+      FeelingPulse(gapBeforeMs: 160, durationMs: 260, strength: 3),
     ],
   ),
   FeelingPreset(
@@ -90,77 +90,101 @@ const List<FeelingPreset> kFeelingPresets = [
   ),
 ];
 
-/// Encodes and decodes human-tapped rhythms into a compact WhatsApp-safe token:
-/// `✦SP1·<base62_payload><2_char_checksum>✦`
-/// When another phone with Sparsh receives this token inside any notification,
-/// `RelayListenerService` detects it in RAM and plays the exact touch automatically!
+/// Encodes and decodes human-tapped rhythms into **100% invisible zero-width Unicode**
+/// embedded inside a clean, warm WhatsApp message — ZERO visible codes or version numbers!
+///
+/// What friends see in WhatsApp:
+///   `💛 Raunak sent you a Warm Hug on Sparsh`
+///
+/// What Sparsh detects in RAM: invisible base-4 zero-width payload wrapped in `\u2060...\u2060`
+/// with an 8-bit checksum, replaying the sender's exact rhythm even with the screen off!
 class FeelingCodec {
   const FeelingCodec();
 
-  static const String _alphabet =
-      '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  static final RegExp _tokenRegex = RegExp(r'✦SP1·([0-9A-Za-z]{4,36})✦');
+  static const String _marker = '\u2060'; // Invisible Word Joiner
+  static const List<String> _zwDigits = [
+    '\u200B', // 0: ZERO WIDTH SPACE
+    '\u200C', // 1: ZERO WIDTH NON-JOINER
+    '\u200D', // 2: ZERO WIDTH JOINER
+    '\uFEFF', // 3: ZERO WIDTH NO-BREAK SPACE
+  ];
+  static final RegExp _zwRegex = RegExp('\u2060([\u200B\u200C\u200D\uFEFF]{8,})\u2060');
 
-  /// Encodes up to 8 pulses into a compact checksummed `✦SP1·...✦` token.
+  /// Encodes up to 8 pulses into an invisible zero-width payload wrapped in `\u2060...\u2060`.
+  /// Each pulse packs into 8 bits (4 invisible chars):
+  ///  - gapStep: 0..7 (3 bits, 55ms steps -> 0..385ms)
+  ///  - durStep: 0..7 (3 bits, 45ms steps from 45ms -> 45..360ms)
+  ///  - strength: 0..2 (2 bits -> 1..3)
+  /// Followed by an 8-bit checksum (4 invisible chars).
   String encodeToken(List<FeelingPulse> pulses) {
     final capped = pulses.take(8).toList();
     if (capped.isEmpty) {
       return encodeToken(kFeelingPresets.first.pulses);
     }
 
-    // Pack each pulse into 2 base62 chars (12 bits of info):
-    // gapStep (0..15, 35ms steps, max 525ms) * 240 + durStep (0..11, 35ms steps, min 45ms) * 3 + strength (0..2)
-    // Wait: 16 * 12 * 3 = 576 <= 62*62 (3844). Super clean & lossless!
-    final buf = StringBuffer();
+    final bytes = <int>[];
     for (final p in capped) {
-      final gapStep = (p.gapBeforeMs / 35).round().clamp(0, 15);
-      final durStep = ((p.durationMs - 45) / 35).round().clamp(0, 11);
+      final gapStep = (p.gapBeforeMs / 55).round().clamp(0, 7);
+      final durStep = ((p.durationMs - 45) / 45).round().clamp(0, 7);
       final strIdx = (p.strength - 1).clamp(0, 2);
-      final code = gapStep * 36 + durStep * 3 + strIdx; // 0..575
-      buf.write(_alphabet[code ~/ 62]);
-      buf.write(_alphabet[code % 62]);
+      final b = (gapStep << 5) | (durStep << 2) | strIdx;
+      bytes.add(b);
     }
-    final payload = buf.toString();
-    final check = _checksum(payload);
-    return '✦SP1·$payload$check✦';
+    bytes.add(_checksum(bytes));
+
+    final buf = StringBuffer(_marker);
+    for (final b in bytes) {
+      buf.write(_zwDigits[(b >> 6) & 3]);
+      buf.write(_zwDigits[(b >> 4) & 3]);
+      buf.write(_zwDigits[(b >> 2) & 3]);
+      buf.write(_zwDigits[b & 3]);
+    }
+    buf.write(_marker);
+    return buf.toString();
   }
 
-  /// Builds a warm, ready-to-share message for WhatsApp / SMS / Share Sheet.
+  /// Builds a 100% clean, warm WhatsApp message with ZERO visible codes or version numbers!
   String buildShareText({
     required String senderName,
     required String label,
     required List<FeelingPulse> pulses,
   }) {
     final who = senderName.trim().isEmpty ? 'Someone' : senderName.trim();
-    final token = encodeToken(pulses);
-    return '💛 $who sent you "$label" on Sparsh $token';
+    final invisible = encodeToken(pulses);
+    return '💛$invisible $who sent you "$label" on Sparsh';
   }
 
-  /// Extracts and decodes a `✦SP1·...✦` token from any text; returns null if absent or corrupted.
+  /// Extracts and decodes the invisible zero-width feeling payload; returns null if absent or tampered.
   List<FeelingPulse>? decodeFromText(String rawText) {
-    final match = _tokenRegex.firstMatch(rawText);
+    final match = _zwRegex.firstMatch(rawText);
     if (match == null) return null;
-    final body = match.group(1)!;
-    if (body.length < 4 || body.length.isOdd) return null;
-    final payload = body.substring(0, body.length - 2);
-    final check = body.substring(body.length - 2);
+    final chars = match.group(1)!;
+    if (chars.length < 8 || chars.length % 4 != 0) return null;
+
+    final bytes = <int>[];
+    for (var i = 0; i < chars.length; i += 4) {
+      final d0 = _zwDigits.indexOf(chars[i]);
+      final d1 = _zwDigits.indexOf(chars[i + 1]);
+      final d2 = _zwDigits.indexOf(chars[i + 2]);
+      final d3 = _zwDigits.indexOf(chars[i + 3]);
+      if (d0 < 0 || d1 < 0 || d2 < 0 || d3 < 0) return null;
+      bytes.add((d0 << 6) | (d1 << 4) | (d2 << 2) | d3);
+    }
+    if (bytes.length < 2) return null;
+    final payload = bytes.sublist(0, bytes.length - 1);
+    final check = bytes.last;
     if (_checksum(payload) != check) return null;
 
     final pulses = <FeelingPulse>[];
-    for (var i = 0; i < payload.length; i += 2) {
-      final hi = _alphabet.indexOf(payload[i]);
-      final lo = _alphabet.indexOf(payload[i + 1]);
-      if (hi < 0 || lo < 0) return null;
-      final code = hi * 62 + lo;
-      if (code > 575) return null;
-      final gapStep = code ~/ 36;
-      final rem = code % 36;
-      final durStep = rem ~/ 3;
-      final strIdx = rem % 3;
+    for (final b in payload) {
+      final gapStep = (b >> 5) & 7;
+      final durStep = (b >> 2) & 7;
+      final strIdx = b & 3;
+      if (strIdx > 2) return null;
       pulses.add(
         FeelingPulse(
-          gapBeforeMs: gapStep * 35,
-          durationMs: 45 + durStep * 35,
+          gapBeforeMs: gapStep * 55,
+          durationMs: 45 + durStep * 45,
           strength: strIdx + 1,
         ),
       );
@@ -180,7 +204,7 @@ class FeelingCodec {
       cursor += p.gapBeforeMs;
       final amp = tier == HardwareTier.binary
           ? 255
-          : (p.strength == 1 ? 125 : (p.strength == 2 ? 195 : 255));
+          : (p.strength == 1 ? 95 : (p.strength == 2 ? 185 : 255));
       final dur = tier == HardwareTier.binary ? math.max(60, p.durationMs) : p.durationMs;
       segments.add(HapticSegment(startMs: cursor, durationMs: dur, amplitude: amp));
       cursor += dur;
@@ -194,11 +218,11 @@ class FeelingCodec {
     );
   }
 
-  String _checksum(String payload) {
-    var acc = 17;
-    for (var i = 0; i < payload.length; i++) {
-      acc = (acc * 31 + payload.codeUnitAt(i)) % 3844;
+  int _checksum(List<int> payload) {
+    var acc = 42;
+    for (final b in payload) {
+      acc = (acc * 31 + b) & 0xFF;
     }
-    return '${_alphabet[acc ~/ 62]}${_alphabet[acc % 62]}';
+    return acc;
   }
 }

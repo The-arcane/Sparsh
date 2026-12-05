@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../hapticlang/feeling_codec.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/touch_wave_canvas.dart';
 
-/// Tab 3: Send a Feeling — tap a rhythm or pick a preset, share via WhatsApp,
-/// and your friend's Sparsh phone plays that exact touch automatically (even screen off!).
+/// Tab 3: Send a Feeling — tap a rhythm or pick a preset, share a 100% CLEAN
+/// WhatsApp message (touch hidden in invisible zero-width Unicode — ZERO ugly codes!),
+/// and your friend's Sparsh phone plays that exact touch automatically even with screen off!
 class FeelingsScreen extends ConsumerStatefulWidget {
   const FeelingsScreen({super.key});
 
@@ -21,6 +24,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
   DateTime? _downAt;
   DateTime? _lastUpAt;
   bool _pressing = false;
+  int _wavePulse = 0;
 
   @override
   void dispose() {
@@ -29,20 +33,22 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
   }
 
   void _onPadDown() {
+    HapticFeedback.mediumImpact();
     setState(() {
       _pressing = true;
       _downAt = DateTime.now();
+      _wavePulse++;
     });
   }
 
   void _onPadUp() {
     if (!_pressing || _downAt == null) return;
     final now = DateTime.now();
-    final dur = now.difference(_downAt!).inMilliseconds.clamp(50, 420);
+    final dur = now.difference(_downAt!).inMilliseconds.clamp(50, 360);
     final gap = _lastUpAt == null
         ? 0
-        : _downAt!.difference(_lastUpAt!).inMilliseconds.clamp(35, 520);
-    final strength = dur > 220 ? 3 : (dur > 110 ? 2 : 1);
+        : _downAt!.difference(_lastUpAt!).inMilliseconds.clamp(35, 385);
+    final strength = dur > 210 ? 3 : (dur > 110 ? 2 : 1);
 
     setState(() {
       _pressing = false;
@@ -61,6 +67,7 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
       tier: ref.read(effectiveTierProvider),
       label: title,
     );
+    setState(() => _wavePulse++);
     await playWithRipple(ref, pat, color: color, isImportant: true);
   }
 
@@ -74,10 +81,34 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
     await ref.read(relayBridgeProvider).shareFeeling(shareText);
   }
 
+  Future<void> _testInvisibleDecode(List<FeelingPulse> pulses, String title) async {
+    final userName = ref.read(sparshSettingsProvider).userName;
+    final msg = _codec.buildShareText(
+      senderName: userName.isEmpty ? 'Your friend' : userName,
+      label: title,
+      pulses: pulses,
+    );
+    final decoded = _codec.decodeFromText(msg);
+    if (decoded != null) {
+      await _playPulses(decoded, title, const Color(0xFFFFB020));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Decoded ${decoded.length} invisible pulses from clean text: "$msg"',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(sparshSettingsProvider);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final who = settings.userName.trim().isEmpty ? 'Your friend' : settings.userName.trim();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
@@ -85,10 +116,164 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
         Text('Send a Feeling', style: textTheme.headlineMedium),
         const SizedBox(height: 4),
         Text(
-          'Share a touch over WhatsApp — your friend’s phone plays it automatically, even in their pocket.',
+          'Share a clean message on WhatsApp — the touch is woven invisibly inside, so your friend’s phone plays it in their pocket.',
           style: textTheme.bodyMedium,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+
+        // Live Kinetic Feeling Canvas (Tap Your Own)
+        GlassCard(
+          accentColor: scheme.primary,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('✨', style: TextStyle(fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Tap Your Own Feeling', style: textTheme.titleMedium),
+                  ),
+                  if (_recorded.isNotEmpty)
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _recorded.clear();
+                        _lastUpAt = null;
+                      }),
+                      child: const Text('Clear'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              TouchWaveCanvas(
+                color: scheme.primary,
+                intensity: _pressing ? 1.1 : 0.65,
+                pulseTrigger: _wavePulse,
+                height: 64,
+              ),
+              const SizedBox(height: 10),
+              GestureDetector(
+                onTapDown: (_) => _onPadDown(),
+                onTapUp: (_) => _onPadUp(),
+                onTapCancel: _onPadUp,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 110),
+                  width: double.infinity,
+                  height: 124,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: _pressing
+                          ? [
+                              scheme.primary.withValues(alpha: 0.35),
+                              scheme.secondary.withValues(alpha: 0.25),
+                            ]
+                          : [
+                              scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                              scheme.surfaceContainerHighest.withValues(alpha: 0.25),
+                            ],
+                    ),
+                    border: Border.all(
+                      color: _pressing ? scheme.primary : scheme.outline,
+                      width: _pressing ? 2 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.touch_app_rounded,
+                        size: 36,
+                        color: _pressing ? scheme.primary : textTheme.bodyMedium?.color,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _recorded.isEmpty
+                            ? 'Tap or hold here to record your rhythm'
+                            : '${_recorded.length} pulse${_recorded.length == 1 ? '' : 's'} recorded',
+                        style: textTheme.titleMedium,
+                      ),
+                      Text(
+                        'Quick tap = soft · Hold = warm squeeze',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _labelCtrl,
+                decoration: InputDecoration(
+                  labelText: 'Message label',
+                  isDense: true,
+                  filled: true,
+                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+              // Clean WhatsApp Preview (shows ZERO ugly codes!)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF25D366).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '💛 $who sent you "${_labelCtrl.text.trim().isEmpty ? 'a Feeling' : _labelCtrl.text.trim()}" on Sparsh',
+                      style: textTheme.bodyLarge,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Clean message · touch hidden invisibly inside (no ugly codes)',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF25D366),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_recorded.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _playPulses(_recorded, _labelCtrl.text, scheme.primary),
+                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                      label: const Text('Feel'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton(
+                      onPressed: () =>
+                          _testInvisibleDecode(_recorded, _labelCtrl.text.trim()),
+                      child: const Text('Test'),
+                    ),
+                    const Spacer(),
+                    FilledButton.icon(
+                      onPressed: () => _sharePulses(_recorded, _labelCtrl.text),
+                      icon: const Icon(Icons.send_rounded, size: 18),
+                      label: const Text('Send'),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
 
         // Quick Emotional Presets
         Text('Ready-to-Send Feelings', style: textTheme.titleLarge),
@@ -125,118 +310,6 @@ class _FeelingsScreenState extends ConsumerState<FeelingsScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-
-        // Record Your Own Custom Rhythm
-        Text('Tap Your Own Feeling', style: textTheme.titleLarge),
-        const SizedBox(height: 10),
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _labelCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Name this feeling',
-                  isDense: true,
-                  filled: true,
-                  fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              GestureDetector(
-                onTapDown: (_) => _onPadDown(),
-                onTapUp: (_) => _onPadUp(),
-                onTapCancel: _onPadUp,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: double.infinity,
-                  height: 140,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
-                    color: _pressing
-                        ? scheme.primary.withValues(alpha: 0.28)
-                        : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                    border: Border.all(
-                      color: _pressing ? scheme.primary : scheme.outline,
-                      width: _pressing ? 2 : 1,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.touch_app_rounded,
-                        size: 38,
-                        color: _pressing ? scheme.primary : textTheme.bodyMedium?.color,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _recorded.isEmpty
-                            ? 'Tap or hold here to record up to 8 pulses'
-                            : '${_recorded.length} pulse${_recorded.length == 1 ? '' : 's'} recorded',
-                        style: textTheme.titleMedium,
-                      ),
-                      Text(
-                        'Quick tap = gentle · Hold = warm squeeze',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_recorded.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final p in _recorded)
-                      Container(
-                        width: p.durationMs > 180 ? 34 : 16,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(
-                            alpha: p.strength == 3 ? 1.0 : (p.strength == 2 ? 0.7 : 0.45),
-                          ),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => setState(() {
-                        _recorded.clear();
-                        _lastUpAt = null;
-                      }),
-                      icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Clear'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => _playPulses(_recorded, _labelCtrl.text, scheme.primary),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                      label: const Text('Feel'),
-                    ),
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: () => _sharePulses(_recorded, _labelCtrl.text),
-                      icon: const Icon(Icons.send_rounded, size: 18),
-                      label: const Text('Share'),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
       ],
     );
   }

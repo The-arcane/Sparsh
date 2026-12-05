@@ -537,6 +537,72 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 14),
 
+          // 2b. Jewel-Like 4-App Live Touch Soundboard (Instant tactile contrast!)
+          Row(
+            children: [
+              Expanded(
+                child: _SoundboardTile(
+                  emoji: '💬',
+                  app: 'WhatsApp',
+                  touch: 'Pop',
+                  color: const Color(0xFF25D366),
+                  onTap: () => _sendDemoAlert(
+                    'WhatsApp',
+                    'com.whatsapp',
+                    'Friend',
+                    'Hey, free for chai?',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SoundboardTile(
+                  emoji: '✉️',
+                  app: 'Gmail',
+                  touch: 'Wave',
+                  color: const Color(0xFFEA4335),
+                  onTap: () => _sendDemoAlert(
+                    'Gmail',
+                    'com.google.android.gm',
+                    'Professor',
+                    'Notes attached',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SoundboardTile(
+                  emoji: '💰',
+                  app: 'UPI',
+                  touch: 'Coins',
+                  color: const Color(0xFF8B5CF6),
+                  onTap: () => _sendDemoAlert(
+                    'PhonePe',
+                    'com.phonepe.app',
+                    'PhonePe',
+                    'OTP 482910 for UPI',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _SoundboardTile(
+                  emoji: '🍔',
+                  app: 'Swiggy',
+                  touch: 'Bell',
+                  color: const Color(0xFFFC8019),
+                  onTap: () => _sendDemoAlert(
+                    'Swiggy',
+                    'in.swiggy.android',
+                    'Swiggy',
+                    'Order at gate',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
           // 3. "Tell Sparsh anything…" Offline AI Command Bar
           GlassCard(
             padding: const EdgeInsets.all(14),
@@ -774,6 +840,51 @@ class _DemoAppChip extends StatelessWidget {
             Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SoundboardTile extends StatelessWidget {
+  const _SoundboardTile({
+    required this.emoji,
+    required this.app,
+    required this.touch,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String app;
+  final String touch;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      accentColor: color,
+      radius: 20,
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 22)),
+          const SizedBox(height: 4),
+          Text(
+            app,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            touch,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+          ),
+        ],
       ),
     );
   }

@@ -7,13 +7,14 @@ import '../../hapticlang/spec.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/tactile_orb_3d.dart';
+import '../../widgets/touch_wave_canvas.dart';
 
-/// Warm 60-second Guided Setup on first launch:
+/// Warm, tactile-instrument 60-second Guided Setup on first launch:
 ///  1. Choose Simple (Touch Ringtones) vs Pro Code (feel both live!)
 ///  2. Optional name for greeting
 ///  3. Pick VIP people (zero-permission Contact Picker)
 ///  4. Let Sparsh feel your alerts (Notification Access + Battery setting)
-///  5. Comfort strength slider & enter Sparsh
+///  5. Dramatic 3-card Strength Picker (Whisper Soft / Balanced / Pocket Strong) with live TouchWaveCanvas
 class GuidedSetupScreen extends ConsumerStatefulWidget {
   const GuidedSetupScreen({super.key});
 
@@ -25,8 +26,9 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
   int _step = 0;
   String _feelMode = 'simple';
   final _nameCtrl = TextEditingController();
-  double _strength = 1.0;
+  double _strength = 0.95; // 0.55 Whisper Soft | 0.95 Balanced | 1.25 Pocket Strong
   int _orbPulse = 0;
+  int _wavePulse = 0;
   bool _listenerEnabled = false;
 
   @override
@@ -50,14 +52,23 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
     if (mounted) setState(() => _listenerEnabled = ok);
   }
 
-  Future<void> _feelSimplePreview() async {
+  Future<void> _feelSimplePreview({double? strengthOverride, Color? color}) async {
+    final s = strengthOverride ?? _strength;
     final pat = ref.read(iconicCompilerProvider).compile(
-          touch: IconicTouchId.envelopeWave,
+          touch: IconicTouchId.chaChing,
           tier: ref.read(effectiveTierProvider),
-          strengthScale: _strength,
+          strengthScale: s,
         );
-    setState(() => _orbPulse++);
-    await playWithRipple(ref, pat, color: const Color(0xFFFFB020));
+    setState(() {
+      _orbPulse++;
+      _wavePulse++;
+    });
+    await playWithRipple(
+      ref,
+      pat,
+      color: color ?? const Color(0xFFFFB020),
+      isImportant: s >= 1.1,
+    );
   }
 
   Future<void> _feelProPreview() async {
@@ -101,7 +112,6 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
             child: Column(
               children: [
-                // Progress dots
                 Row(
                   children: [
                     for (var i = 0; i < 5; i++)
@@ -152,7 +162,7 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
                       icon: Icon(
                         _step < 4 ? Icons.arrow_forward_rounded : Icons.check_rounded,
                       ),
-                      label: Text(_step < 4 ? 'Continue' : 'Start Using Sparsh'),
+                      label: Text(_step < 4 ? 'Continue' : 'Enter Sparsh'),
                     ),
                   ],
                 ),
@@ -176,7 +186,8 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
               semanticLabel: 'Tap to feel Sparsh',
             ),
             const SizedBox(height: 10),
-            Text('How should alerts feel?', style: textTheme.headlineSmall, textAlign: TextAlign.center),
+            Text('How should alerts feel?',
+                style: textTheme.headlineSmall, textAlign: TextAlign.center),
             const SizedBox(height: 6),
             Text(
               'Tap either style to feel it right now. You can switch anytime.',
@@ -369,54 +380,124 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
         );
 
       default:
+        final waveColor = _strength <= 0.7
+            ? const Color(0xFF2DD4BF)
+            : (_strength >= 1.1 ? const Color(0xFFFF4D6D) : const Color(0xFFFFB020));
+        final waveIntensity = _strength <= 0.7 ? 0.30 : (_strength >= 1.1 ? 1.15 : 0.72);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 12),
-            const Text('✨', style: TextStyle(fontSize: 44)),
-            const SizedBox(height: 10),
-            Text('How strong should it feel?', style: textTheme.headlineMedium),
-            const SizedBox(height: 8),
+            Text('Feel the difference', style: textTheme.headlineMedium),
+            const SizedBox(height: 4),
             Text(
-              'Slide until the vibration feels comfortable in your hand or pocket.',
+              'Tap each card to feel how Whisper Soft, Balanced, and Pocket Strong compare in your hand.',
               style: textTheme.bodyMedium,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             GlassCard(
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Softer', style: textTheme.bodyMedium),
-                      Text(
-                        _strength < 0.85
-                            ? 'Gentle'
-                            : (_strength > 1.1 ? 'Strong' : 'Balanced'),
-                        style: textTheme.titleMedium?.copyWith(color: scheme.primary),
-                      ),
-                      Text('Stronger', style: textTheme.bodyMedium),
-                    ],
-                  ),
-                  Slider(
-                    value: _strength,
-                    min: 0.6,
-                    max: 1.25,
-                    divisions: 6,
-                    onChanged: (v) => setState(() => _strength = v),
-                    onChangeEnd: (_) => _feelSimplePreview(),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _feelSimplePreview,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('Feel Sample Touch'),
-                  ),
-                ],
+              accentColor: waveColor,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+              child: TouchWaveCanvas(
+                color: waveColor,
+                intensity: waveIntensity,
+                pulseTrigger: _wavePulse,
+                height: 82,
               ),
+            ),
+            const SizedBox(height: 14),
+            _StrengthOptionCard(
+              emoji: '🪶',
+              title: 'Whisper Soft',
+              subtitle: 'Feather-light taps for quiet rooms & desks',
+              color: const Color(0xFF2DD4BF),
+              selected: _strength <= 0.7,
+              onTap: () {
+                setState(() => _strength = 0.55);
+                _feelSimplePreview(strengthOverride: 0.55, color: const Color(0xFF2DD4BF));
+              },
+            ),
+            const SizedBox(height: 10),
+            _StrengthOptionCard(
+              emoji: '✨',
+              title: 'Balanced',
+              subtitle: 'Crisp, unmistakable everyday feel',
+              color: const Color(0xFFFFB020),
+              selected: _strength > 0.7 && _strength < 1.1,
+              onTap: () {
+                setState(() => _strength = 0.95);
+                _feelSimplePreview(strengthOverride: 0.95, color: const Color(0xFFFFB020));
+              },
+            ),
+            const SizedBox(height: 10),
+            _StrengthOptionCard(
+              emoji: '⚡',
+              title: 'Pocket Strong',
+              subtitle: 'Deep, punchy pulses you feel through jeans',
+              color: const Color(0xFFFF4D6D),
+              selected: _strength >= 1.1,
+              onTap: () {
+                setState(() => _strength = 1.25);
+                _feelSimplePreview(strengthOverride: 1.25, color: const Color(0xFFFF4D6D));
+              },
             ),
           ],
         );
     }
+  }
+}
+
+class _StrengthOptionCard extends StatelessWidget {
+  const _StrengthOptionCard({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return GlassCard(
+      accentColor: selected ? color : null,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(emoji, style: const TextStyle(fontSize: 22)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.titleMedium),
+                Text(subtitle, style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          Icon(
+            selected ? Icons.check_circle_rounded : Icons.play_circle_outline_rounded,
+            color: selected ? color : Theme.of(context).colorScheme.outline,
+          ),
+        ],
+      ),
+    );
   }
 }
