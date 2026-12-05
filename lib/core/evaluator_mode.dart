@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/calibration/calibration_screen.dart';
+import '../features/insights/insights_screen.dart';
+import '../features/lab/lab_screen.dart';
 import '../features/life/breathe_screen.dart';
 import '../features/life/focus_shield_screen.dart';
 import '../features/life/rider_mode_screen.dart';
 import '../features/life/safe_walk_screen.dart';
 import '../features/life/silent_alarm_screen.dart';
 import '../features/life/tactile_arcade_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../features/pocket/pocket_mode_screen.dart';
 import '../features/story/story_mode_screen.dart';
+import '../features/tapback/tapback_screen.dart';
+import '../features/test/recognition_test_screen.dart';
 import '../hapticlang/iconic_touches.dart';
 import 'evaluator_live_demo_screen.dart';
 import 'providers.dart';
@@ -733,12 +739,112 @@ Future<void> showEvaluatorQuickMap(
                           ref.read(activeTourProvider.notifier).state = true;
                         },
                         icon: const Icon(Icons.explore_outlined, size: 18),
-                        label: const Text('12-Step Tour'),
+                        label: const Text('19-Step Tour'),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
+                // Direct 1-tap access to all 6 official SNH-AD-02 HapticLang research tools!
+                const Text(
+                  '🔬 SNH-AD-02 TECHNICAL PROOF · HAPTICLANG LAB',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                    color: Color(0xFF2DD4BF),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.science_rounded, size: 16),
+                        label: const Text('HapticLang Lab'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const SparshLabScreen()),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ActionChip(
+                        avatar: const Icon(Icons.memory_rounded, size: 16),
+                        label: const Text('Hardware Probe'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const OnboardingScreen(startAtCapabilities: true),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ActionChip(
+                        avatar: const Icon(Icons.insights_rounded, size: 16),
+                        label: const Text('Wilson CI & IT'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(title: const Text('Insights')),
+                                body: InsightsScreen(
+                                  onOpenTest: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          const RecognitionTestScreen(practiceMode: false),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ActionChip(
+                        avatar: const Icon(Icons.quiz_rounded, size: 16),
+                        label: const Text('Blind Study'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const RecognitionTestScreen(practiceMode: false),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ActionChip(
+                        avatar: const Icon(Icons.touch_app_rounded, size: 16),
+                        label: const Text('Tap-Back'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const TapBackDecoderScreen()),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      ActionChip(
+                        avatar: const Icon(Icons.tune_rounded, size: 16),
+                        label: const Text('Calibration'),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const CalibrationScreen()),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Expanded(
                   child: ListView(
                     controller: scrollCtrl,

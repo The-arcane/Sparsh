@@ -1,19 +1,19 @@
 <div align="center">
 
 # ✦ SPARSH 4.0
-### *Ringtones for Your Skin & Your Phone's Sixth Sense*
+### *Feel what matters. Never look down.*
 
 **SpectoV National Hackathon 2026 — App Development Track (`SNH-AD-02: HapticLang`)**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%E2%80%9336)-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh)
 [![Privacy](https://img.shields.io/badge/Internet%20Permission-ZERO-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#privacy--security-audited-via-aapt-dump-permissions)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-44%2F44%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#build--verification)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-49%2F49%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#build--verification)
 [![Analyze](https://img.shields.io/badge/Flutter%20Analyze-0%20Issues-2DD4BF?style=for-the-badge)](#build--verification)
 
 <br/>
 
 <a href="https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20LATEST%20APK%20(ARM64%20%C2%B7%2020.6%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Sparsh APK" height="48"/>
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20LATEST%20APK%20(ARM64%20%C2%B7%2020.7%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Sparsh APK" height="48"/>
 </a>
 
 *1-click direct download · Signed ARM64 release · 100% offline · Zero internet & zero contacts permissions*
@@ -44,29 +44,30 @@ Smartphone vibrations today carry roughly **1 bit of information** (*"something 
 
 | Tab | What It Does |
 |---|---|
-| **✦ Pulse** | **4 Customizable Home Hero Styles** (*🌀 3D Gyroscopic Core · 🛡️ Touch Dial · 🚫 Spam Shield · ✨ AI Studio*) + **On-Device English & Hinglish AI Translator** (`Sentence → Live Sculpted Touch`) + **6 Everyday Modes** + **Live Alert Timeline** with `All / VIP Only` filtering, `👍/👎` on-device AI learning, and **2-Step Verified AI Replies** (auto-ignores promos/brands, shows exact Group/Sender/Message from volatile RAM, requires explicit confirmation). |
+| **✦ Pulse** | **4 Customizable Home Hero Styles** (*🌀 3D Gyroscopic Core · 🛡️ Touch Dial · 🚫 Spam Shield · ✨ AI Studio*) + **On-Device English & Hinglish AI Translator** (`Sentence → Live Sculpted Touch`) + **7 Everyday Modes (+ Tactile Lab)** + **Live Alert Timeline** with `All / VIP Only` filtering, `👍/👎` on-device AI learning, and **2-Step Verified AI Replies** (auto-ignores promos/brands, shows exact Group/Sender/Message from volatile RAM, requires explicit confirmation). |
 | **📱 3D Studio** | Full-bleed drag-to-rotate **3D Smartphone Hardware Twin** synced to every vibration + swipeable studio sheet with **Simple Mode (11 Iconic Touch Ringtones across 28 Indian & global apps)** vs **Pro Code (HapticLang v1)** + **Guess the App** blind trainer. |
 | **✨ Canvas** | Full-screen dark **Finger-Tracking Plasma Touch Pad** — tap or hold to compose a personal *Warm Hug*, *Heartbeat*, or *Nudge* and share via WhatsApp/SMS using **invisible zero-width Unicode** (zero ugly codes visible!). |
 | **📡 Radar** | **Offline Acoustic Sound Sense** (16 kHz Parseval-normalized Goertzel DSP strictly in RAM with speech rejection & adaptive noise floor for *Fire Alarm, Doorbell, Door Knock, Baby Cry*) + **Find My Way** (compass-by-touch to Saved Places). |
 
 ---
 
-## 6 Everyday Real-World Modes
+## 7 Everyday Real-World Modes
 
-1. **🏍️ Rider Maps (Live Google Maps → Pocket Touch):** Parses live `com.google.android.apps.maps` turn-by-turn notifications into unmistakable directional rhythms (*Turn Left, Turn Right, Keep Straight, U-Turn, Arrived*) so riders keep their eyes on the road.
-2. **⏱️ Focus Shield:** Face-down deep-work & study shield — silences noisy apps, lets VIPs & emergencies through, and pulses a gentle 5-minute tactile pace cue.
-3. **⏰ Silent Alarm:** 3-stage Sunrise Vibration Ramp (*Gentle Wave → Warm Heartbeat → Firm Wake*) with zero sound — wakes only you without waking hostel roommates or family.
-4. **🧘 Breathe 3D:** Eyes-closed 4-phase tactile breathing (*Inhale swell → Hold stillness → Exhale fade → 2s calm Rest*) synced to a 3D Plasma Torus.
-5. **🆘 Safe Walk:** Discreet 2-minute pocket heartbeat check-in + 1-tap GPS & invisible urgent touch sharing via Android Share Sheet.
-6. **🖤 Safe Pocket Mode:** Pure AMOLED-black eyes-free tactile pad (*Tap = Feel alert · Double-tap = Feel Time · Swipe Right = Feel Battery · Swipe Left = Next Alert · Long-Press = Toggle Quiet Shield*) — **zero outbound messaging risk**.
+1. **⚡ Tactile Lab (Daily Healthy Habit):** Native LRA **Mechanical Watch Crown** (24 ratchet clicks/rotation), **Infinite 4×4 Plasma Bubble-Wrap**, **Blind Beat Reflex** combo game + High Score, and persisted **Daily Streak**.
+2. **🏍️ Rider Maps (Live Google Maps → Pocket Touch):** Parses live `com.google.android.apps.maps` turn-by-turn notifications into unmistakable asymmetric directional rhythms (*Turn Left, Turn Right, Keep Straight, U-Turn, Arrived*) so riders keep their eyes on the road.
+3. **⏱️ Focus Shield:** Face-down deep-work & study shield — silences noisy apps, lets VIPs & emergencies through, and pulses a gentle 5-minute tactile pace cue.
+4. **⏰ Silent Alarm:** 3-stage Sunrise Vibration Ramp (*Gentle Wave → Warm Heartbeat → Firm Wake*) with zero sound — wakes only you without waking hostel roommates or family.
+5. **🧘 Breathe 3D:** Eyes-closed 4-phase tactile breathing (*Inhale swell → Hold stillness → Exhale fade → 2s calm Rest*) synced to a 3D Plasma Torus.
+6. **🆘 Safe Walk:** Discreet 2-minute pocket heartbeat check-in + 1-tap GPS & invisible urgent touch sharing via Android Share Sheet.
+7. **🖤 Safe Pocket Mode:** Pure AMOLED-black eyes-free tactile pad (*Tap = Feel alert · Double-tap = Feel Time · Swipe Right = Feel Battery · Swipe Left = Next Alert · Long-Press = Toggle Quiet Shield*) — **zero outbound messaging risk**.
 
 ---
 
-## Interactive Walkthrough & Judge Evaluator Mode
+## Cinematic Premiere, 19-Step Walkthrough & Judge Evaluator Theater
 
-- **17-Step Interactive 3D Spotlight Walkthrough:** Auto-launches for first-time users (and replayable anytime via **You → Guided App Walkthrough**). Features pixel-exact `GlobalKey` auto-scrolling, live touch passthrough (draw on Canvas, rotate the 3D phone, and tap Radar sounds while the tour is open!), pinned `Back / End / Next` controls, and live Hero Style selection on Step 1.
-- **Evaluator Command Center (`You → Evaluator Mode`):** Built specifically for hackathon judges — lights up glowing orange **`i`** guide badges across all 12 features (turning emerald **`✓`** as each is tested) + a top-bar **`EVAL X/12`** command center with 10-second live test scripts and 1-tap screen launchers. Removable for public Play Store upload via a single constant (`kEnableEvaluatorModeOption = false`).
-- **Expert Mode (`You → Expert Mode`):** 1-tap access to all 6 official `SNH-AD-02` HapticLang judge deliverables (*Sparsh Lab, Official Recognition Test `P01–P04`, Insights + Wilson CI + Shannon IT + CSV Export, Two-Way Tap-Back, Adaptive Tempo Calibration, Phone Vibration Check*).
+- **18.5s First-Time 4-Act Cinematic Premiere + 5-Chapter Cinematic Setup:** Fresh installs open with a choreographed 4-act tactile introduction (hold to pause or `Skip →`) flowing into a 5-chapter 3D-perspective onboarding flow, while returning launches get a snappy 2.15s tactile boot.
+- **19-Step Interactive 3D Spotlight Walkthrough:** Auto-launches for first-time users (and replayable anytime via **You → Guided App Walkthrough**). Covers all 4 Home Hero Styles (with live descriptions), all 7 Daily Modes (including Tactile Lab & Safe Pocket Mode), Verified 2-Step AI Reply, 3D Studio, Canvas, Radar, and ends with a 1-tap **"Are you an Evaluator / Judge? Turn On Evaluator Mode"** button.
+- **Evaluator Command Center & Full-Screen Live Demo Theater (`You → Evaluator Mode`):** Built specifically for hackathon judges — lights up glowing orange **`i`** storytelling badges across all 12 features (turning emerald **`✓`** as tested). Each `i` sheet tells the story & why Sparsh is better, and launches a **Full-Screen Cinematic Live Demo Theater** with bespoke 60fps animations, real-time LRA waveform oscilloscope, distinct vibrations, and judge controls. The top-bar **`EVAL X/12`** pill also gives 1-tap access to all 6 official `SNH-AD-02` research tools (*HapticLang Lab, Hardware Probe, Wilson CI & Shannon IT Insights, Blind Study, Tap-Back Decoder, Tempo Calibration*). Removable for Play Store upload via one constant (`kEnableEvaluatorModeOption = false`).
 
 ---
 
