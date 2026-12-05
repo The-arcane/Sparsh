@@ -32,6 +32,16 @@ Smartphone vibrations today carry roughly **1 bit of information** (*"something 
 
 ## Four Bespoke Spatial Instruments
 
+| ✦ Pulse — 3D Tactile Core | 📱 3D Touch Studio | ✨ Invisible Feelings Canvas |
+|---|---|---|
+| <img src="docs/screenshots/v4_01_pulse.png" width="240" alt="Sparsh 4.0 Pulse 3D Core"/> | <img src="docs/screenshots/v4_02_studio.png" width="240" alt="Sparsh 4.0 3D Studio"/> | <img src="docs/screenshots/v4_03_canvas.png" width="240" alt="Sparsh 4.0 Touch Canvas"/> |
+
+| 📡 Acoustic Sound Sense Radar | 🏍️ Rider Maps (Google Maps → Touch) | 🧘 Breathe 3D (4-Phase Calm) |
+|---|---|---|
+| <img src="docs/screenshots/v4_04_radar.png" width="240" alt="Sparsh 4.0 Sound Sense Radar"/> | <img src="docs/screenshots/v4_05_rider.png" width="240" alt="Sparsh 4.0 Rider Maps"/> | <img src="docs/screenshots/v4_06_breathe.png" width="240" alt="Sparsh 4.0 Breathe 3D"/> |
+
+*All screenshots captured live on OnePlus 10R (`CPH2423`, Android 15 · RICH Tier).*
+
 | Tab | What It Does |
 |---|---|
 | **✦ Pulse** | **4 Customizable Home Hero Styles** (*🌀 3D Gyroscopic Core · 🛡️ Touch Dial · 🚫 Spam Shield · ✨ AI Studio*) + **On-Device English & Hinglish AI Translator** (`Sentence → Live Sculpted Touch`) + **6 Everyday Modes** + **Live Alert Timeline** with `All / VIP Only` filtering, `👍/👎` on-device AI learning, and **2-Step Verified AI Replies** (auto-ignores promos/brands, shows exact Group/Sender/Message from volatile RAM, requires explicit confirmation). |
