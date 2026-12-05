@@ -144,6 +144,8 @@ class SoundSenseService : Service() {
         var alarmStreak = 0
         var chimeStreak = 0
         var cryStreak = 0
+        var noiseFloor = 0.03
+        var lastKnockMs = 0L
         val knockTimestamps = ArrayDeque<Long>()
 
         try {
@@ -155,56 +157,96 @@ class SoundSenseService : Service() {
                 var sumSq = 0.0
                 var peak = 0
                 for (i in 0 until read) {
-                    val v = buffer[i].toDouble()
+                    val v = buffer[i].toDouble() / 32768.0
                     sumSq += v * v
                     val av = abs(buffer[i].toInt())
                     if (av > peak) peak = av
                 }
-                val rms = sqrt(sumSq / read) / 32768.0
+                val rms = sqrt(sumSq / read)
+                val peakNorm = peak / 32768.0
                 val now = System.currentTimeMillis()
 
                 // Emit gentle level meter for live UI visualization
                 emitEvent(mapOf("type" to "level", "rms" to rms.coerceIn(0.0, 1.0)))
 
-                if (rms < 0.055) {
+                // Adapt background noise floor slowly on quiet/ambient frames
+                if (rms < noiseFloor * 1.8) {
+                    noiseFloor = (noiseFloor * 0.94 + rms * 0.06).coerceIn(0.015, 0.12)
+                }
+
+                // Require sound clearly above ambient room noise
+                val minActiveRms = (noiseFloor * 2.6).coerceAtLeast(0.085)
+                if (rms < minActiveRms) {
                     alarmStreak = (alarmStreak - 1).coerceAtLeast(0)
                     chimeStreak = (chimeStreak - 1).coerceAtLeast(0)
                     cryStreak = (cryStreak - 1).coerceAtLeast(0)
                     continue
                 }
 
-                // Goertzel band energies (normalized)
-                val eAlarm = goertzelPower(buffer, read, 3100.0) + goertzelPower(buffer, read, 3400.0)
-                val eChime = goertzelPower(buffer, read, 1100.0) + goertzelPower(buffer, read, 1500.0)
-                val eCry = goertzelPower(buffer, read, 480.0) + goertzelPower(buffer, read, 680.0)
-                val totalBand = (eAlarm + eChime + eCry + 1e-6)
+                // True broadband spectral energy (Parseval's theorem) so speech/music
+                // spread across many bins does NOT falsely score high tonality!
+                val totalSpectralEnergy = (sumSq * read * 0.5).coerceAtLeast(1e-6)
 
-                val alarmRatio = eAlarm / totalBand
-                val chimeRatio = eChime / totalBand
-                val cryRatio = eCry / totalBand
+                // Speech fundamental band (140-340 Hz) used to reject normal human talking/singing
+                val eSpeechBase = goertzelPower(buffer, read, 160.0) +
+                    goertzelPower(buffer, read, 240.0) +
+                    goertzelPower(buffer, read, 320.0)
 
-                // Impulse / knock detector (sharp peak-to-RMS crest factor)
-                val crest = (peak / 32768.0) / (rms + 1e-6)
-                if (rms > 0.09 && crest > 4.2) {
+                val eAlarm = goertzelPower(buffer, read, 3100.0) +
+                    goertzelPower(buffer, read, 3250.0) +
+                    goertzelPower(buffer, read, 3400.0)
+                val eChime = goertzelPower(buffer, read, 1050.0) +
+                    goertzelPower(buffer, read, 1320.0) +
+                    goertzelPower(buffer, read, 1580.0)
+                val eCry = goertzelPower(buffer, read, 480.0) +
+                    goertzelPower(buffer, read, 580.0) +
+                    goertzelPower(buffer, read, 680.0)
+
+                val alarmTonality = eAlarm / totalSpectralEnergy
+                val chimeTonality = eChime / totalSpectralEnergy
+                val cryTonality = eCry / totalSpectralEnergy
+
+                // Percussive Door Knock detector: sharp transient (high peak + high crest factor)
+                // requiring >= 2 distinct knocks 150..850 ms apart (rejects single words/claps/speech)
+                val crest = peakNorm / (rms + 1e-6)
+                if (peakNorm > 0.36 && crest > 5.0 && (now - lastKnockMs) >= 150L) {
+                    lastKnockMs = now
                     knockTimestamps.addLast(now)
-                    while (knockTimestamps.isNotEmpty() && now - knockTimestamps.first() > 1400L) {
+                    while (knockTimestamps.isNotEmpty() && now - knockTimestamps.first() > 1300L) {
                         knockTimestamps.removeFirst()
                     }
                 }
 
-                if (alarmRatio > 0.52 && rms > 0.08) alarmStreak++ else alarmStreak = 0
-                if (chimeRatio > 0.50 && rms > 0.07) chimeStreak++ else chimeStreak = 0
-                if (cryRatio > 0.55 && rms > 0.09) cryStreak++ else cryStreak = 0
+                // Fire alarm: sustained pure high-frequency tone dominating speech fundamentals
+                if (alarmTonality > 0.24 && eAlarm > eSpeechBase * 4.0 && rms > 0.10) {
+                    alarmStreak++
+                } else {
+                    alarmStreak = 0
+                }
 
-                if (now - lastTriggerMs < 2600L) continue
+                // Doorbell chime: sustained narrowband chime dominating speech fundamentals
+                if (chimeTonality > 0.24 && eChime > eSpeechBase * 3.0 && rms > 0.095) {
+                    chimeStreak++
+                } else {
+                    chimeStreak = 0
+                }
+
+                // Baby cry: loud, sustained high-pitch wail (>= 1s continuous) above speech base
+                if (cryTonality > 0.22 && eCry > eSpeechBase * 2.2 && rms > 0.14) {
+                    cryStreak++
+                } else {
+                    cryStreak = 0
+                }
+
+                if (now - lastTriggerMs < 4500L) continue
 
                 when {
-                    alarmStreak >= 3 -> {
+                    alarmStreak >= 5 -> {
                         lastTriggerMs = now
                         alarmStreak = 0
                         triggerSoundTouch("alarm", "Smoke / Fire Alarm", "sos")
                     }
-                    chimeStreak >= 3 -> {
+                    chimeStreak >= 4 -> {
                         lastTriggerMs = now
                         chimeStreak = 0
                         triggerSoundTouch("doorbell", "Doorbell Chime", "doorbell")
@@ -212,12 +254,12 @@ class SoundSenseService : Service() {
                     knockTimestamps.size >= 2 -> {
                         lastTriggerMs = now
                         knockTimestamps.clear()
-                        triggerSoundTouch("knock", "Door Knock / Loud Bang", "knock")
+                        triggerSoundTouch("knock", "Door Knock", "knock")
                     }
-                    cryStreak >= 5 -> {
+                    cryStreak >= 8 -> {
                         lastTriggerMs = now
                         cryStreak = 0
-                        triggerSoundTouch("cry", "Baby Cry / Urgent Call", "heartbeat")
+                        triggerSoundTouch("cry", "Baby Cry", "heartbeat")
                     }
                 }
             }

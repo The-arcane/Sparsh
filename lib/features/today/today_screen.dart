@@ -311,6 +311,97 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     );
   }
 
+  Future<void> _showSafeReplySheet(NativeRelayEvent ev) async {
+    final suggestions = const SmartReplyEngine().suggestionsFor(ev.replyCategory);
+    final ctrl = TextEditingController(text: suggestions.isNotEmpty ? suggestions.first : 'OK 👍');
+    final parsedTime = DateTime.tryParse(ev.timestampIso);
+    final ageSec = parsedTime == null
+        ? 0
+        : DateTime.now().difference(parsedTime).inSeconds.clamp(0, 86400);
+    final ageLabel = ageSec < 60
+        ? 'Just now'
+        : (ageSec < 3600 ? '${ageSec ~/ 60}m ago' : '${ageSec ~/ 3600}h ago');
+
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          MediaQuery.of(ctx).viewInsets.bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Safe Reply · ${ev.sourceLabel}', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'Alert received $ageLabel (${ev.reason}) · Confirm before sending so you never mis-tap.',
+              style: Theme.of(ctx).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final s in suggestions)
+                  ActionChip(
+                    label: Text(s),
+                    onPressed: () {
+                      ctrl.text = s;
+                      ctrl.selection = TextSelection.collapsed(offset: s.length);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: ctrl,
+              autofocus: false,
+              decoration: InputDecoration(
+                labelText: 'Your reply message',
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      final txt = ctrl.text.trim();
+                      if (txt.isNotEmpty) Navigator.pop(ctx, txt);
+                    },
+                    icon: const Icon(Icons.send_rounded, size: 17),
+                    label: Text('Send to ${ev.sourceLabel}'),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (chosen != null && chosen.isNotEmpty) {
+      await _sendQuickReply(ev, chosen);
+    }
+  }
+
   Future<void> _sendQuickReply(NativeRelayEvent ev, String text) async {
     final ok = await ref.read(relayBridgeProvider).replyToAlert(
           alertId: ev.alertId,
@@ -588,7 +679,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               scrollDirection: Axis.horizontal,
               children: [
                 _DockPill(
-                  key: TourAnchors.modeRider,
+                  anchorKey: TourAnchors.modeRider,
                   icon: Icons.two_wheeler_rounded,
                   label: 'Rider Maps',
                   color: const Color(0xFF00D68F),
@@ -598,7 +689,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
-                  key: TourAnchors.modeFocus,
+                  anchorKey: TourAnchors.modeFocus,
                   icon: Icons.timer_outlined,
                   label: 'Focus',
                   color: const Color(0xFF8B5CF6),
@@ -607,7 +698,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
-                  key: TourAnchors.modeAlarm,
+                  anchorKey: TourAnchors.modeAlarm,
                   icon: Icons.alarm_rounded,
                   label: 'Silent Alarm',
                   color: const Color(0xFFFF5A1F),
@@ -616,7 +707,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
-                  key: TourAnchors.modeBreathe,
+                  anchorKey: TourAnchors.modeBreathe,
                   icon: Icons.air_rounded,
                   label: 'Breathe 3D',
                   color: const Color(0xFF00C2FF),
@@ -625,7 +716,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
-                  key: TourAnchors.modeSafeWalk,
+                  anchorKey: TourAnchors.modeSafeWalk,
                   icon: Icons.health_and_safety_outlined,
                   label: 'Safe Walk',
                   color: const Color(0xFFFF2E54),
@@ -715,7 +806,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                         );
                       },
                       onThumbsDown: () => _showTeachSheet(visibleEvents[i]),
-                      onReply: (r) => _sendQuickReply(visibleEvents[i], r),
+                      onOpenSafeReply: () => _showSafeReplySheet(visibleEvents[i]),
                     ),
                   ],
                 ],
@@ -819,7 +910,7 @@ class _AiBadge extends StatelessWidget {
 
 class _DockPill extends StatelessWidget {
   const _DockPill({
-    super.key,
+    this.anchorKey,
     required this.icon,
     required this.label,
     required this.color,
@@ -827,6 +918,7 @@ class _DockPill extends StatelessWidget {
     this.active = false,
   });
 
+  final GlobalKey? anchorKey;
   final IconData icon;
   final String label;
   final Color color;
@@ -844,6 +936,7 @@ class _DockPill extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Container(
+            key: anchorKey,
             width: 88,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
@@ -884,14 +977,14 @@ class _HairlineAlertRow extends StatelessWidget {
     required this.onFeel,
     required this.onThumbsUp,
     required this.onThumbsDown,
-    required this.onReply,
+    required this.onOpenSafeReply,
   });
 
   final NativeRelayEvent event;
   final VoidCallback onFeel;
   final VoidCallback onThumbsUp;
   final VoidCallback onThumbsDown;
-  final ValueChanged<String> onReply;
+  final VoidCallback onOpenSafeReply;
 
   @override
   Widget build(BuildContext context) {
@@ -905,7 +998,6 @@ class _HairlineAlertRow extends StatelessWidget {
     final badgeColor = event.silenced
         ? const Color(0xFF00D68F)
         : (isImp ? scheme.error : scheme.primary);
-    final replies = const SmartReplyEngine().suggestionsFor(event.replyCategory);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -973,22 +1065,20 @@ class _HairlineAlertRow extends StatelessWidget {
                 onPressed: onThumbsDown,
                 icon: const Icon(Icons.thumb_down_alt_outlined, size: 17),
               ),
+              if (event.canReply) ...[
+                const Spacer(),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  ),
+                  onPressed: onOpenSafeReply,
+                  icon: const Icon(Icons.reply_rounded, size: 16),
+                  label: const Text('Reply…'),
+                ),
+              ],
             ],
           ),
-          if (event.canReply) ...[
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final r in replies)
-                  ActionChip(
-                    label: Text(r),
-                    onPressed: () => onReply(r),
-                  ),
-              ],
-            ),
-          ],
         ],
       ),
     );

@@ -217,6 +217,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               if (mounted) setState(() => _tabIndex = i);
             },
             onComplete: _finishTour,
+            onOpenProfile: () {
+              if (mounted) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const YouScreen()),
+                );
+              }
+            },
           ),
       ],
     );
