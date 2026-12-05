@@ -95,9 +95,10 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   Future<void> toggle() => setMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
-/// Set to `false` before final public Play Store upload to completely remove
-/// the Hackathon Evaluator Mode toggle and `i` guide badges.
-const bool kEnableEvaluatorModeOption = true;
+/// Pass `--dart-define=PLAY_STORE_BUILD=true` when building the public Google Play
+/// Store `.aab` to automatically strip Hackathon Evaluator Mode with zero code edits.
+const bool kPlayStoreBuild = bool.fromEnvironment('PLAY_STORE_BUILD', defaultValue: false);
+const bool kEnableEvaluatorModeOption = !kPlayStoreBuild;
 
 /// Live trigger to open or close the interactive 6-step Guided Walkthrough.
 final activeTourProvider = StateProvider<bool>((ref) => false);

@@ -36,8 +36,10 @@ flutter clean
 flutter pub get
 flutter test
 flutter analyze
-flutter build appbundle --release
+flutter build appbundle --release --dart-define=PLAY_STORE_BUILD=true
 ```
+
+> Passing `--dart-define=PLAY_STORE_BUILD=true` automatically compiles out Hackathon Evaluator Mode (`kEnableEvaluatorModeOption = false`) with zero manual code edits, while regular builds keep Evaluator Mode available for hackathon judging.
 
 Output bundle:
 - `build/app/outputs/bundle/release/app-release.aab`
