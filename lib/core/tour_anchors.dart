@@ -15,11 +15,13 @@ class TourAnchors {
   // Pulse Tab (vertical & horizontal scroll targets)
   static final pulseDial = GlobalKey(debugLabel: 'tour_pulse_dial');
   static final pulseFilter = GlobalKey(debugLabel: 'tour_pulse_filter');
+  static final modeTactileLab = GlobalKey(debugLabel: 'tour_mode_tactile_lab');
   static final modeRider = GlobalKey(debugLabel: 'tour_mode_rider');
   static final modeFocus = GlobalKey(debugLabel: 'tour_mode_focus');
   static final modeAlarm = GlobalKey(debugLabel: 'tour_mode_alarm');
   static final modeBreathe = GlobalKey(debugLabel: 'tour_mode_breathe');
   static final modeSafeWalk = GlobalKey(debugLabel: 'tour_mode_safewalk');
+  static final modePocket = GlobalKey(debugLabel: 'tour_mode_pocket');
   static final pulseTimeline = GlobalKey(debugLabel: 'tour_pulse_timeline');
   static final pulseTellBar = GlobalKey(debugLabel: 'tour_pulse_tell_bar');
 

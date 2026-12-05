@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,8 +9,10 @@ import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
 import '../../widgets/aurora_background.dart';
 
-/// ⚡ Tactile Lab — Healthy, addictive daily haptic playground:
-///   1. Zen Fidget: Mechanical 3D Rotary Crown (ratchet clicks!) + Infinite Plasma Bubble-Wrap
+/// ⚡ Tactile Lab — Healthy, addictive daily haptic playground powered by Sparsh's
+/// native USAGE_ALARM LRA engine (works crisply even when system touch-feedback is muted):
+///   1. Zen Fidget: Scroll-locked Mechanical 3D Rotary Crown (24 ratchet ticks/rotation)
+///      + Infinite 4×4 Plasma Bubble-Wrap
 ///   2. Beat Reflex: Blind tactile rhythm memory game with Combo Multiplier & High Score
 ///   3. Daily Streak: Persists your daily tactile mindfulness streak!
 class TactileArcadeScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,8 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
   double _dialAngle = 0;
   int _lastDetent = 0;
   int _dialClicks = 0;
+  bool _draggingCrown = false;
+  DateTime _lastTickAt = DateTime.fromMillisecondsSinceEpoch(0);
   List<bool> _popped = List<bool>.filled(16, false);
   int _boardsCleared = 0;
 
@@ -53,6 +56,25 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
   void dispose() {
     _evalTimer?.cancel();
     super.dispose();
+  }
+
+  /// Fires a crisp, zero-lag native LRA impulse via USAGE_ALARM so it never gets
+  /// silenced by OS touch-feedback toggles.
+  Future<void> _fireNativePulse(int durationMs, int amplitude) async {
+    final pat = HapticPattern(
+      tier: ref.read(effectiveTierProvider),
+      usage: 'alarm',
+      segments: [
+        HapticSegment(
+          startMs: 0,
+          durationMs: durationMs,
+          amplitude: amplitude.clamp(1, 255),
+        ),
+      ],
+      baseUnitMsUsed: 60,
+      humanDescription: 'Tactile Lab impulse',
+    );
+    await ref.read(hapticBridgeProvider).playPattern(pat);
   }
 
   Future<void> _loadStats() async {
@@ -81,13 +103,18 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
     await prefs.setInt('sparsh_beat_highscore', score);
   }
 
-  void _onDialDrag(Offset localPos, Size size) {
+  void _onDialPointer(Offset localPos, Size size, {bool forceClick = false}) {
     final center = Offset(size.width / 2, size.height / 2);
     final angle = math.atan2(localPos.dy - center.dy, localPos.dx - center.dx);
     final detent = (angle / (math.pi / 12)).round(); // 24 crisp clicks per rotation!
-    if (detent != _lastDetent) {
+    final now = DateTime.now();
+    if (detent != _lastDetent || forceClick) {
       _lastDetent = detent;
-      HapticFeedback.selectionClick();
+      if (now.difference(_lastTickAt).inMilliseconds >= 34) {
+        _lastTickAt = now;
+        final isMajor = detent % 6 == 0;
+        _fireNativePulse(isMajor ? 28 : 18, isMajor ? 240 : 185);
+      }
       setState(() {
         _dialAngle = angle;
         _dialClicks++;
@@ -99,8 +126,9 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
 
   Future<void> _popBubble(int index) async {
     if (_popped[index]) return;
-    HapticFeedback.mediumImpact();
     setState(() => _popped[index] = true);
+    unawaited(_fireNativePulse(30, 235));
+
     if (_popped.every((p) => p)) {
       _boardsCleared++;
       final prefs = await SharedPreferences.getInstance();
@@ -109,15 +137,15 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
         tier: ref.read(effectiveTierProvider),
         usage: 'alarm',
         segments: const [
-          HapticSegment(startMs: 0, durationMs: 60, amplitude: 140),
-          HapticSegment(startMs: 95, durationMs: 70, amplitude: 200),
-          HapticSegment(startMs: 200, durationMs: 120, amplitude: 255),
+          HapticSegment(startMs: 0, durationMs: 60, amplitude: 165),
+          HapticSegment(startMs: 95, durationMs: 75, amplitude: 215),
+          HapticSegment(startMs: 205, durationMs: 130, amplitude: 255),
         ],
         baseUnitMsUsed: 70,
         humanDescription: 'Board cleared',
       );
       await playWithRipple(ref, celebrate, color: const Color(0xFF00D68F));
-      await Future<void>.delayed(const Duration(milliseconds: 360));
+      await Future<void>.delayed(const Duration(milliseconds: 380));
       if (mounted) {
         setState(() => _popped = List<bool>.filled(16, false));
       }
@@ -137,13 +165,13 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
       _beatPrompt = 'Close your eyes & count the pulses…';
     });
 
-    final gap = _combo >= 4 ? 190 : 240;
+    final gap = _combo >= 4 ? 240 : 290;
     final segs = <HapticSegment>[
       for (var i = 0; i < count; i++)
         HapticSegment(
           startMs: i * gap,
-          durationMs: 75,
-          amplitude: (190 + (i * 15)).clamp(190, 255),
+          durationMs: 85,
+          amplitude: (210 + (i * 12)).clamp(210, 255),
         ),
     ];
     final pat = HapticPattern(
@@ -165,7 +193,7 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
 
   void _onBeatPadTap() {
     if (!_awaitingTaps) return;
-    HapticFeedback.lightImpact();
+    unawaited(_fireNativePulse(26, 215));
     setState(() => _userTaps++);
     _evalTimer?.cancel();
     _evalTimer = Timer(const Duration(milliseconds: 950), _evaluateBeat);
@@ -186,8 +214,8 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
         tier: ref.read(effectiveTierProvider),
         usage: 'alarm',
         segments: const [
-          HapticSegment(startMs: 0, durationMs: 55, amplitude: 170),
-          HapticSegment(startMs: 90, durationMs: 100, amplitude: 255),
+          HapticSegment(startMs: 0, durationMs: 55, amplitude: 185),
+          HapticSegment(startMs: 95, durationMs: 110, amplitude: 255),
         ],
         baseUnitMsUsed: 70,
         humanDescription: 'Combo win',
@@ -201,7 +229,17 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
         _awaitingTaps = false;
         _beatPrompt = 'Almost! Felt $wasTarget pulses (you tapped $tapped). Try again!';
       });
-      HapticFeedback.heavyImpact();
+      final missPat = HapticPattern(
+        tier: ref.read(effectiveTierProvider),
+        usage: 'alarm',
+        segments: const [
+          HapticSegment(startMs: 0, durationMs: 90, amplitude: 220),
+          HapticSegment(startMs: 130, durationMs: 140, amplitude: 160),
+        ],
+        baseUnitMsUsed: 70,
+        humanDescription: 'Beat miss',
+      );
+      await playWithRipple(ref, missPat, color: const Color(0xFFF43F5E));
     }
   }
 
@@ -261,7 +299,10 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
                       ),
                     ],
                     selected: {_tab},
-                    onSelectionChanged: (s) => setState(() => _tab = s.first),
+                    onSelectionChanged: (s) {
+                      unawaited(_fireNativePulse(20, 190));
+                      setState(() => _tab = s.first);
+                    },
                   ),
                 ),
               ),
@@ -278,129 +319,165 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
   }
 
   Widget _buildZenFidget(TextTheme textTheme, bool isDark) {
-    return ListView(
+    final poppedCount = _popped.where((p) => p).length;
+    return SingleChildScrollView(
+      physics: _draggingCrown
+          ? const NeverScrollableScrollPhysics()
+          : const BouncingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-      children: [
-        // 1. Mechanical 3D Rotary Crown Dial
-        Center(
-          child: Column(
-            children: [
-              Text(
-                'MECHANICAL CROWN · $_dialClicks CLICKS',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                  color: Color(0xFF2DD4BF),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Scroll-locked Mechanical 3D Rotary Crown Dial
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  'MECHANICAL CROWN · $_dialClicks CLICKS',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                    color: Color(0xFF2DD4BF),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              GestureDetector(
-                onPanUpdate: (d) => _onDialDrag(d.localPosition, const Size(184, 184)),
-                child: SizedBox(
-                  width: 184,
-                  height: 184,
-                  child: CustomPaint(
-                    painter: _CrownDialPainter(
-                      angle: _dialAngle,
-                      isDark: isDark,
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.rotate_right_rounded,
-                              size: 28, color: Color(0xFF2DD4BF)),
-                          const SizedBox(height: 2),
-                          Text('Spin me', style: textTheme.bodySmall),
-                        ],
+                const SizedBox(height: 10),
+                Listener(
+                  behavior: HitTestBehavior.opaque,
+                  onPointerDown: (e) {
+                    setState(() => _draggingCrown = true);
+                    _onDialPointer(e.localPosition, const Size(192, 192), forceClick: true);
+                  },
+                  onPointerMove: (e) {
+                    _onDialPointer(e.localPosition, const Size(192, 192));
+                  },
+                  onPointerUp: (_) => setState(() => _draggingCrown = false),
+                  onPointerCancel: (_) => setState(() => _draggingCrown = false),
+                  child: SizedBox(
+                    width: 192,
+                    height: 192,
+                    child: CustomPaint(
+                      painter: _CrownDialPainter(
+                        angle: _dialAngle,
+                        isDark: isDark,
+                        active: _draggingCrown,
+                      ),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.rotate_right_rounded,
+                              size: 28,
+                              color: Color(0xFF2DD4BF),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _draggingCrown ? 'Spinning!' : 'Drag around',
+                              style: textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: _draggingCrown ? const Color(0xFF2DD4BF) : null,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+
+          // 2. Infinite Plasma Bubble-Wrap Matrix
+          Row(
+            children: [
+              Expanded(
+                child: Text('Infinite Bubble-Wrap', style: textTheme.titleLarge),
+              ),
+              if (poppedCount > 0)
+                TextButton(
+                  onPressed: () {
+                    unawaited(_fireNativePulse(22, 180));
+                    setState(() => _popped = List<bool>.filled(16, false));
+                  },
+                  child: const Text('Reset'),
+                ),
+              Text(
+                '$_boardsCleared cleared',
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF2DD4BF),
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 22),
-
-        // 2. Infinite Plasma Bubble-Wrap Matrix
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text('Infinite Bubble-Wrap', style: textTheme.titleLarge),
-            Text(
-              '$_boardsCleared cleared',
-              style: textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF2DD4BF),
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Pop all 16 plasma orbs for a haptic celebration wave',
-          style: textTheme.bodySmall,
-        ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: 16,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+          const SizedBox(height: 2),
+          Text(
+            'Pop all 16 plasma orbs ($poppedCount/16) for a haptic celebration wave',
+            style: textTheme.bodySmall,
           ),
-          itemBuilder: (_, i) {
-            final popped = _popped[i];
-            return GestureDetector(
-              onTap: () => _popBubble(i),
-              child: AnimatedScale(
-                duration: const Duration(milliseconds: 160),
-                scale: popped ? 0.78 : 1.0,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: popped
-                        ? null
-                        : const RadialGradient(
-                            center: Alignment(-0.3, -0.3),
-                            colors: [Color(0xFF5EEAD4), Color(0xFF0D9488)],
-                          ),
-                    color: popped
-                        ? (isDark ? Colors.white10 : Colors.black12)
-                        : null,
-                    border: Border.all(
-                      color: popped
-                          ? Colors.transparent
-                          : const Color(0xFF2DD4BF).withValues(alpha: 0.7),
-                      width: 1.5,
-                    ),
-                    boxShadow: popped
-                        ? null
-                        : [
-                            BoxShadow(
-                              color: const Color(0xFF2DD4BF).withValues(alpha: 0.35),
-                              blurRadius: 12,
+          const SizedBox(height: 12),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 16,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+            ),
+            itemBuilder: (_, i) {
+              final popped = _popped[i];
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (_) => _popBubble(i),
+                child: AnimatedScale(
+                  duration: const Duration(milliseconds: 140),
+                  scale: popped ? 0.76 : 1.0,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: popped
+                          ? null
+                          : const RadialGradient(
+                              center: Alignment(-0.3, -0.3),
+                              colors: [Color(0xFF5EEAD4), Color(0xFF0D9488)],
                             ),
-                          ],
-                  ),
-                  child: Center(
-                    child: Icon(
-                      popped ? Icons.check_rounded : Icons.circle,
-                      size: popped ? 18 : 8,
-                      color: popped ? Colors.white38 : Colors.white70,
+                      color: popped
+                          ? (isDark ? Colors.white10 : Colors.black12)
+                          : null,
+                      border: Border.all(
+                        color: popped
+                            ? Colors.transparent
+                            : const Color(0xFF2DD4BF).withValues(alpha: 0.75),
+                        width: 1.5,
+                      ),
+                      boxShadow: popped
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: const Color(0xFF2DD4BF).withValues(alpha: 0.35),
+                                blurRadius: 12,
+                              ),
+                            ],
+                    ),
+                    child: Center(
+                      child: Icon(
+                        popped ? Icons.check_rounded : Icons.circle,
+                        size: popped ? 18 : 8,
+                        color: popped ? Colors.white38 : Colors.white70,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        ),
-      ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -430,25 +507,34 @@ class _TactileArcadeScreenState extends ConsumerState<TactileArcadeScreen> {
           ),
           const Spacer(),
           GestureDetector(
-            onTap: _awaitingTaps ? _onBeatPadTap : _playSecretBeat,
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) {
+              if (_awaitingTaps) {
+                _onBeatPadTap();
+              } else if (!_playingBeat) {
+                _playSecretBeat();
+              }
+            },
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: 210,
-              height: 210,
+              duration: const Duration(milliseconds: 180),
+              width: 214,
+              height: 214,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: _awaitingTaps
                       ? [const Color(0xFF00D68F), const Color(0xFF065F46)]
-                      : [const Color(0xFFFF7A3D), const Color(0xFFB42318)],
+                      : (_playingBeat
+                          ? [const Color(0xFFFFD166), const Color(0xFFFF5A1F)]
+                          : [const Color(0xFFFF7A3D), const Color(0xFFB42318)]),
                 ),
                 boxShadow: [
                   BoxShadow(
                     color: (_awaitingTaps
                             ? const Color(0xFF00D68F)
                             : const Color(0xFFFF5A1F))
-                        .withValues(alpha: 0.42),
-                    blurRadius: 34,
+                        .withValues(alpha: _playingBeat ? 0.65 : 0.42),
+                    blurRadius: _playingBeat ? 46 : 34,
                   ),
                 ],
               ),
@@ -552,27 +638,46 @@ class _StatPill extends StatelessWidget {
 }
 
 class _CrownDialPainter extends CustomPainter {
-  const _CrownDialPainter({required this.angle, required this.isDark});
+  const _CrownDialPainter({
+    required this.angle,
+    required this.isDark,
+    required this.active,
+  });
   final double angle;
   final bool isDark;
+  final bool active;
 
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = size.width / 2 - 12;
 
+    if (active) {
+      canvas.drawCircle(
+        c,
+        r + 6,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFF2DD4BF).withValues(alpha: 0.25),
+              Colors.transparent,
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r + 6)),
+      );
+    }
+
     // 24 mechanical ratchet notches
     const notches = 24;
     for (var i = 0; i < notches; i++) {
       final a = (i / notches) * math.pi * 2 + angle;
       final isMajor = i % 6 == 0;
-      final r1 = r - (isMajor ? 10 : 6);
+      final r1 = r - (isMajor ? 11 : 6);
       final r2 = r + 2;
       canvas.drawLine(
         Offset(c.dx + math.cos(a) * r1, c.dy + math.sin(a) * r1),
         Offset(c.dx + math.cos(a) * r2, c.dy + math.sin(a) * r2),
         Paint()
-          ..strokeWidth = isMajor ? 2.6 : 1.5
+          ..strokeWidth = isMajor ? 2.8 : 1.5
           ..strokeCap = StrokeCap.round
           ..color = isMajor
               ? const Color(0xFF2DD4BF)
@@ -591,20 +696,20 @@ class _CrownDialPainter extends CustomPainter {
       c,
       r - 16,
       Paint()
-        ..color = const Color(0xFF2DD4BF).withValues(alpha: 0.6)
+        ..color = const Color(0xFF2DD4BF).withValues(alpha: active ? 0.95 : 0.6)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8,
+        ..strokeWidth = active ? 2.4 : 1.8,
     );
 
     // Glowing indicator dot on the dial rim
     final dot = Offset(
-      c.dx + math.cos(angle) * (r - 24),
-      c.dy + math.sin(angle) * (r - 24),
+      c.dx + math.cos(angle) * (r - 25),
+      c.dy + math.sin(angle) * (r - 25),
     );
-    canvas.drawCircle(dot, 5.5, Paint()..color = const Color(0xFF2DD4BF));
+    canvas.drawCircle(dot, 6.0, Paint()..color = const Color(0xFF2DD4BF));
   }
 
   @override
   bool shouldRepaint(covariant _CrownDialPainter old) =>
-      old.angle != angle || old.isDark != isDark;
+      old.angle != angle || old.isDark != isDark || old.active != active;
 }

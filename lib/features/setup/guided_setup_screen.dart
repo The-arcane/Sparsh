@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,8 +26,26 @@ class GuidedSetupScreen extends ConsumerStatefulWidget {
   ConsumerState<GuidedSetupScreen> createState() => _GuidedSetupScreenState();
 }
 
-class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
+class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen>
+    with SingleTickerProviderStateMixin {
+  static const _stepAccents = [
+    Color(0xFFFF5A1F), // 0: Touch Dialect
+    Color(0xFFA855F7), // 1: Name
+    Color(0xFFF43F5E), // 2: VIP Inner Circle
+    Color(0xFF38BDF8), // 3: Alert Access
+    Color(0xFF00D68F), // 4: Tactile Calibration
+  ];
+  static const _stepChapters = [
+    'CHAPTER 1 OF 5 · TOUCH DIALECT',
+    'CHAPTER 2 OF 5 · YOUR IDENTITY',
+    'CHAPTER 3 OF 5 · INNER CIRCLE',
+    'CHAPTER 4 OF 5 · SENSORY BRIDGE',
+    'CHAPTER 5 OF 5 · TACTILE CALIBRATION',
+  ];
+
+  late final AnimationController _ambientCtrl;
   int _step = 0;
+  bool _goingForward = true;
   String _feelMode = 'simple';
   final _nameCtrl = TextEditingController();
   double _strength = 0.95; // 0.55 Whisper Soft | 0.95 Balanced | 1.25 Pocket Strong
@@ -35,6 +56,10 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
   @override
   void initState() {
     super.initState();
+    _ambientCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 9),
+    )..repeat();
     final s = ref.read(sparshSettingsProvider);
     _feelMode = s.feelMode;
     _nameCtrl.text = s.userName;
@@ -44,8 +69,27 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
 
   @override
   void dispose() {
+    _ambientCtrl.dispose();
     _nameCtrl.dispose();
     super.dispose();
+  }
+
+  void _stepTick({bool celebrate = false}) {
+    final pat = HapticPattern(
+      tier: ref.read(effectiveTierProvider),
+      usage: 'alarm',
+      segments: celebrate
+          ? const [
+              HapticSegment(startMs: 0, durationMs: 50, amplitude: 185),
+              HapticSegment(startMs: 85, durationMs: 110, amplitude: 255),
+            ]
+          : const [
+              HapticSegment(startMs: 0, durationMs: 22, amplitude: 190),
+            ],
+      baseUnitMsUsed: 65,
+      humanDescription: celebrate ? 'Setup complete' : 'Setup step',
+    );
+    unawaited(ref.read(hapticBridgeProvider).playPattern(pat));
   }
 
   Future<void> _checkListener() async {
@@ -116,71 +160,175 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
     final settings = ref.watch(sparshSettingsProvider);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final stepAccent = _stepAccents[_step.clamp(0, _stepAccents.length - 1)];
 
     return Scaffold(
       body: AuroraBackground(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: Column(
-              children: [
-                Row(
+        accentColor: stepAccent,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Subtle cinematic drifting stardust particles synced to step accent
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _ambientCtrl,
+                builder: (_, _) => CustomPaint(
+                  painter: _SetupStardustPainter(
+                    phase: _ambientCtrl.value,
+                    accent: stepAccent,
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                child: Column(
                   children: [
-                    for (var i = 0; i < 5; i++)
-                      Expanded(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          height: 5,
+                    // Glowing cinematic progress rail
+                    Row(
+                      children: [
+                        for (var i = 0; i < 5; i++)
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 300),
+                              margin: const EdgeInsets.symmetric(horizontal: 3),
+                              height: i == _step ? 6 : 4.5,
+                              decoration: BoxDecoration(
+                                color: i <= _step
+                                    ? stepAccent
+                                    : scheme.outline.withValues(alpha: 0.28),
+                                borderRadius: BorderRadius.circular(999),
+                                boxShadow: i == _step
+                                    ? [
+                                        BoxShadow(
+                                          color: stepAccent.withValues(alpha: 0.65),
+                                          blurRadius: 10,
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        child: Container(
+                          key: ValueKey(_step),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: i <= _step
-                                ? scheme.primary
-                                : scheme.outline.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(4),
+                            color: stepAccent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: stepAccent.withValues(alpha: 0.42)),
+                          ),
+                          child: Text(
+                            _stepChapters[_step.clamp(0, _stepChapters.length - 1)],
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.4,
+                              color: stepAccent,
+                            ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: _buildStepBody(settings, textTheme, scheme),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    if (_step > 0)
-                      OutlinedButton(
-                        onPressed: () => setState(() => _step--),
-                        child: const Text('Back'),
-                      )
-                    else
-                      TextButton(
-                        onPressed: _finish,
-                        child: const Text('Skip'),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 380),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) {
+                          final slide = Tween<Offset>(
+                            begin: Offset(_goingForward ? 0.14 : -0.14, 0),
+                            end: Offset.zero,
+                          ).animate(anim);
+                          return FadeTransition(
+                            opacity: anim,
+                            child: SlideTransition(
+                              position: slide,
+                              child: AnimatedBuilder(
+                                animation: anim,
+                                builder: (_, c) {
+                                  final tilt = (1.0 - anim.value) * (_goingForward ? -0.18 : 0.18);
+                                  return Transform(
+                                    alignment: Alignment.center,
+                                    transform: Matrix4.identity()
+                                      ..setEntry(3, 2, 0.0012)
+                                      ..rotateY(tilt),
+                                    child: c,
+                                  );
+                                },
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                        child: SingleChildScrollView(
+                          key: ValueKey('setup_step_$_step'),
+                          child: _buildStepBody(settings, textTheme, scheme),
+                        ),
                       ),
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: () {
-                        if (_step < 4) {
-                          setState(() => _step++);
-                          if (_step == 3) _checkListener();
-                        } else {
-                          _finish();
-                        }
-                      },
-                      icon: Icon(
-                        _step < 4 ? Icons.arrow_forward_rounded : Icons.check_rounded,
-                      ),
-                      label: Text(_step < 4 ? 'Continue' : 'Enter Sparsh'),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        if (_step > 0)
+                          OutlinedButton(
+                            onPressed: () {
+                              _stepTick();
+                              setState(() {
+                                _goingForward = false;
+                                _step--;
+                              });
+                            },
+                            child: const Text('Back'),
+                          )
+                        else
+                          TextButton(
+                            onPressed: () {
+                              _stepTick(celebrate: true);
+                              _finish();
+                            },
+                            child: const Text('Skip'),
+                          ),
+                        const Spacer(),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: stepAccent,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                          ),
+                          onPressed: () {
+                            if (_step < 4) {
+                              _stepTick();
+                              setState(() {
+                                _goingForward = true;
+                                _step++;
+                              });
+                              if (_step == 3) _checkListener();
+                            } else {
+                              _stepTick(celebrate: true);
+                              _finish();
+                            }
+                          },
+                          icon: Icon(
+                            _step < 4 ? Icons.arrow_forward_rounded : Icons.auto_awesome_rounded,
+                          ),
+                          label: Text(_step < 4 ? 'Continue' : 'Enter Sparsh'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -512,4 +660,32 @@ class _StrengthOptionCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SetupStardustPainter extends CustomPainter {
+  const _SetupStardustPainter({required this.phase, required this.accent});
+
+  final double phase;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = phase * math.pi * 2;
+    for (var i = 0; i < 18; i++) {
+      final seed = i * 1.37;
+      final x = ((math.sin(seed * 3.1 + t * 0.25) * 0.5 + 0.5) * size.width);
+      final y = ((i / 18.0 + phase * (0.18 + (i % 3) * 0.08)) % 1.0) * size.height;
+      final alpha = (0.12 + 0.26 * (math.sin(t + seed) * 0.5 + 0.5)).clamp(0.05, 0.4);
+      final radius = (i % 4 == 0) ? 2.6 : 1.5;
+      canvas.drawCircle(
+        Offset(x, y),
+        radius,
+        Paint()..color = (i.isEven ? accent : Colors.white).withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SetupStardustPainter old) =>
+      old.phase != phase || old.accent != accent;
 }

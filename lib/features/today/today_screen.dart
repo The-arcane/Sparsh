@@ -952,6 +952,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               scrollDirection: Axis.horizontal,
               children: [
                 _DockPill(
+                  anchorKey: TourAnchors.modeTactileLab,
                   icon: Icons.bolt_rounded,
                   label: 'Tactile Lab',
                   color: const Color(0xFF2DD4BF),
@@ -1006,6 +1007,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                   ),
                 ),
                 _DockPill(
+                  anchorKey: TourAnchors.modePocket,
                   icon: Icons.visibility_off_outlined,
                   label: 'Pocket',
                   color: scheme.primary,

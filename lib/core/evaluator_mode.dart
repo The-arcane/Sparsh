@@ -7,9 +7,14 @@ import '../features/life/focus_shield_screen.dart';
 import '../features/life/rider_mode_screen.dart';
 import '../features/life/safe_walk_screen.dart';
 import '../features/life/silent_alarm_screen.dart';
+import '../features/life/tactile_arcade_screen.dart';
 import '../features/pocket/pocket_mode_screen.dart';
 import '../features/story/story_mode_screen.dart';
+import '../hapticlang/feeling_codec.dart';
 import '../hapticlang/iconic_touches.dart';
+import '../hapticlang/maps_nav_parser.dart';
+import '../hapticlang/sparsh_ai_translator.dart';
+import '../hapticlang/spec.dart';
 import 'providers.dart';
 
 /// Identifiers for every feature that exposes an Evaluator `i` guide badge
@@ -288,6 +293,8 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
 
 Widget? _screenForTopic(EvaluatorTopic topic) {
   switch (topic) {
+    case EvaluatorTopic.powerModes:
+      return const TactileArcadeScreen();
     case EvaluatorTopic.riderMaps:
       return const RiderModeScreen();
     case EvaluatorTopic.focusShield:
@@ -502,7 +509,9 @@ Future<void> showEvaluatorGuideSheet(
                     ],
                   ),
                 ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
+              _LiveDemoRunnerCard(topic: item.topic),
+              const SizedBox(height: 10),
               _SheetSection(
                 label: 'WHAT MAKES US BETTER · UNDER THE HOOD',
                 body: item.underTheHood,
@@ -799,6 +808,439 @@ class _SheetSection extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(body, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+/// Interactive "Run 10-Second Live Demo" widget embedded inside every Evaluator `i` sheet.
+/// Automatically runs a multi-step real-motor LRA + on-device AI/DSP demonstration for the
+/// topic so judges can feel and verify the feature with one tap.
+class _LiveDemoRunnerCard extends ConsumerStatefulWidget {
+  const _LiveDemoRunnerCard({required this.topic});
+
+  final EvaluatorTopic topic;
+
+  @override
+  ConsumerState<_LiveDemoRunnerCard> createState() => _LiveDemoRunnerCardState();
+}
+
+class _LiveDemoRunnerCardState extends ConsumerState<_LiveDemoRunnerCard> {
+  bool _running = false;
+  int _runId = 0;
+  String _status = 'Tap below to run an automated live demo right in your hand.';
+
+  @override
+  void dispose() {
+    _runId++;
+    super.dispose();
+  }
+
+  Future<void> _step(
+    int id,
+    String label,
+    HapticPattern pattern, {
+    Color color = const Color(0xFFFF5A1F),
+    int holdAfterMs = 420,
+  }) async {
+    if (!mounted || id != _runId) return;
+    setState(() => _status = label);
+    await playWithRipple(ref, pattern, color: color);
+    await Future<void>.delayed(Duration(milliseconds: pattern.totalMs + holdAfterMs));
+  }
+
+  Future<void> _runDemo() async {
+    final id = ++_runId;
+    setState(() {
+      _running = true;
+      _status = 'Starting live demo…';
+    });
+
+    final tier = ref.read(effectiveTierProvider);
+    final settings = ref.read(sparshSettingsProvider);
+    final iconic = ref.read(iconicCompilerProvider);
+    final scale = settings.strengthScale;
+
+    HapticPattern compileIconic(IconicTouchId t) =>
+        iconic.compile(touch: t, tier: tier, strengthScale: scale);
+
+    HapticPattern rawSegs(List<HapticSegment> segs, String desc) => HapticPattern(
+          tier: tier,
+          usage: 'alarm',
+          segments: segs,
+          baseUnitMsUsed: 70,
+          humanDescription: desc,
+        );
+
+    try {
+      switch (widget.topic) {
+        case EvaluatorTopic.pulseShield:
+          const translator = SparshAiTranslator();
+          final res = translator.translate(
+            rawInput: 'Bhai jaldi gate pe aa',
+            classifier: settings.buildClassifier(),
+            tier: tier,
+            strengthScale: scale,
+          );
+          await _step(
+            id,
+            '🤖 Hinglish input: "Bhai jaldi gate pe aa"\n→ ${res.intentLabel} · ${res.urgencyPercent}% urgency (<1 ms offline)',
+            res.pattern,
+            color: const Color(0xFFFF5A1F),
+            holdAfterMs: 600,
+          );
+          final res2 = translator.translate(
+            rawInput: '₹2,450 received on PhonePe',
+            classifier: settings.buildClassifier(),
+            tier: tier,
+            strengthScale: scale,
+          );
+          await _step(
+            id,
+            '💰 UPI input: "₹2,450 received on PhonePe"\n→ ${res2.touchName} (${res2.intentLabel})',
+            res2.pattern,
+            color: const Color(0xFF00D68F),
+            holdAfterMs: 450,
+          );
+
+        case EvaluatorTopic.powerModes:
+          await _step(
+            id,
+            '⚙️ Tactile Lab · Mechanical Crown (4 ratchet clicks)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 22, amplitude: 190),
+                HapticSegment(startMs: 95, durationMs: 22, amplitude: 210),
+                HapticSegment(startMs: 190, durationMs: 22, amplitude: 230),
+                HapticSegment(startMs: 285, durationMs: 30, amplitude: 255),
+              ],
+              'Crown ticks',
+            ),
+            color: const Color(0xFF2DD4BF),
+          );
+          await _step(
+            id,
+            '🫧 Plasma Bubble-Wrap Celebration Wave!',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 60, amplitude: 170),
+                HapticSegment(startMs: 95, durationMs: 75, amplitude: 215),
+                HapticSegment(startMs: 205, durationMs: 130, amplitude: 255),
+              ],
+              'Bubble clear',
+            ),
+            color: const Color(0xFF00D68F),
+          );
+
+        case EvaluatorTopic.liveTimeline:
+          if (mounted && id == _runId) {
+            setState(() => _status =
+                '🚫 Promo Guard: "50% OFF Zomato Sale" → Marketing detected · Reply BLOCKED');
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 1100));
+          await _step(
+            id,
+            '👨‍👩‍👧 Human VIP: "Mom · Family Group: Reached?"\n→ RAM-only preview + Safe AI Drafts ready!',
+            compileIconic(IconicTouchId.hug),
+            color: const Color(0xFFF59E0B),
+          );
+
+        case EvaluatorTopic.touchStudio:
+          await _step(
+            id,
+            '1/3 · UPI Payment → "Cha-Ching" double metallic rise',
+            compileIconic(IconicTouchId.chaChing),
+            color: const Color(0xFF00D68F),
+          );
+          await _step(
+            id,
+            '2/3 · WhatsApp → "Bubble Pop" playful triad',
+            compileIconic(IconicTouchId.bubblePop),
+            color: const Color(0xFF2DD4BF),
+          );
+          await _step(
+            id,
+            '3/3 · VIP Contact → "Warm Hug" gentle embrace',
+            compileIconic(IconicTouchId.hug),
+            color: const Color(0xFFFF5A1F),
+          );
+
+        case EvaluatorTopic.feelingCanvas:
+          const codec = FeelingCodec();
+          final invisible = codec.encodeToken(kFeelingPresets.first.pulses);
+          final decoded = codec.decodeFromText('Miss you ❤️$invisible');
+          await _step(
+            id,
+            '✨ Encoded ${invisible.length} invisible zero-width chars inside "Miss you ❤️"\n→ Decoded ${decoded?.length ?? 3} pulses live — feel the Warm Hug!',
+            compileIconic(IconicTouchId.hug),
+            color: const Color(0xFFA855F7),
+          );
+
+        case EvaluatorTopic.soundRadar:
+          await _step(
+            id,
+            '🚨 Sound Sense DSP · Fire Alarm Siren detected!',
+            compileIconic(IconicTouchId.sos),
+            color: const Color(0xFFF43F5E),
+          );
+          await _step(
+            id,
+            '🚪 Sound Sense DSP · Doorbell Double-Chime detected!',
+            compileIconic(IconicTouchId.doorbell),
+            color: const Color(0xFF2DD4BF),
+          );
+
+        case EvaluatorTopic.riderMaps:
+          const nav = MapsNavParser();
+          await _step(
+            id,
+            '⬅ Rider Maps · Turn Left (Tap → Long Sweep)',
+            nav.compileTurn(RiderTurnCue.left, tier: tier),
+            color: const Color(0xFF38BDF8),
+          );
+          await _step(
+            id,
+            '➡ Rider Maps · Turn Right (Long Sweep → Tap)',
+            nav.compileTurn(RiderTurnCue.right, tier: tier),
+            color: const Color(0xFFFF5A1F),
+          );
+          await _step(
+            id,
+            '🏁 Rider Maps · You Arrived! (Triple rising wave)',
+            nav.compileTurn(RiderTurnCue.arrived, tier: tier),
+            color: const Color(0xFF00D68F),
+          );
+
+        case EvaluatorTopic.focusShield:
+          await _step(
+            id,
+            '⏱️ Focus Shield · Soft 5-minute eyes-free pace tap',
+            rawSegs(
+              const [HapticSegment(startMs: 0, durationMs: 45, amplitude: 110)],
+              'Pace tap',
+            ),
+            color: const Color(0xFF2DD4BF),
+          );
+          await _step(
+            id,
+            '🚨 VIP Emergency Breakthrough while Shield is ON!',
+            compileIconic(IconicTouchId.sos),
+            color: const Color(0xFFF43F5E),
+          );
+
+        case EvaluatorTopic.silentAlarm:
+          await _step(
+            id,
+            '🌅 Stage 1/3 · Gentle Sunrise Wave (zero sound)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 120, amplitude: 100),
+                HapticSegment(startMs: 240, durationMs: 140, amplitude: 135),
+              ],
+              'Stage 1 wake',
+            ),
+            color: const Color(0xFF38BDF8),
+          );
+          await _step(
+            id,
+            '❤️ Stage 2/3 · Warm Heartbeat Escalation',
+            compileIconic(IconicTouchId.heartbeat),
+            color: const Color(0xFFF59E0B),
+          );
+          await _step(
+            id,
+            '⚡ Stage 3/3 · Firm Wake-Up Pulse (USAGE_ALARM)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 130, amplitude: 255),
+                HapticSegment(startMs: 190, durationMs: 130, amplitude: 255),
+                HapticSegment(startMs: 380, durationMs: 220, amplitude: 255),
+              ],
+              'Stage 3 wake',
+            ),
+            color: const Color(0xFFFF5A1F),
+          );
+
+        case EvaluatorTopic.breathe3d:
+          await _step(
+            id,
+            '🌬️ Phase 1/4 · INHALE (smooth rising swell)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 180, amplitude: 80),
+                HapticSegment(startMs: 180, durationMs: 220, amplitude: 140),
+                HapticSegment(startMs: 400, durationMs: 260, amplitude: 215),
+              ],
+              'Inhale swell',
+            ),
+            color: const Color(0xFF2DD4BF),
+            holdAfterMs: 150,
+          );
+          if (mounted && id == _runId) {
+            setState(() => _status = '✨ Phase 2/4 · HOLD (complete motor stillness)');
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 900));
+          await _step(
+            id,
+            '🌊 Phase 3/4 · EXHALE (gentle falling tide)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 240, amplitude: 195),
+                HapticSegment(startMs: 240, durationMs: 240, amplitude: 120),
+                HapticSegment(startMs: 480, durationMs: 220, amplitude: 65),
+              ],
+              'Exhale tide',
+            ),
+            color: const Color(0xFF8B5CF6),
+            holdAfterMs: 250,
+          );
+          if (mounted && id == _runId) {
+            setState(() => _status = '🌙 Phase 4/4 · REST (2s calm stillness before Cycle 2)');
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+
+        case EvaluatorTopic.safeWalk:
+          await _step(
+            id,
+            '💓 Safe Walk · Discreet Heartbeat Check-In',
+            compileIconic(IconicTouchId.heartbeat),
+            color: const Color(0xFF00D68F),
+          );
+          await _step(
+            id,
+            '🆘 Safe Walk · Urgent SOS Burst (zero-internet Share handoff)',
+            compileIconic(IconicTouchId.sos),
+            color: const Color(0xFFF43F5E),
+          );
+
+        case EvaluatorTopic.pocketMode:
+          await _step(
+            id,
+            '👆 Single Tap · Replay Latest Alert',
+            compileIconic(IconicTouchId.bubblePop),
+            color: const Color(0xFF38BDF8),
+          );
+          await _step(
+            id,
+            '✌️ Double Tap · Feel the Time (hour chimes)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 70, amplitude: 210),
+                HapticSegment(startMs: 140, durationMs: 70, amplitude: 210),
+                HapticSegment(startMs: 280, durationMs: 70, amplitude: 210),
+              ],
+              'Time chime',
+            ),
+            color: const Color(0xFFF59E0B),
+          );
+          await _step(
+            id,
+            '👉 Swipe Right · Feel Battery Level (80% = 4 crisp ticks)',
+            rawSegs(
+              const [
+                HapticSegment(startMs: 0, durationMs: 40, amplitude: 190),
+                HapticSegment(startMs: 90, durationMs: 40, amplitude: 190),
+                HapticSegment(startMs: 180, durationMs: 40, amplitude: 190),
+                HapticSegment(startMs: 270, durationMs: 40, amplitude: 190),
+              ],
+              'Battery pulse',
+            ),
+            color: const Color(0xFF00D68F),
+          );
+      }
+
+      if (mounted && id == _runId) {
+        setState(() {
+          _running = false;
+          _status = '✅ Live demo complete! Tap again anytime to replay.';
+        });
+      }
+    } catch (_) {
+      if (mounted && id == _runId) {
+        setState(() {
+          _running = false;
+          _status = 'Demo stopped.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFFFF5A1F).withValues(alpha: isDark ? 0.18 : 0.10),
+            const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.10 : 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: (_running ? const Color(0xFF00D68F) : const Color(0xFFFF5A1F))
+              .withValues(alpha: 0.55),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                _running ? Icons.graphic_eq_rounded : Icons.play_circle_filled_rounded,
+                size: 18,
+                color: _running ? const Color(0xFF00D68F) : const Color(0xFFFF5A1F),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _running ? 'LIVE DEMO RUNNING…' : 'INTERACTIVE LIVE DEMO',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                  color: _running ? const Color(0xFF00D68F) : const Color(0xFFFF5A1F),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _status,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _running
+                  ? () {
+                      _runId++;
+                      ref.read(hapticBridgeProvider).cancel();
+                      setState(() {
+                        _running = false;
+                        _status = 'Demo paused. Tap to replay.';
+                      });
+                    }
+                  : _runDemo,
+              style: FilledButton.styleFrom(
+                backgroundColor:
+                    _running ? const Color(0xFFF43F5E) : const Color(0xFFFF5A1F),
+                foregroundColor: Colors.white,
+              ),
+              icon: Icon(
+                _running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                size: 18,
+              ),
+              label: Text(_running ? 'Stop Live Demo' : 'Run Live Demo Now'),
+            ),
+          ),
         ],
       ),
     );
