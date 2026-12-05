@@ -294,7 +294,7 @@ void main() {
     expect(find.text('i'), findsOneWidget);
     await tester.tap(find.text('i'));
     await tester.pumpAndSettle();
-    expect(find.text('Sparsh On-Device AI Translator'), findsOneWidget);
+    expect(find.text('Sparsh On-Device AI & Customizable Hero'), findsOneWidget);
     expect(find.text('10-SECOND LIVE TEST'), findsOneWidget);
   });
 }

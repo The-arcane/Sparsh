@@ -701,6 +701,61 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                             },
                                           ),
                                         ],
+                                        if (_isLast && kEnableEvaluatorModeOption) ...[
+                                          const SizedBox(height: 10),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: const EdgeInsets.all(11),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF59E0B)
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(14),
+                                              border: Border.all(
+                                                color: const Color(0xFFF59E0B)
+                                                    .withValues(alpha: 0.6),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                const Text(
+                                                  '🧪 Are you an Evaluator / Judge?',
+                                                  style: TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: Color(0xFFF59E0B),
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  'Turn on Evaluator Mode to unlock glowing "i" story badges on every feature — explaining the idea, story, why it\'s better & a 10-second live test.',
+                                                  style: textTheme.bodySmall,
+                                                ),
+                                                const SizedBox(height: 8),
+                                                SizedBox(
+                                                  width: double.infinity,
+                                                  child: FilledButton.icon(
+                                                    style: FilledButton.styleFrom(
+                                                      visualDensity: VisualDensity.compact,
+                                                      backgroundColor: const Color(0xFFF59E0B),
+                                                      foregroundColor: Colors.black,
+                                                    ),
+                                                    onPressed: () async {
+                                                      final s = ref.read(sparshSettingsProvider);
+                                                      await ref
+                                                          .read(sparshSettingsProvider.notifier)
+                                                          .update(s.copyWith(evaluatorMode: true));
+                                                      widget.onComplete();
+                                                    },
+                                                    icon: const Icon(Icons.science_rounded,
+                                                        size: 16),
+                                                    label: const Text('Turn On Evaluator Mode'),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                         if (_step.samples.isNotEmpty) ...[
                                           const SizedBox(height: 8),
                                           Wrap(
