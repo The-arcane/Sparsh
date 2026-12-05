@@ -167,6 +167,20 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    switch (settings.heroStyle) {
+                      'shield' =>
+                        '🛡️ Touch Dial: Watch-style live dial showing Urgent, Normal & Quiet alerts at a glance.',
+                      'spam' =>
+                        '🚫 Spam Shield: Live promo-blocker dial showing how many marketing alerts Sparsh auto-silenced.',
+                      'ai' =>
+                        '✨ AI Studio: Inline English & Hinglish AI Translator right on home — feel any sentence offline.',
+                      _ =>
+                        '🌀 3D Core: Interactive 3D tactile orb that ripples to every pulse, with quick Turn, UPI & Hug pills.',
+                    },
+                    style: textTheme.bodySmall,
+                  ),
                   const SizedBox(height: 14),
                   Text('Touch Strength', style: textTheme.bodyMedium),
                   const SizedBox(height: 8),

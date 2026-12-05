@@ -701,27 +701,75 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                               final currentHero = ref.watch(
                                                 sparshSettingsProvider.select((s) => s.heroStyle),
                                               );
-                                              return Wrap(
-                                                spacing: 6,
-                                                runSpacing: 6,
+                                              const heroMeta = [
+                                                (
+                                                  'core',
+                                                  '🌀 3D Core',
+                                                  'Interactive 3D tactile orb that ripples to every pulse — plus 1-tap Turn, UPI, Hug & AI Translate pills.'
+                                                ),
+                                                (
+                                                  'shield',
+                                                  '🛡️ Touch Dial',
+                                                  'Watch-style live dial showing Urgent, Normal & Quiet alerts at a glance — tap center anytime to test.'
+                                                ),
+                                                (
+                                                  'spam',
+                                                  '🚫 Spam Shield',
+                                                  'Live promo-blocker dial showing how many marketing & spam alerts Sparsh auto-silenced today.'
+                                                ),
+                                                (
+                                                  'ai',
+                                                  '✨ AI Studio',
+                                                  'Inline English & Hinglish AI Translator right on home — type any sentence and feel it offline in <1 ms.'
+                                                ),
+                                              ];
+                                              final activeMeta = heroMeta.firstWhere(
+                                                (e) => e.$1 == currentHero,
+                                                orElse: () => heroMeta.first,
+                                              );
+                                              return Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  for (final opt in const [
-                                                    ('core', '🌀 3D Core'),
-                                                    ('shield', '🛡️ Touch Dial'),
-                                                    ('spam', '🚫 Spam Shield'),
-                                                    ('ai', '✨ AI Studio'),
-                                                  ])
-                                                    ChoiceChip(
-                                                      visualDensity: VisualDensity.compact,
-                                                      label: Text(opt.$2),
-                                                      selected: currentHero == opt.$1,
-                                                      onSelected: (_) async {
-                                                        final s = ref.read(sparshSettingsProvider);
-                                                        await ref
-                                                            .read(sparshSettingsProvider.notifier)
-                                                            .update(s.copyWith(heroStyle: opt.$1));
-                                                      },
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 6,
+                                                    children: [
+                                                      for (final opt in heroMeta)
+                                                        ChoiceChip(
+                                                          visualDensity: VisualDensity.compact,
+                                                          label: Text(opt.$2),
+                                                          selected: currentHero == opt.$1,
+                                                          onSelected: (_) async {
+                                                            final s = ref.read(sparshSettingsProvider);
+                                                            await ref
+                                                                .read(sparshSettingsProvider.notifier)
+                                                                .update(s.copyWith(heroStyle: opt.$1));
+                                                          },
+                                                        ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Container(
+                                                    width: double.infinity,
+                                                    padding: const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 8,
                                                     ),
+                                                    decoration: BoxDecoration(
+                                                      color: _step.accent.withValues(alpha: 0.11),
+                                                      borderRadius: BorderRadius.circular(12),
+                                                      border: Border.all(
+                                                        color: _step.accent.withValues(alpha: 0.35),
+                                                      ),
+                                                    ),
+                                                    child: Text(
+                                                      '${activeMeta.$2}: ${activeMeta.$3}',
+                                                      style: textTheme.bodySmall?.copyWith(
+                                                        fontWeight: FontWeight.w600,
+                                                        height: 1.32,
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ],
                                               );
                                             },

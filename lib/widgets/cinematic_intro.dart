@@ -57,7 +57,7 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
     _premiere = firstTime;
     final ctrl = AnimationController(
       vsync: this,
-      duration: Duration(milliseconds: _premiere ? 10800 : 2150),
+      duration: Duration(milliseconds: _premiere ? 18500 : 2150),
     );
     ctrl.addListener(_onFrame);
     ctrl.addStatusListener((status) {
@@ -111,8 +111,9 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
       return;
     }
 
-    // 10.8s 4-Act Premiere LRA choreography
-    if (_lastCueFired < 1 && t >= 0.04) {
+    // 18.5s 4-Act Premiere LRA choreography:
+    // Act 1: 0.00-0.23 (4.2s) | Act 2: 0.23-0.46 (4.2s) | Act 3: 0.46-0.77 (5.8s) | Act 4: 0.77-1.00 (4.3s)
+    if (_lastCueFired < 1 && t >= 0.03) {
       _lastCueFired = 1;
       // Act 1: scattered notification noise
       _fireLra(
@@ -123,7 +124,7 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
         ],
         'Act 1 noise',
       );
-    } else if (_lastCueFired < 2 && t >= 0.27) {
+    } else if (_lastCueFired < 2 && t >= 0.24) {
       _lastCueFired = 2;
       // Act 2: calm warm heartbeat shockwave
       _fireLra(
@@ -135,7 +136,7 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
         ],
         'Act 2 heartbeat',
       );
-    } else if (_lastCueFired < 3 && t >= 0.53) {
+    } else if (_lastCueFired < 3 && t >= 0.48) {
       _lastCueFired = 3;
       // Act 3: 3 crisp feature reveals
       _fireLra(
@@ -146,7 +147,7 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
         ],
         'Act 3 pillars',
       );
-    } else if (_lastCueFired < 4 && t >= 0.77) {
+    } else if (_lastCueFired < 4 && t >= 0.78) {
       _lastCueFired = 4;
       // Act 4: flagship Sparsh resonance bloom
       _fireLra(
@@ -222,36 +223,42 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
     );
   }
 
-  /// Immersive 10.8s 4-Act Cinematic Premiere for first-time users.
+  /// Immersive 18.5s 4-Act Cinematic Premiere for first-time users (hold to pause).
   Widget _buildFirstTimePremiere(double t) {
-    final exitFade = t > 0.93 ? (1.0 - ((t - 0.93) / 0.07)).clamp(0.0, 1.0) : 1.0;
+    final exitFade = t > 0.95 ? (1.0 - ((t - 0.95) / 0.05)).clamp(0.0, 1.0) : 1.0;
 
-    // Act envelopes:
-    // Act 1: 0.00 - 0.25  |  Act 2: 0.25 - 0.50  |  Act 3: 0.50 - 0.76  |  Act 4: 0.76 - 1.00
+    // Comfortably readable Act envelopes:
+    // Act 1: 0.00 - 0.23 (4.2s) | Act 2: 0.23 - 0.46 (4.2s) | Act 3: 0.46 - 0.77 (5.8s) | Act 4: 0.77 - 1.00 (4.3s)
     double actOpacity(double start, double end) {
       if (t < start || t > end) return 0.0;
-      final fadeIn = ((t - start) / 0.045).clamp(0.0, 1.0);
-      final fadeOut = end >= 1.0 ? 1.0 : ((end - t) / 0.045).clamp(0.0, 1.0);
+      final fadeIn = ((t - start) / 0.032).clamp(0.0, 1.0);
+      final fadeOut = end >= 1.0 ? 1.0 : ((end - t) / 0.032).clamp(0.0, 1.0);
       return math.min(fadeIn, fadeOut);
     }
 
-    final a1 = actOpacity(0.00, 0.26);
-    final a2 = actOpacity(0.25, 0.51);
-    final a3 = actOpacity(0.50, 0.77);
-    final a4 = actOpacity(0.75, 1.00);
-    final a4Local = ((t - 0.75) / 0.25).clamp(0.0, 1.0);
+    final a1 = actOpacity(0.00, 0.235);
+    final a2 = actOpacity(0.225, 0.465);
+    final a3 = actOpacity(0.455, 0.775);
+    final a4 = actOpacity(0.765, 1.00);
+    final a4Local = ((t - 0.765) / 0.235).clamp(0.0, 1.0);
 
-    return Opacity(
-      opacity: exitFade,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          CustomPaint(
-            painter: _IntroResonancePainter(
-              progress: t < 0.25 ? t * 1.4 : (t - 0.20).clamp(0.0, 1.0),
-              chaoticNoise: t < 0.26,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (_) => _ctrl?.stop(),
+      onLongPressEnd: (_) {
+        if (!_done) _ctrl?.forward();
+      },
+      child: Opacity(
+        opacity: exitFade,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _IntroResonancePainter(
+                progress: t < 0.23 ? t * 1.4 : (t - 0.18).clamp(0.0, 1.0),
+                chaoticNoise: t < 0.235,
+              ),
             ),
-          ),
 
           // ACT 1: The Problem
           if (a1 > 0.01)
@@ -465,6 +472,7 @@ class _CinematicIntroScreenState extends ConsumerState<CinematicIntroScreen>
           ),
         ],
       ),
+    ),
     );
   }
 }
