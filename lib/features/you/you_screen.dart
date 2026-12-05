@@ -149,15 +149,23 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                   const SizedBox(height: 14),
                   Text('Home Hero Style', style: textTheme.bodyMedium),
                   const SizedBox(height: 6),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'core', label: Text('3D Core')),
-                      ButtonSegment(value: 'shield', label: Text('Shield')),
-                      ButtonSegment(value: 'ai', label: Text('AI Studio')),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final opt in const [
+                        ('core', '🌀 3D Core'),
+                        ('shield', '🛡️ Touch Dial'),
+                        ('spam', '🚫 Spam Shield'),
+                        ('ai', '✨ AI Studio'),
+                      ])
+                        ChoiceChip(
+                          label: Text(opt.$2),
+                          selected: settings.heroStyle == opt.$1,
+                          onSelected: (_) =>
+                              notifier.update(settings.copyWith(heroStyle: opt.$1)),
+                        ),
                     ],
-                    selected: {settings.heroStyle},
-                    onSelectionChanged: (sel) =>
-                        notifier.update(settings.copyWith(heroStyle: sel.first)),
                   ),
                   const SizedBox(height: 14),
                   Text('Touch Strength', style: textTheme.bodyMedium),

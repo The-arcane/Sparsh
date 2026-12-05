@@ -255,7 +255,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     required int normalCount,
     required int silencedCount,
   }) {
-    if (settings.heroStyle == 'shield') {
+    if (settings.heroStyle == 'shield' || settings.heroStyle == 'spam') {
+      final isSpam = settings.heroStyle == 'spam';
       return Column(
         children: [
           Center(
@@ -263,13 +264,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               importantCount: importantCount,
               normalCount: normalCount,
               silencedCount: silencedCount,
-              shieldModeLabel: settings.riderModeEnabled
-                  ? 'Rider Live'
-                  : (settings.quietEnabled ? 'VIP Only' : 'Touch Live'),
-              accentColor:
-                  (settings.quietEnabled || settings.riderModeEnabled)
+              showSpamFocus: isSpam,
+              shieldModeLabel: isSpam
+                  ? 'Spam Shield'
+                  : (settings.riderModeEnabled
+                      ? 'Rider Live'
+                      : (settings.quietEnabled ? 'VIP Only' : 'Touch Live')),
+              accentColor: isSpam
+                  ? const Color(0xFF00D68F)
+                  : ((settings.quietEnabled || settings.riderModeEnabled)
                       ? const Color(0xFF00D68F)
-                      : scheme.primary,
+                      : scheme.primary),
               onTapCenter: _feelShieldTap,
             ),
           ),

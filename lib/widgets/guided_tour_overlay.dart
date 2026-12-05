@@ -662,7 +662,8 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                                 children: [
                                                   for (final opt in const [
                                                     ('core', '🌀 3D Core'),
-                                                    ('shield', '🛡️ Shield Dial'),
+                                                    ('shield', '🛡️ Touch Dial'),
+                                                    ('spam', '🚫 Spam Shield'),
                                                     ('ai', '✨ AI Studio'),
                                                   ])
                                                     ChoiceChip(

@@ -13,6 +13,7 @@ class AttentionShieldDial extends StatelessWidget {
     required this.shieldModeLabel,
     required this.accentColor,
     required this.onTapCenter,
+    this.showSpamFocus = false,
   });
 
   final int importantCount;
@@ -21,12 +22,14 @@ class AttentionShieldDial extends StatelessWidget {
   final String shieldModeLabel;
   final Color accentColor;
   final VoidCallback onTapCenter;
+  final bool showSpamFocus;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final feltCount = importantCount + normalCount;
     final total = feltCount + silencedCount;
+    final minsSaved = (silencedCount * 1.5).round();
 
     return GestureDetector(
       onTap: onTapCenter,
@@ -64,7 +67,9 @@ class AttentionShieldDial extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      total > 0 ? '$total' : '0',
+                      showSpamFocus
+                          ? '$silencedCount'
+                          : (total > 0 ? '$total' : '0'),
                       style: TextStyle(
                         fontSize: 44,
                         fontWeight: FontWeight.w800,
@@ -75,7 +80,9 @@ class AttentionShieldDial extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      total > 0 ? 'Touches Felt' : 'Tap to Feel',
+                      showSpamFocus
+                          ? 'Spam Blocked'
+                          : (total > 0 ? 'Touches Felt' : 'Tap to Feel'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -84,7 +91,9 @@ class AttentionShieldDial extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      silencedCount > 0 ? '$silencedCount quieted · tap pulse' : 'Eyes-free active',
+                      showSpamFocus
+                          ? (minsSaved > 0 ? '~$minsSaved min saved' : 'Auto-blocking promos')
+                          : (silencedCount > 0 ? '$silencedCount quieted · tap pulse' : 'Eyes-free active'),
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w700,

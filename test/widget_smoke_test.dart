@@ -120,7 +120,11 @@ void main() {
       await tester.pumpWidget(_wrap(const YouScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('60-Second Story Mode'), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, -700));
+      await tester.scrollUntilVisible(
+        find.text('Expert Mode'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Expert Mode'), findsOneWidget);
       expect(find.text('Sparsh Lab'), findsNothing);
