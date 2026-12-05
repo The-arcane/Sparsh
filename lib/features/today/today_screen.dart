@@ -12,6 +12,7 @@ import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/sparsh_ai_translator.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
+import '../../widgets/attention_shield_dial.dart';
 import '../../widgets/tactile_core_hero.dart';
 import '../../widgets/touch_wave_canvas.dart';
 import '../life/breathe_screen.dart';
@@ -241,6 +242,221 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           );
         },
       ),
+    );
+  }
+
+  Widget _buildHeroWidget({
+    required SparshSettings settings,
+    required TextTheme textTheme,
+    required ColorScheme scheme,
+    required bool isDark,
+    required Color aiAccent,
+    required int importantCount,
+    required int normalCount,
+    required int silencedCount,
+  }) {
+    if (settings.heroStyle == 'shield') {
+      return Column(
+        children: [
+          Center(
+            child: AttentionShieldDial(
+              importantCount: importantCount,
+              normalCount: normalCount,
+              silencedCount: silencedCount,
+              shieldModeLabel: settings.riderModeEnabled
+                  ? 'Rider Live'
+                  : (settings.quietEnabled ? 'VIP Only' : 'Touch Live'),
+              accentColor:
+                  (settings.quietEnabled || settings.riderModeEnabled)
+                      ? const Color(0xFF00D68F)
+                      : scheme.primary,
+              onTapCenter: _feelShieldTap,
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _QuickFeelPill(
+                  emoji: '✨',
+                  label: 'AI Translate',
+                  color: const Color(0xFF8B5CF6),
+                  onTap: _openAiTranslatorSheet,
+                ),
+                _QuickFeelPill(
+                  emoji: '🏍️',
+                  label: 'Turn',
+                  color: const Color(0xFF00D68F),
+                  onTap: () => _translateWithAi('Turn left in 50m'),
+                ),
+                _QuickFeelPill(
+                  emoji: '🤗',
+                  label: 'Hug',
+                  color: const Color(0xFFFF4D6D),
+                  onTap: () => _translateWithAi('Miss you, sending a warm hug'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (settings.heroStyle == 'ai') {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF12121A) : Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: aiAccent.withValues(alpha: isDark ? 0.5 : 0.45),
+            width: 1.4,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _AiBadge('SPARSH AI · ON-DEVICE', aiAccent),
+                if (_aiResult != null)
+                  Text(
+                    '${_aiResult!.urgencyPercent}% urgency',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: aiAccent,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('Turn any sentence into touch', style: textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _aiCtrl,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _translateWithAi(),
+                    decoration: InputDecoration(
+                      hintText: 'Try "Bhai gate pe aa" or "Turn left 50m"',
+                      isDense: true,
+                      filled: true,
+                      fillColor: scheme.surfaceContainerHighest,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () => _translateWithAi(),
+                  child: const Text('Feel'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final p in SparshAiTranslator.demoPrompts)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text(p, style: const TextStyle(fontSize: 11.5)),
+                        onPressed: () => _translateWithAi(p),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            TouchWaveCanvas(
+              color: aiAccent,
+              intensity: _aiResult == null ? 0.35 : (_aiResult!.isUrgent ? 0.95 : 0.65),
+              pulseTrigger: _aiWavePulse,
+              height: 48,
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Default: 'core' — Frameless 3D Gyroscopic Tactile Core
+    return Column(
+      children: [
+        TactileCoreHero(
+          accentColor: aiAccent,
+          statusTag: _aiResult != null
+              ? _aiResult!.emotionLabel
+              : (settings.riderModeEnabled
+                  ? 'Rider Live'
+                  : (settings.quietEnabled ? 'VIP Only' : 'Sparsh AI')),
+          headline: _aiResult != null ? _aiResult!.touchName : 'Touch Ready',
+          subtitle: _aiResult != null
+              ? '${_aiResult!.intentLabel} · ${_aiResult!.urgencyPercent}% AI priority'
+              : 'Tap the 3D core or a quick pulse below to feel Sparsh',
+          pulseTrigger: _aiWavePulse,
+          onTapCore: () {
+            setState(() => _aiWavePulse++);
+            if (_aiResult != null) {
+              _translateWithAi(_aiResult!.inputText);
+            } else {
+              _feelShieldTap();
+            }
+          },
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _QuickFeelPill(
+                emoji: '🏍️',
+                label: 'Turn',
+                color: const Color(0xFF00D68F),
+                onTap: () => _translateWithAi('Turn left in 50m'),
+              ),
+              _QuickFeelPill(
+                emoji: '💳',
+                label: 'UPI',
+                color: const Color(0xFFF59E0B),
+                onTap: () => _translateWithAi('₹2,450 received on PhonePe'),
+              ),
+              _QuickFeelPill(
+                emoji: '🤗',
+                label: 'Hug',
+                color: const Color(0xFFFF4D6D),
+                onTap: () => _translateWithAi('Miss you, sending a warm hug'),
+              ),
+              _QuickFeelPill(
+                emoji: '🚨',
+                label: 'SOS',
+                color: const Color(0xFFFF2E54),
+                onTap: () => _translateWithAi('Fire alarm! Leave building now'),
+              ),
+              _QuickFeelPill(
+                emoji: '✨',
+                label: 'AI Translate',
+                color: const Color(0xFF8B5CF6),
+                onTap: _openAiTranslatorSheet,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -598,71 +814,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           ),
           const SizedBox(height: 16),
 
-          // 2. HERO: Frameless 3D Gyroscopic Tactile Core (ZERO chatbox clutter!)
-          Column(
-            key: TourAnchors.pulseDial,
-            children: [
-              TactileCoreHero(
-                accentColor: aiAccent,
-                statusTag: _aiResult != null
-                    ? _aiResult!.emotionLabel
-                    : (settings.riderModeEnabled
-                        ? 'Rider Live'
-                        : (settings.quietEnabled ? 'VIP Only' : 'Sparsh AI')),
-                headline: _aiResult != null ? _aiResult!.touchName : 'Touch Ready',
-                subtitle: _aiResult != null
-                    ? '${_aiResult!.intentLabel} · ${_aiResult!.urgencyPercent}% AI priority'
-                    : 'Tap the 3D core or a quick pulse below to feel Sparsh',
-                pulseTrigger: _aiWavePulse,
-                onTapCore: () {
-                  setState(() => _aiWavePulse++);
-                  if (_aiResult != null) {
-                    _translateWithAi(_aiResult!.inputText);
-                  } else {
-                    _feelShieldTap();
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _QuickFeelPill(
-                      emoji: '🏍️',
-                      label: 'Turn',
-                      color: const Color(0xFF00D68F),
-                      onTap: () => _translateWithAi('Turn left in 50m'),
-                    ),
-                    _QuickFeelPill(
-                      emoji: '💳',
-                      label: 'UPI',
-                      color: const Color(0xFFF59E0B),
-                      onTap: () => _translateWithAi('₹2,450 received on PhonePe'),
-                    ),
-                    _QuickFeelPill(
-                      emoji: '🤗',
-                      label: 'Hug',
-                      color: const Color(0xFFFF4D6D),
-                      onTap: () => _translateWithAi('Miss you, sending a warm hug'),
-                    ),
-                    _QuickFeelPill(
-                      emoji: '🚨',
-                      label: 'SOS',
-                      color: const Color(0xFFFF2E54),
-                      onTap: () => _translateWithAi('Fire alarm! Leave building now'),
-                    ),
-                    _QuickFeelPill(
-                      emoji: '✨',
-                      label: 'AI Translate',
-                      color: const Color(0xFF8B5CF6),
-                      onTap: _openAiTranslatorSheet,
-                    ),
-                  ],
+          // 2. CUSTOMIZABLE HERO (3D Core | Shield Dial | AI Studio — chosen in Walkthrough or You!)
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            child: KeyedSubtree(
+              key: ValueKey('hero_${settings.heroStyle}'),
+              child: Container(
+                key: TourAnchors.pulseDial,
+                child: _buildHeroWidget(
+                  settings: settings,
+                  textTheme: textTheme,
+                  scheme: scheme,
+                  isDark: isDark,
+                  aiAccent: aiAccent,
+                  importantCount: importantCount,
+                  normalCount: _events
+                      .where((e) => e.urgency == Urgency.normal && !e.silenced)
+                      .length,
+                  silencedCount: silencedCount,
                 ),
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 14),
           SizedBox(

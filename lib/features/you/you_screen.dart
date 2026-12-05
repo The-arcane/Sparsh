@@ -147,6 +147,19 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                         ref.read(themeModeProvider.notifier).setMode(s.first),
                   ),
                   const SizedBox(height: 14),
+                  Text('Home Hero Style', style: textTheme.bodyMedium),
+                  const SizedBox(height: 6),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'core', label: Text('3D Core')),
+                      ButtonSegment(value: 'shield', label: Text('Shield')),
+                      ButtonSegment(value: 'ai', label: Text('AI Studio')),
+                    ],
+                    selected: {settings.heroStyle},
+                    onSelectionChanged: (sel) =>
+                        notifier.update(settings.copyWith(heroStyle: sel.first)),
+                  ),
+                  const SizedBox(height: 14),
                   Text('Touch Strength', style: textTheme.bodyMedium),
                   const SizedBox(height: 8),
                   SegmentedButton<double>(

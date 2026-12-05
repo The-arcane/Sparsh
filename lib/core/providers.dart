@@ -110,6 +110,7 @@ class SparshSettings {
     this.strengthScale = 1.0,
     this.expertMode = false,
     this.evaluatorMode = false,
+    this.heroStyle = 'core', // core | shield | ai
     this.alertsEnabled = true,
     this.mutePromos = true,
     this.quietEnabled = false,
@@ -126,6 +127,7 @@ class SparshSettings {
   final double strengthScale;
   final bool expertMode;
   final bool evaluatorMode;
+  final String heroStyle;
   final bool alertsEnabled;
   final bool mutePromos;
   final bool quietEnabled;
@@ -148,6 +150,7 @@ class SparshSettings {
     double? strengthScale,
     bool? expertMode,
     bool? evaluatorMode,
+    String? heroStyle,
     bool? alertsEnabled,
     bool? mutePromos,
     bool? quietEnabled,
@@ -164,6 +167,7 @@ class SparshSettings {
       strengthScale: strengthScale ?? this.strengthScale,
       expertMode: expertMode ?? this.expertMode,
       evaluatorMode: evaluatorMode ?? this.evaluatorMode,
+      heroStyle: heroStyle ?? this.heroStyle,
       alertsEnabled: alertsEnabled ?? this.alertsEnabled,
       mutePromos: mutePromos ?? this.mutePromos,
       quietEnabled: quietEnabled ?? this.quietEnabled,
@@ -217,6 +221,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
       strengthScale: prefs.getDouble('sparsh_strength_scale') ?? 1.0,
       expertMode: prefs.getBool('sparsh_expert_mode') ?? false,
       evaluatorMode: prefs.getBool('sparsh_evaluator_mode') ?? false,
+      heroStyle: prefs.getString('sparsh_hero_style') ?? 'core',
       alertsEnabled: prefs.getBool('sparsh_relay_active') ?? true,
       mutePromos: prefs.getBool('sparsh_relay_mute_promo') ?? true,
       quietEnabled: prefs.getBool('sparsh_quiet_enabled') ?? false,
@@ -238,6 +243,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
     await prefs.setDouble('sparsh_strength_scale', next.strengthScale);
     await prefs.setBool('sparsh_expert_mode', next.expertMode);
     await prefs.setBool('sparsh_evaluator_mode', next.evaluatorMode);
+    await prefs.setString('sparsh_hero_style', next.heroStyle);
     await prefs.setBool('sparsh_relay_active', next.alertsEnabled);
     await prefs.setBool('sparsh_relay_mute_promo', next.mutePromos);
     await prefs.setBool('sparsh_quiet_enabled', next.quietEnabled);

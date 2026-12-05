@@ -48,15 +48,15 @@ final List<_MagicStep> _kMagicSteps = [
     tabIndex: 0,
     anchor: TourAnchors.pulseDial,
     fallbackFractions: const Rect.fromLTRB(0.05, 0.14, 0.95, 0.48),
-    badge: 'PULSE · ON-DEVICE AI',
-    emoji: '✨',
-    title: 'Sparsh AI: Sentence → Touch',
+    badge: 'PULSE · PICK YOUR HERO',
+    emoji: '🌀',
+    title: 'Choose Your Home Hero Style!',
     body:
-        'Type or tap ANY English or Hinglish sentence ("Bhai gate pe aa", "Turn left 50m", "₹2,450 UPI") — Sparsh AI extracts intent, emotion & urgency and plays a live vibration!',
-    tip: 'Try tapping one of the prompt chips inside the glowing box right now!',
+        'Pick whichever home screen style you love best right now — 3D Tactile Core, Watch Shield Dial, or inline AI Studio! Watch it transform live above.',
+    tip: 'You can switch your Home Hero anytime in You → Personal.',
     accent: const Color(0xFFFF5A1F),
-    interactiveHint: 'Live interactive — tap inside the glowing box!',
-    samples: const [_SampleButton('Feel AI Pulse', IconicTouchId.chaChing)],
+    interactiveHint: 'Tap a style below to preview it live right now!',
+    samples: const [],
   ),
   _MagicStep(
     tabIndex: 0,
@@ -649,6 +649,38 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                             color: isDark ? Colors.white70 : Colors.black87,
                                           ),
                                         ),
+                                        if (_stepIndex == 0) ...[
+                                          const SizedBox(height: 8),
+                                          Builder(
+                                            builder: (_) {
+                                              final currentHero = ref.watch(
+                                                sparshSettingsProvider.select((s) => s.heroStyle),
+                                              );
+                                              return Wrap(
+                                                spacing: 6,
+                                                runSpacing: 6,
+                                                children: [
+                                                  for (final opt in const [
+                                                    ('core', '🌀 3D Core'),
+                                                    ('shield', '🛡️ Shield Dial'),
+                                                    ('ai', '✨ AI Studio'),
+                                                  ])
+                                                    ChoiceChip(
+                                                      visualDensity: VisualDensity.compact,
+                                                      label: Text(opt.$2),
+                                                      selected: currentHero == opt.$1,
+                                                      onSelected: (_) async {
+                                                        final s = ref.read(sparshSettingsProvider);
+                                                        await ref
+                                                            .read(sparshSettingsProvider.notifier)
+                                                            .update(s.copyWith(heroStyle: opt.$1));
+                                                      },
+                                                    ),
+                                                ],
+                                              );
+                                            },
+                                          ),
+                                        ],
                                         if (_step.samples.isNotEmpty) ...[
                                           const SizedBox(height: 8),
                                           Wrap(
