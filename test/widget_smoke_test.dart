@@ -57,7 +57,10 @@ List<String> _allVisibleTexts(WidgetTester tester) {
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({'sparsh_v2_setup_done': true});
+    SharedPreferences.setMockInitialValues({
+      'sparsh_v2_setup_done': true,
+      'sparsh_tour_completed': true,
+    });
   });
 
   for (final mode in [ThemeMode.dark, ThemeMode.light]) {

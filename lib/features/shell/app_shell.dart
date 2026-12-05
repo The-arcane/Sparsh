@@ -46,7 +46,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   Future<void> _maybeAutoStartTour() async {
     final prefs = await SharedPreferences.getInstance();
-    final onboarded = prefs.getBool('sparsh_onboarding_done') ?? false;
+    final onboarded = prefs.getBool('sparsh_v2_setup_done') ?? false;
     final tourDone = prefs.getBool('sparsh_tour_completed') ?? false;
     if (onboarded && !tourDone && mounted) {
       ref.read(activeTourProvider.notifier).state = true;

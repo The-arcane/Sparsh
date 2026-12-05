@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -101,6 +102,10 @@ class _GuidedSetupScreenState extends ConsumerState<GuidedSetupScreen> {
       // Never block entering Sparsh if native sync throws.
     }
     await ref.read(onboardingCompleteProvider.notifier).complete();
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('sparsh_tour_completed') != true) {
+      ref.read(activeTourProvider.notifier).state = true;
+    }
     if (mounted && Navigator.of(context).canPop()) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }

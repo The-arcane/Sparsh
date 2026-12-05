@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/providers.dart';
@@ -317,6 +318,7 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
   }
 
   void _goTo(int next) {
+    HapticFeedback.selectionClick();
     final clamped = next.clamp(0, _kMagicSteps.length - 1);
     final prevTab = _kMagicSteps[_stepIndex].tabIndex;
     final nextTab = _kMagicSteps[clamped].tabIndex;
@@ -529,13 +531,30 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                         ),
                       Flexible(
                         child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim,
-                            child: ScaleTransition(
-                              scale: Tween(begin: 0.95, end: 1.0).animate(anim),
-                              child: child,
-                            ),
+                          duration: const Duration(milliseconds: 320),
+                          transitionBuilder: (child, anim) => AnimatedBuilder(
+                            animation: anim,
+                            builder: (_, c) {
+                              final t = Curves.easeOutBack.transform(anim.value.clamp(0.0, 1.0));
+                              final tilt = (1.0 - t) * (popupBelow ? -0.18 : 0.18);
+                              return Opacity(
+                                opacity: anim.value.clamp(0.0, 1.0),
+                                child: Transform(
+                                  alignment: Alignment.center,
+                                  transform: Matrix4.identity()
+                                    ..setEntry(3, 2, 0.0014)
+                                    ..rotateX(tilt)
+                                    ..scaleByDouble(
+                                      0.94 + 0.06 * t,
+                                      0.94 + 0.06 * t,
+                                      1.0,
+                                      1.0,
+                                    ),
+                                  child: c,
+                                ),
+                              );
+                            },
+                            child: child,
                           ),
                           child: Container(
                             key: ValueKey(_stepIndex),

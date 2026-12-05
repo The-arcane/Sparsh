@@ -20,6 +20,7 @@ import '../life/focus_shield_screen.dart';
 import '../life/rider_mode_screen.dart';
 import '../life/safe_walk_screen.dart';
 import '../life/silent_alarm_screen.dart';
+import '../life/tactile_arcade_screen.dart';
 import '../pocket/pocket_mode_screen.dart';
 
 /// Tab 1 · PULSE — Frameless Editorial Control Deck (ZERO stacked pastel boxes).
@@ -950,6 +951,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
             child: ListView(
               scrollDirection: Axis.horizontal,
               children: [
+                _DockPill(
+                  icon: Icons.bolt_rounded,
+                  label: 'Tactile Lab',
+                  color: const Color(0xFF2DD4BF),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TactileArcadeScreen()),
+                  ),
+                ),
                 _DockPill(
                   anchorKey: TourAnchors.modeRider,
                   icon: Icons.two_wheeler_rounded,
