@@ -25,8 +25,8 @@ class AttentionShieldDial extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final total = importantCount + normalCount + silencedCount;
-    final minsSaved = (silencedCount * 1.5).round();
+    final feltCount = importantCount + normalCount;
+    final total = feltCount + silencedCount;
 
     return GestureDetector(
       onTap: onTapCenter,
@@ -46,52 +46,54 @@ class AttentionShieldDial extends StatelessWidget {
                 accent: accentColor,
               ),
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  shieldModeLabel.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.8,
-                    color: accentColor,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  silencedCount > 0 ? '$silencedCount' : '$total',
-                  style: TextStyle(
-                    fontSize: 44,
-                    fontWeight: FontWeight.w800,
-                    height: 1.0,
-                    letterSpacing: -1.5,
-                    color: isDark ? Colors.white : const Color(0xFF111114),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  silencedCount > 0
-                      ? 'Spam Blocked'
-                      : (total > 0 ? 'Alerts Felt' : 'Ready'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? const Color(0xFF9898A8) : const Color(0xFF5D5D69),
-                  ),
-                ),
-                if (minsSaved > 0) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    '~$minsSaved min saved',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF00D68F),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      shieldModeLabel.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.8,
+                        color: accentColor,
+                      ),
                     ),
-                  ),
-                ],
-              ],
+                    const SizedBox(height: 2),
+                    Text(
+                      total > 0 ? '$total' : '0',
+                      style: TextStyle(
+                        fontSize: 44,
+                        fontWeight: FontWeight.w800,
+                        height: 1.0,
+                        letterSpacing: -1.5,
+                        color: isDark ? Colors.white : const Color(0xFF111114),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      total > 0 ? 'Touches Felt' : 'Tap to Feel',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? const Color(0xFF9898A8) : const Color(0xFF5D5D69),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      silencedCount > 0 ? '$silencedCount quieted · tap pulse' : 'Eyes-free active',
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF00D68F),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),

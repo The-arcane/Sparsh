@@ -338,9 +338,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 ? 'Rider Mode active · Google Maps turns buzz in your pocket'
                 : (_listenerEnabled
                     ? (settings.quietEnabled
-                        ? 'VIP-Only Shield active · noisy apps silenced'
-                        : 'Attention Shield active · filtering spam automatically')
-                    : 'Enable Alert Access to silence spam & feel who matters'),
+                        ? 'VIP-Only Touch active · only close people & emergencies buzz'
+                        : 'Touch language active · feel who matters without looking')
+                    : 'Turn on Alert Access to feel every app & message by touch'),
             style: textTheme.bodyMedium,
           ),
           const SizedBox(height: 18),
@@ -353,8 +353,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               normalCount: normalCount,
               silencedCount: silencedCount,
               shieldModeLabel: settings.riderModeEnabled
-                  ? 'Rider'
-                  : (settings.quietEnabled ? 'Shielded' : 'Active'),
+                  ? 'Rider Live'
+                  : (settings.quietEnabled ? 'VIP Only' : 'Touch Live'),
               accentColor: shieldAccent,
               onTapCenter: _feelShieldTap,
             ),
@@ -363,8 +363,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           Row(
             children: [
               _MetricCol('$importantCount', 'Important', scheme.error),
-              _MetricCol('$normalCount', 'Normal', scheme.primary),
-              _MetricCol('$silencedCount', 'Silenced', const Color(0xFF00D68F)),
+              _MetricCol('$normalCount', 'Felt', scheme.primary),
+              _MetricCol('$silencedCount', 'Quieted', const Color(0xFF00D68F)),
             ],
           ),
           const SizedBox(height: 14),
@@ -375,12 +375,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               segments: const [
                 ButtonSegment(
                   value: false,
-                  icon: Icon(Icons.notifications_active_outlined, size: 17),
-                  label: Text('Smart Filter'),
+                  icon: Icon(Icons.vibration_rounded, size: 17),
+                  label: Text('All Touches'),
                 ),
                 ButtonSegment(
                   value: true,
-                  icon: Icon(Icons.shield_outlined, size: 17),
+                  icon: Icon(Icons.favorite_outline_rounded, size: 17),
                   label: Text('VIP Only'),
                 ),
               ],
