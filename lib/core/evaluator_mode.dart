@@ -96,18 +96,18 @@ class EvaluatorGuideItem {
 const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.pulseShield: EvaluatorGuideItem(
     topic: EvaluatorTopic.pulseShield,
-    title: 'Attention Shield & Smart Filter',
-    category: 'PULSE · DAILY VALUE',
-    rubricTag: 'Privacy · Offline AI',
+    title: 'Sparsh On-Device AI Translator',
+    category: 'PULSE · CORE AI INNOVATION',
+    rubricTag: 'On-Device NLP · HapticLang Composer',
     whatItDoes:
-        'Protects your attention by silently blocking promotional/coupon spam while letting VIPs, OTPs, and emergencies break through with distinct tactile signatures.',
+        'Turns any English or Hinglish sentence ("Turn left 50m", "Bhai gate pe aa", "₹2,450 PhonePe", "Fire alarm!") into structured intent, emotion, urgency %, and a live sculpted vibration — 100% offline!',
     howToTest: [
-      'Toggle Smart Filter / VIP Only on the top dial.',
-      'Tap the center of the Attention Shield dial to feel the live shield pulse.',
-      'Type "mute instagram" or "add Mom to VIP" in the Tell Sparsh bar below.',
+      'Tap any quick prompt chip or type your own English/Hinglish sentence and tap Feel.',
+      'Inspect the AI-detected Intent, Emotion, Urgency % & live waveform animation.',
+      'Toggle All vs VIP Only below to see real-time VIP timeline filtering.',
     ],
     underTheHood:
-        'Zero-isolate Kotlin NotificationListenerService with an on-device Multinomial Naive Bayes urgency classifier + per-app rules. Zero internet permission.',
+        'Combines Multinomial Naive Bayes urgency scoring, English/Hinglish semantic intent & emotion extraction, MapsNavParser, and dynamic HapticLang waveform synthesis — zero internet permission.',
     sampleTouch: IconicTouchId.chaChing,
     tabIndex: 0,
   ),

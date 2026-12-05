@@ -19,7 +19,6 @@ import 'package:sparsh/features/story/story_mode_screen.dart';
 import 'package:sparsh/features/today/today_screen.dart';
 import 'package:sparsh/features/touches/touches_screen.dart';
 import 'package:sparsh/features/you/you_screen.dart';
-import 'package:sparsh/widgets/attention_shield_dial.dart';
 import 'package:sparsh/widgets/breathing_torus_3d.dart';
 import 'package:sparsh/widgets/cinematic_intro.dart';
 import 'package:sparsh/widgets/interactive_3d_phone.dart';
@@ -69,7 +68,7 @@ void main() {
       expect(find.text('3D Studio'), findsOneWidget);
       expect(find.text('Canvas'), findsOneWidget);
       expect(find.text('Radar'), findsOneWidget);
-      expect(find.byType(AttentionShieldDial), findsOneWidget);
+      expect(find.text('Turn any sentence into touch'), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const RiderModeScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
@@ -287,7 +286,7 @@ void main() {
     expect(find.text('i'), findsOneWidget);
     await tester.tap(find.text('i'));
     await tester.pumpAndSettle();
-    expect(find.text('Attention Shield & Smart Filter'), findsOneWidget);
+    expect(find.text('Sparsh On-Device AI Translator'), findsOneWidget);
     expect(find.text('10-SECOND LIVE TEST'), findsOneWidget);
   });
 }

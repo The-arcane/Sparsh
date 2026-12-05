@@ -9,9 +9,10 @@ import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../hapticlang/rule_parser.dart';
 import '../../hapticlang/smart_reply.dart';
+import '../../hapticlang/sparsh_ai_translator.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
-import '../../widgets/attention_shield_dial.dart';
+import '../../widgets/touch_wave_canvas.dart';
 import '../life/breathe_screen.dart';
 import '../life/focus_shield_screen.dart';
 import '../life/rider_mode_screen.dart';
@@ -31,9 +32,13 @@ class TodayScreen extends ConsumerStatefulWidget {
 
 class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingObserver {
   final _tellCtrl = TextEditingController();
+  final _aiCtrl = TextEditingController();
+  final _aiTranslator = const SparshAiTranslator();
   List<NativeRelayEvent> _events = const [];
   bool _listenerEnabled = false;
   String? _tellFeedback;
+  SparshAiTranslation? _aiResult;
+  int _aiWavePulse = 0;
 
   static const _tellSuggestions = [
     'Ignore Swiggy offers',
@@ -53,6 +58,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _tellCtrl.dispose();
+    _aiCtrl.dispose();
     super.dispose();
   }
 
@@ -78,6 +84,31 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     final part = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
     final who = name.trim().isEmpty ? '' : ', ${name.trim()}';
     return '$part$who';
+  }
+
+  Future<void> _translateWithAi([String? overrideText]) async {
+    final text = (overrideText ?? _aiCtrl.text).trim();
+    if (text.isEmpty) return;
+    if (overrideText != null) _aiCtrl.text = overrideText;
+    FocusScope.of(context).unfocus();
+
+    final settings = ref.read(sparshSettingsProvider);
+    final result = _aiTranslator.translate(
+      rawInput: text,
+      classifier: settings.buildClassifier(),
+      tier: ref.read(effectiveTierProvider),
+      strengthScale: settings.strengthScale,
+    );
+    setState(() {
+      _aiResult = result;
+      _aiWavePulse++;
+    });
+    await playWithRipple(
+      ref,
+      result.pattern,
+      color: Color(result.accentHex),
+      isImportant: result.isUrgent,
+    );
   }
 
   Future<void> _feelShieldTap() async {
@@ -312,13 +343,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
 
     final importantCount =
         _events.where((e) => e.urgency == Urgency.high && !e.silenced).length;
-    final normalCount =
-        _events.where((e) => e.urgency == Urgency.normal && !e.silenced).length;
     final silencedCount = _events.where((e) => e.silenced).length;
-
-    final shieldAccent = (settings.quietEnabled || settings.riderModeEnabled)
-        ? const Color(0xFF00D68F)
-        : scheme.primary;
+    final vipEvents = _events.where((e) {
+      if (e.silenced) return false;
+      if (e.urgency == Urgency.high) return true;
+      final src = e.sourceLabel.toLowerCase();
+      return settings.favourites.any((f) => src.contains(f.toLowerCase()));
+    }).toList();
+    final visibleEvents = settings.quietEnabled ? vipEvents : _events;
+    final aiAccent = _aiResult != null ? Color(_aiResult!.accentHex) : scheme.primary;
 
     return RefreshIndicator(
       onRefresh: _refresh,
@@ -336,52 +369,198 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           Text(
             settings.riderModeEnabled
                 ? 'Rider Mode active · Google Maps turns buzz in your pocket'
-                : (_listenerEnabled
-                    ? (settings.quietEnabled
-                        ? 'VIP-Only Touch active · only close people & emergencies buzz'
-                        : 'Touch language active · feel who matters without looking')
-                    : 'Turn on Alert Access to feel every app & message by touch'),
+                : 'On-device AI turns any message, alert, or turn into physical touch',
             style: textTheme.bodyMedium,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
-          // 2. Frameless Floating Watch-Dial Hero (NO boxy pastel card!)
-          Center(
+          // 2. HERO: Sparsh On-Device AI Tactile Translator (English + Hinglish -> Live Touch)
+          Container(
             key: TourAnchors.pulseDial,
-            child: AttentionShieldDial(
-              importantCount: importantCount,
-              normalCount: normalCount,
-              silencedCount: silencedCount,
-              shieldModeLabel: settings.riderModeEnabled
-                  ? 'Rider Live'
-                  : (settings.quietEnabled ? 'VIP Only' : 'Touch Live'),
-              accentColor: shieldAccent,
-              onTapCenter: _feelShieldTap,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF12121A) : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: aiAccent.withValues(alpha: isDark ? 0.5 : 0.45),
+                width: 1.4,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: aiAccent.withValues(alpha: isDark ? 0.16 : 0.10),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              _MetricCol('$importantCount', 'Important', scheme.error),
-              _MetricCol('$normalCount', 'Felt', scheme.primary),
-              _MetricCol('$silencedCount', 'Quieted', const Color(0xFF00D68F)),
-            ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: aiAccent.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome_rounded, size: 13, color: aiAccent),
+                          const SizedBox(width: 5),
+                          Text(
+                            'SPARSH AI · ON-DEVICE',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                              color: aiAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (_aiResult != null)
+                      Text(
+                        '${_aiResult!.urgencyPercent}% urgency',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: aiAccent,
+                        ),
+                      )
+                    else
+                      Text(
+                        'English & Hinglish',
+                        style: textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text('Turn any sentence into touch', style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _aiCtrl,
+                        textInputAction: TextInputAction.send,
+                        onSubmitted: (_) => _translateWithAi(),
+                        decoration: InputDecoration(
+                          hintText: 'Try "Bhai gate pe aa" or "Turn left 50m"',
+                          isDense: true,
+                          filled: true,
+                          fillColor: scheme.surfaceContainerHighest,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: aiAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => _translateWithAi(),
+                      child: const Text('Feel'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 9),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final prompt in SparshAiTranslator.demoPrompts)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            visualDensity: VisualDensity.compact,
+                            label: Text(prompt, style: const TextStyle(fontSize: 11.5)),
+                            onPressed: () => _translateWithAi(prompt),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TouchWaveCanvas(
+                  color: aiAccent,
+                  intensity: _aiResult == null ? 0.35 : (_aiResult!.isUrgent ? 0.95 : 0.65),
+                  pulseTrigger: _aiWavePulse,
+                  height: 54,
+                ),
+                if (_aiResult != null) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _AiBadge(_aiResult!.intentLabel, aiAccent),
+                      _AiBadge(_aiResult!.emotionLabel, const Color(0xFF8B5CF6)),
+                      _AiBadge(_aiResult!.touchName, const Color(0xFF00D68F)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(_aiResult!.summaryLine, style: textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => _translateWithAi(_aiResult!.inputText),
+                          icon: const Icon(Icons.vibration_rounded, size: 16),
+                          label: const Text('Feel Again'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => ref
+                              .read(relayBridgeProvider)
+                              .shareFeeling(_aiResult!.invisibleShareText),
+                          icon: const Icon(Icons.share_rounded, size: 16),
+                          label: const Text('Share Touch'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           SizedBox(
             key: TourAnchors.pulseFilter,
             width: double.infinity,
             child: SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: false,
-                  icon: Icon(Icons.vibration_rounded, size: 17),
-                  label: Text('All Touches'),
+                  icon: const Icon(Icons.vibration_rounded, size: 17),
+                  label: Text('All (${_events.length})'),
                 ),
                 ButtonSegment(
                   value: true,
-                  icon: Icon(Icons.favorite_outline_rounded, size: 17),
-                  label: Text('VIP Only'),
+                  icon: const Icon(Icons.favorite_outline_rounded, size: 17),
+                  label: Text('VIP Only (${vipEvents.length})'),
                 ),
               ],
               selected: {settings.quietEnabled},
@@ -489,12 +668,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
             ],
           ),
           const SizedBox(height: 6),
+          if (_events.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                settings.quietEnabled
+                    ? '✨ AI Digest: Showing ${vipEvents.length} VIP & urgent alerts (${_events.length - vipEvents.length} others hidden)'
+                    : '✨ AI Digest: $importantCount urgent · $silencedCount promo alerts auto-quieted',
+                style: textTheme.bodySmall?.copyWith(
+                  color: const Color(0xFF00D68F),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
 
-          if (_events.isEmpty)
+          if (visibleEvents.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Text(
-                'As WhatsApp, Gmail, Google Maps, or promo alerts arrive, Sparsh automatically filters spam and logs every decision here.',
+                settings.quietEnabled
+                    ? 'No VIP or urgent alerts right now — add Mom, Dad, or close friends in You → VIP People.'
+                    : 'As WhatsApp, Gmail, Google Maps, or UPI alerts arrive, Sparsh translates them into touch and logs them here.',
                 style: textTheme.bodyMedium,
               ),
             )
@@ -509,19 +703,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               ),
               child: Column(
                 children: [
-                  for (var i = 0; i < _events.take(10).length; i++) ...[
+                  for (var i = 0; i < visibleEvents.take(10).length; i++) ...[
                     if (i > 0) const Divider(height: 1),
                     _HairlineAlertRow(
-                      event: _events[i],
-                      onFeel: () => _feelEvent(_events[i]),
+                      event: visibleEvents[i],
+                      onFeel: () => _feelEvent(visibleEvents[i]),
                       onThumbsUp: () {
                         HapticFeedback.lightImpact();
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Saved — Sparsh will keep doing that!')),
                         );
                       },
-                      onThumbsDown: () => _showTeachSheet(_events[i]),
-                      onReply: (r) => _sendQuickReply(_events[i], r),
+                      onThumbsDown: () => _showTeachSheet(visibleEvents[i]),
+                      onReply: (r) => _sendQuickReply(visibleEvents[i], r),
                     ),
                   ],
                 ],
@@ -597,23 +791,27 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   }
 }
 
-class _MetricCol extends StatelessWidget {
-  const _MetricCol(this.value, this.label, this.color);
-  final String value;
+class _AiBadge extends StatelessWidget {
+  const _AiBadge(this.label, this.color);
   final String label;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: color),
-          ),
-          Text(label, style: Theme.of(context).textTheme.bodyMedium),
-        ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
       ),
     );
   }
