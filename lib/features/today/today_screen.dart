@@ -9,8 +9,11 @@ import '../../hapticlang/rule_parser.dart';
 import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
-import '../../widgets/constellation_orb.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/interactive_3d_phone.dart';
+import '../life/breathe_screen.dart';
+import '../life/focus_shield_screen.dart';
+import '../life/safe_walk_screen.dart';
 import '../pocket/pocket_mode_screen.dart';
 
 class TodayScreen extends ConsumerStatefulWidget {
@@ -27,13 +30,17 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   int _orbPulse = 0;
   int _orbDemoIdx = 0;
   String? _tellFeedback;
+  Color _phoneAccent = const Color(0xFFFFB020);
+  String _phoneEmoji = '✨';
+  String _phoneLabel = 'Tap or Drag 3D';
+  bool _phoneUrgent = false;
 
   static const _orbCycle = [
-    (IconicTouchId.hug, AlertImportance.important, 'VIP Hug — Mom or close family'),
-    (IconicTouchId.bubblePop, AlertImportance.normal, 'Bubble Pop — WhatsApp chat'),
-    (IconicTouchId.envelopeWave, AlertImportance.normal, 'Envelope Wave — Gmail'),
-    (IconicTouchId.chaChing, AlertImportance.important, 'Cha-Ching — UPI / Bank'),
-    (IconicTouchId.doorbell, AlertImportance.normal, 'Doorbell — Delivery at door'),
+    (IconicTouchId.hug, AlertImportance.important, '🤗', 'VIP Hug', Color(0xFFFFB020)),
+    (IconicTouchId.bubblePop, AlertImportance.normal, '💬', 'WhatsApp', Color(0xFF25D366)),
+    (IconicTouchId.envelopeWave, AlertImportance.normal, '✉️', 'Gmail Wave', Color(0xFFEA4335)),
+    (IconicTouchId.chaChing, AlertImportance.important, '💰', 'UPI Coins', Color(0xFF8B5CF6)),
+    (IconicTouchId.doorbell, AlertImportance.normal, '🔔', 'Doorbell', Color(0xFFFC8019)),
   ];
 
   static const _tellSuggestions = [
@@ -84,8 +91,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
 
   Future<void> _feelOrb() async {
     final settings = ref.read(sparshSettingsProvider);
-    final (touch, imp, _) = _orbCycle[_orbDemoIdx];
-    final spec = iconicTouchById(touch);
+    final (touch, imp, emoji, label, color) = _orbCycle[_orbDemoIdx];
     final pat = ref.read(iconicCompilerProvider).compile(
           touch: touch,
           importance: imp,
@@ -95,11 +101,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     setState(() {
       _orbPulse++;
       _orbDemoIdx = (_orbDemoIdx + 1) % _orbCycle.length;
+      _phoneAccent = color;
+      _phoneEmoji = emoji;
+      _phoneLabel = label;
+      _phoneUrgent = imp == AlertImportance.important;
     });
     await playWithRipple(
       ref,
       pat,
-      color: Color(spec.accentHex),
+      color: color,
       isImportant: imp == AlertImportance.important,
     );
   }
@@ -294,7 +304,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           tier: ref.read(effectiveTierProvider),
           strengthScale: ref.read(sparshSettingsProvider).strengthScale,
         );
-    setState(() => _orbPulse++);
+    setState(() {
+      _orbPulse++;
+      _phoneAccent = app.color;
+      _phoneEmoji = app.emoji;
+      _phoneLabel = app.name;
+      _phoneUrgent = isUrg;
+    });
     await playWithRipple(ref, pat, color: app.color, isImportant: isUrg);
     await Future<void>.delayed(const Duration(milliseconds: 700));
     await _refresh();
@@ -417,123 +433,113 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
         _events.where((e) => e.urgency == Urgency.normal && !e.silenced).length;
     final silencedCount = _events.where((e) => e.silenced).length;
 
-    final activeIdx = (_orbPulse == 0)
-        ? 0
-        : (_orbDemoIdx - 1 + _orbCycle.length) % _orbCycle.length;
-    final (_, activeImp, activeCaption) = _orbCycle[activeIdx];
-
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
         children: [
-          // 1. Warm Human Greeting + Pocket Mode button
+          // 1. Warm Editorial Greeting + Live Sensing Status
+          Text(_greeting(settings.userName), style: textTheme.headlineMedium),
+          const SizedBox(height: 4),
+          Text(
+            _listenerEnabled
+                ? (settings.quietEnabled
+                    ? 'Focus / Quiet Shield active · VIP emergencies only'
+                    : 'Your phone’s sixth sense is active')
+                : 'Drag or tap the 3D phone to feel Sparsh',
+            style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 10),
+
+          // 2. Hero Interactive 3D Smartphone Hardware Twin (Drag in 3D + Synced Shockwaves!)
+          Interactive3DPhone(
+            accentColor: _phoneAccent,
+            badgeEmoji: _phoneEmoji,
+            badgeLabel: _phoneLabel,
+            pulseTrigger: _orbPulse,
+            isUrgent: _phoneUrgent,
+            height: 232,
+            onTap: _feelOrb,
+            onLongPress: _feelTime,
+            onDoubleTap: _feelBattery,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Drag to rotate in 3D · Tap to feel · Hold for Time',
+            style: textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              _StatPill(label: '$importantCount Important', color: scheme.error),
+              _StatPill(label: '$normalCount Normal', color: scheme.primary),
+              _StatPill(label: '$silencedCount Silenced 🔕', color: scheme.secondary),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // 2a. Daily Superpowers — 2x2 Spatial Bento Grid (10,000-User Everyday Utility!)
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_greeting(settings.userName), style: textTheme.headlineMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      _listenerEnabled
-                          ? (settings.quietEnabled
-                              ? 'Quiet hours on · only Important alerts buzz'
-                              : 'Sparsh is quietly feeling your alerts')
-                          : 'Tap below to let Sparsh feel your alerts',
-                      style: textTheme.bodyMedium,
-                    ),
-                  ],
+                child: _BentoPowerCard(
+                  emoji: '🎯',
+                  title: 'Focus Shield',
+                  subtitle: 'Block spam, stay in flow',
+                  color: const Color(0xFF8B5CF6),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FocusShieldScreen()),
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Semantics(
-                button: true,
-                label: 'Open eyes-free Pocket Mode',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => PocketModeScreen(events: _events),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: scheme.primary.withValues(alpha: 0.45)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.visibility_off_rounded, size: 17, color: scheme.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Pocket',
-                          style: textTheme.labelLarge?.copyWith(color: scheme.primary),
-                        ),
-                      ],
-                    ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _BentoPowerCard(
+                  emoji: '🧘',
+                  title: 'Breathe 3D',
+                  subtitle: 'Eyes-closed calm waves',
+                  color: const Color(0xFF2DD4BF),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BreatheScreen()),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // 2. "Your Day as a Constellation" Hero Orb Card
-          GlassCard(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            child: Column(
-              children: [
-                ConstellationOrb(
-                  events: _events,
-                  pulseTrigger: _orbPulse,
-                  isUrgent: _orbPulse > 0 && activeImp == AlertImportance.important,
-                  onTapOrb: _feelOrb,
-                  onLongPressTime: _feelTime,
-                  onDoubleTapBattery: _feelBattery,
-                  onTapEventDot: _feelEvent,
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _BentoPowerCard(
+                  emoji: '🛡️',
+                  title: 'Safe Walk',
+                  subtitle: 'Silent SOS & GPS check',
+                  color: const Color(0xFFFF4D6D),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SafeWalkScreen()),
+                  ),
                 ),
-                Text(
-                  _orbPulse == 0 ? 'Tap the orb to feel a touch' : activeCaption,
-                  style: textTheme.titleMedium,
-                  textAlign: TextAlign.center,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _BentoPowerCard(
+                  emoji: '🕶️',
+                  title: 'Pocket Pad',
+                  subtitle: 'Reply without looking',
+                  color: const Color(0xFFFFB020),
+                  onTap: () {
+                    HapticFeedback.mediumImpact();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => PocketModeScreen(events: _events)),
+                    );
+                  },
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Hold for Time · Double-tap for Battery',
-                  style: textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                // Real Daily Summary Pills (zero fake numbers)
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    _StatPill(
-                      label: '$importantCount Important',
-                      color: scheme.error,
-                    ),
-                    _StatPill(
-                      label: '$normalCount Normal',
-                      color: scheme.primary,
-                    ),
-                    _StatPill(
-                      label: '$silencedCount Silenced 🔕',
-                      color: scheme.secondary,
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 14),
 
@@ -840,6 +846,58 @@ class _DemoAppChip extends StatelessWidget {
             Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _BentoPowerCard extends StatelessWidget {
+  const _BentoPowerCard({
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return GlassCard(
+      accentColor: color,
+      radius: 22,
+      padding: const EdgeInsets.all(14),
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(emoji, style: const TextStyle(fontSize: 20)),
+              ),
+              Icon(Icons.arrow_outward_rounded, size: 17, color: color),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(title, style: textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 2),
+          Text(subtitle, style: textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
       ),
     );
   }

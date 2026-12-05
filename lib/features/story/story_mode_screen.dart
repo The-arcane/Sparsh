@@ -5,7 +5,7 @@ import '../../core/providers.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/tactile_orb_3d.dart';
+import '../../widgets/interactive_3d_phone.dart';
 
 /// 60-second interactive Story Mode for live judging & demo recordings.
 /// Clearly labelled DEMO so it never pretends to be real study data.
@@ -130,32 +130,48 @@ class _StoryModeScreenState extends ConsumerState<StoryModeScreen> {
                     ),
                   ],
                 ),
-                const Spacer(),
-                TactileOrb3D(
-                  size: 190,
-                  isUrgent: imp == AlertImportance.important,
-                  pulseTrigger: _pulse,
-                  onTap: _playCurrent,
-                  semanticLabel: btnText,
-                ),
-                const SizedBox(height: 20),
-                GlassCard(
-                  accentColor: color,
-                  child: Column(
-                    children: [
-                      Text(title, style: textTheme.headlineSmall, textAlign: TextAlign.center),
-                      const SizedBox(height: 10),
-                      Text(body, style: textTheme.bodyLarge, textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: _playCurrent,
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        label: Text(btnText),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Interactive3DPhone(
+                            accentColor: color,
+                            badgeEmoji: _step == 0
+                                ? '📱'
+                                : (_step == 1
+                                    ? '💰'
+                                    : (_step == 2 ? '🤗' : (_step == 3 ? '❤️' : '🔔'))),
+                            badgeLabel: 'Sparsh 3D',
+                            isUrgent: imp == AlertImportance.important,
+                            pulseTrigger: _pulse,
+                            height: 196,
+                            onTap: _playCurrent,
+                          ),
+                          const SizedBox(height: 14),
+                          GlassCard(
+                            accentColor: color,
+                            child: Column(
+                              children: [
+                                Text(title,
+                                    style: textTheme.headlineSmall, textAlign: TextAlign.center),
+                                const SizedBox(height: 10),
+                                Text(body, style: textTheme.bodyLarge, textAlign: TextAlign.center),
+                                const SizedBox(height: 14),
+                                OutlinedButton.icon(
+                                  onPressed: _playCurrent,
+                                  icon: const Icon(Icons.play_arrow_rounded),
+                                  label: Text(btnText),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Row(
                   children: [
                     if (_step > 0)

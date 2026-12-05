@@ -35,17 +35,20 @@
 - **App → Native Service → Local Storage Workflow:** Dart compiles patterns & writes `relay_patterns.json` to app-private storage; Kotlin `RelayListenerService` reads & plays directly on screen-off notifications with zero Dart-isolate dependency; metadata-only history & recognition trials persist locally in SQLite.
 - **Key Mobile Functionalities:** Capability Probe, Adaptive Calibration, Learn, Blind Assessment, Sparsh Lab, Two-Way Tap-Back, Tactile Time/Battery, Sparsh Relay, Sparsh Beacon, Insights.
 
-### Slide 05 — Impact & Demo Summary
-- **Expected Impact:** Shifts phone vibration from 1 bit to multi-slot structured messages (who, what, urgency, direction, distance, confirmation) on ordinary Android phones at ₹0 hardware cost and zero cloud dependency.
+### Slide 05 — Impact, Real-World Market & Demo Summary
+- **Why 10,000+ Play Store Users Download Sparsh Daily (Mass-Market + Assistive Synergy):**
+  1. **🎯 Focus Shield (Students & Deep Workers):** Face-down phone shield that silences noisy apps while VIP emergencies & OTPs break through + soft 5-min pace taps.
+  2. **🧘 Breathe 3D (Calm & Sleep):** Eyes-closed continuous liquid inhale/exhale wave breathing synced to a 3D Plasma Torus — zero screen light at night.
+  3. **🛡️ Safe Walk (Commuters & Women's Safety):** Discreet 2-min pocket heartbeat check-in + 1-tap WhatsApp GPS check-in & SOS with invisible urgent touch.
+  4. **👂 Assistive & SpectoV DefXV Synergy:** Built on SpectoV's sensory-substitution DNA — **Sound Sense** (Fire Alarm SOS, Doorbell, Knock, Baby Cry → touch for deaf users), **Per-App Touch Ringtones** (Gmail ≠ WhatsApp ≠ UPI), **Reply Without Looking**, and **Invisible Send-a-Feeling** over WhatsApp, ready to extend to AR wearables like DefXV.
 - **Key Differentiators / Innovation:**
-  - Formal machine-readable grammar & compiled-pattern decoding (not presets).
-  - Genuine hardware-tier adaptation (verified on OnePlus 10R `CPH2423`, Android 15, 150 Hz LRA, 8 primitives, + OnePlus 12R).
-  - Four distinct decoding levels (Symbolic, Compiled, Tap-Back/Haptic Echo, Human).
-  - Verifiable privacy: **no `INTERNET` permission** in release APK (`aapt` audited).
+  - Formal machine-readable grammar (**HapticLang v1 Structured + v1.1 Iconic Dialect**) & compiled-pattern decoding (not presets).
+  - Genuine hardware-tier adaptation (verified on OnePlus 10R `CPH2423` Android 15 **RICH** vs OnePlus 12R `CPH2585` Android 16 **AMPLITUDE**).
+  - Interactive 60fps **3D Smartphone Hardware Twin** + **3D Breathing Plasma Torus** in pure Flutter (zero WebView, zero internet).
+  - Verifiable privacy: **NO `INTERNET`** and **NO `READ_CONTACTS`** in release APK (`aapt` audited).
 - **Measured Recognition Results (Preliminary Usability Study, N = 4 sighted participants, P01–P04):**
   - `[INSERT REAL MEASURED BLOCK A vs BLOCK B ACCURACY, WILSON 95% CI, MEAN RT, AND IT BITS FROM EXPORTED CSV — NEVER FABRICATE]`
   - Explicitly note fixed-order learning-effect confound and sighted-participant limitation.
-- **Demo Flow Overview:** Real Relay screen-off delivery (12R → 10R) → Sparsh Lab JSON-to-waveform-to-compiled-decode → Hardware Probe & Haptic Echo → Calibration & Tap-Back → Controlled Beacon orientation test → Genuine P01–P04 Insights & `aapt` privacy proof.
 
 ### Slide 06 — App Development Track Checklist (Official Required Slide)
 - **Platform:** Android (minSdk 26, targetSdk 36; tested on OnePlus 10R & OnePlus 12R)

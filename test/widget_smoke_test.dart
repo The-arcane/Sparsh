@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sparsh/core/theme.dart';
 import 'package:sparsh/features/feelings/feelings_screen.dart';
+import 'package:sparsh/features/life/breathe_screen.dart';
+import 'package:sparsh/features/life/focus_shield_screen.dart';
+import 'package:sparsh/features/life/safe_walk_screen.dart';
 import 'package:sparsh/features/pocket/pocket_mode_screen.dart';
 import 'package:sparsh/features/sense/sense_screen.dart';
 import 'package:sparsh/features/setup/guided_setup_screen.dart';
@@ -12,8 +15,9 @@ import 'package:sparsh/features/story/story_mode_screen.dart';
 import 'package:sparsh/features/today/today_screen.dart';
 import 'package:sparsh/features/touches/touches_screen.dart';
 import 'package:sparsh/features/you/you_screen.dart';
+import 'package:sparsh/widgets/breathing_torus_3d.dart';
 import 'package:sparsh/widgets/cinematic_intro.dart';
-import 'package:sparsh/widgets/constellation_orb.dart';
+import 'package:sparsh/widgets/interactive_3d_phone.dart';
 
 Widget _wrap(
   Widget child, {
@@ -38,7 +42,6 @@ Widget _wrap(
   );
 }
 
-/// Collects all visible Text widget strings in the current tree.
 List<String> _allVisibleTexts(WidgetTester tester) {
   return tester
       .widgetList<Text>(find.byType(Text))
@@ -53,7 +56,7 @@ void main() {
   });
 
   for (final mode in [ThemeMode.dark, ThemeMode.light]) {
-    testWidgets('Renders all Sparsh 2.0 consumer screens cleanly in ${mode.name} mode',
+    testWidgets('Renders all Sparsh 2.2 spatial 3D & life screens cleanly in ${mode.name} mode',
         (tester) async {
       await tester.pumpWidget(_wrap(const AppShell(), mode: mode));
       await tester.pump(const Duration(milliseconds: 300));
@@ -61,7 +64,20 @@ void main() {
       expect(find.text('Touches'), findsOneWidget);
       expect(find.text('Feelings'), findsOneWidget);
       expect(find.text('Sense'), findsOneWidget);
-      expect(find.byType(ConstellationOrb), findsOneWidget);
+      expect(find.byType(Interactive3DPhone), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(const FocusShieldScreen(), mode: mode));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Focus Shield'), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(const BreatheScreen(), mode: mode));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Breathe by Touch'), findsOneWidget);
+      expect(find.byType(BreathingTorus3D), findsOneWidget);
+
+      await tester.pumpWidget(_wrap(const SafeWalkScreen(), mode: mode));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Safe Walk'), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const Scaffold(body: TouchesScreen()), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
@@ -93,12 +109,11 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -700));
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Expert Mode'), findsOneWidget);
-      // Expert Mode is OFF by default so research tools are hidden from everyday users
       expect(find.text('Sparsh Lab'), findsNothing);
     });
   }
 
-  testWidgets('Automated NO-JARGON audit across all consumer screens', (tester) async {
+  testWidgets('Automated NO-JARGON audit across all 11 consumer screens', (tester) async {
     final banned = RegExp(
       r'\b(HapticLang|Naive|Bayes|Level B|Relay|Beacon|P01|P02|Calibrate|Assessment)\b|µs',
       caseSensitive: false,
@@ -106,6 +121,9 @@ void main() {
 
     final screens = <String, Widget>{
       'TodayScreen': const Scaffold(body: TodayScreen()),
+      'FocusShieldScreen': const FocusShieldScreen(),
+      'BreatheScreen': const BreatheScreen(),
+      'SafeWalkScreen': const SafeWalkScreen(),
       'TouchesScreen': const Scaffold(body: TouchesScreen()),
       'FeelingsScreen': const Scaffold(body: FeelingsScreen()),
       'SenseScreen': const Scaffold(body: SenseScreen()),
