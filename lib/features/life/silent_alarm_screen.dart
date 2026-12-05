@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../platform/haptic_bridge.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/spec.dart';
 import '../../widgets/aurora_background.dart';
@@ -19,6 +20,7 @@ class SilentAlarmScreen extends ConsumerStatefulWidget {
 }
 
 class _SilentAlarmScreenState extends ConsumerState<SilentAlarmScreen> {
+  late final HapticBridge _haptics;
   TimeOfDay _wakeTime = const TimeOfDay(hour: 7, minute: 0);
   bool _armed = false;
   bool _ringing = false;
@@ -28,9 +30,16 @@ class _SilentAlarmScreenState extends ConsumerState<SilentAlarmScreen> {
   Timer? _rampTimer;
 
   @override
+  void initState() {
+    super.initState();
+    _haptics = ref.read(hapticBridgeProvider);
+  }
+
+  @override
   void dispose() {
     _checkTimer?.cancel();
     _rampTimer?.cancel();
+    _haptics.cancel();
     super.dispose();
   }
 

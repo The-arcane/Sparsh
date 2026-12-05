@@ -180,4 +180,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Pulse'), findsOneWidget);
   });
+
+  testWidgets('BreatheScreen runs 4 distinct phases (Inhale -> Hold -> Exhale -> Rest -> Cycle 2)',
+      (tester) async {
+    await tester.pumpWidget(_wrap(const BreatheScreen()));
+    await tester.pump();
+    expect(find.text('Ready to breathe'), findsOneWidget);
+
+    await tester.tap(find.text('Start Eyes-Closed Breathing'));
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(find.text('Breathe In…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 4200));
+    expect(find.text('Hold Still…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 4200));
+    expect(find.text('Breathe Out…'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 4200));
+    expect(find.text('Rest…'), findsOneWidget);
+
+    // Advances cleanly into Cycle 2 Inhale after the 2s silent Rest pause
+    await tester.pump(const Duration(milliseconds: 2000));
+    expect(find.text('Breathe In…'), findsOneWidget);
+    expect(find.textContaining('1 calm cycle completed'), findsOneWidget);
+
+    // Stop cleanly so no pending timers remain
+    await tester.tap(find.text('Stop Session'));
+    await tester.pump();
+  });
 }

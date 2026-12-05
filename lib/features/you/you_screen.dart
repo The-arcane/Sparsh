@@ -252,6 +252,27 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                     subtitle: const Text(
                       'Zero internet permission · Zero contacts permission · Messages stay in memory only.',
                     ),
+                    trailing: const Icon(Icons.info_outline_rounded, size: 20),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        title: const Text('Privacy & Data Safety'),
+                        content: const Text(
+                          'Sparsh is built with zero internet access and zero cloud servers.\n\n'
+                          '• Data collected: None\n'
+                          '• Data shared with third parties: None\n'
+                          '• Notifications & Sound Sense audio: Processed live in phone memory only, never uploaded or saved.\n'
+                          '• Location (Find My Way / Safe Walk): Used only when you open those tools.\n'
+                          '• One-tap wipe: Delete Everything erases all local preferences and history immediately.',
+                        ),
+                        actions: [
+                          FilledButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            child: const Text('Got it'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
