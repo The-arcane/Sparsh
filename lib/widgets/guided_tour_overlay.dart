@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -477,29 +478,38 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                   color: Colors.transparent,
                   child: Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF101018).withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: _step.accent.withValues(alpha: 0.85)),
-                        ),
-                        child: Text(
-                          'WALKTHROUGH · ${_stepIndex + 1} / ${_kMagicSteps.length}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
-                            color: _step.accent,
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF101018).withValues(alpha: 0.92),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: _step.accent.withValues(alpha: 0.85)),
+                            ),
+                            child: Text(
+                              'WALKTHROUGH · ${_stepIndex + 1} / ${_kMagicSteps.length}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.9,
+                                color: _step.accent,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       TextButton(
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: const Color(0xFF101018).withValues(alpha: 0.88),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(999),
                             side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
@@ -511,6 +521,7 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                       const SizedBox(width: 6),
                       IconButton(
                         tooltip: 'End Walkthrough',
+                        visualDensity: VisualDensity.compact,
                         style: IconButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: const Color(0xFF101018).withValues(alpha: 0.88),
@@ -814,11 +825,14 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                                       backgroundColor: const Color(0xFFF59E0B),
                                                       foregroundColor: Colors.black,
                                                     ),
-                                                    onPressed: () async {
+                                                    onPressed: () {
                                                       final s = ref.read(sparshSettingsProvider);
-                                                      await ref
-                                                          .read(sparshSettingsProvider.notifier)
-                                                          .update(s.copyWith(evaluatorMode: true));
+                                                      unawaited(
+                                                        ref
+                                                            .read(sparshSettingsProvider.notifier)
+                                                            .update(s.copyWith(evaluatorMode: true))
+                                                            .catchError((_) {}),
+                                                      );
                                                       widget.onComplete();
                                                     },
                                                     icon: const Icon(Icons.science_rounded,
@@ -868,15 +882,19 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                       TextButton.icon(
                                         style: TextButton.styleFrom(
                                           visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          minimumSize: Size.zero,
                                         ),
                                         onPressed: () => _goTo(_stepIndex - 1),
-                                        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                                        icon: const Icon(Icons.arrow_back_rounded, size: 15),
                                         label: const Text('Back'),
                                       )
                                     else
                                       TextButton(
                                         style: TextButton.styleFrom(
                                           visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          minimumSize: Size.zero,
                                         ),
                                         onPressed: widget.onComplete,
                                         child: const Text('End Tour'),
@@ -886,50 +904,64 @@ class _GuidedTourOverlayState extends ConsumerState<GuidedTourOverlay>
                                       TextButton(
                                         style: TextButton.styleFrom(
                                           visualDensity: VisualDensity.compact,
+                                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                                          minimumSize: Size.zero,
                                         ),
                                         onPressed: widget.onComplete,
                                         child: const Text('End'),
                                       ),
                                       const SizedBox(width: 4),
-                                      FilledButton.icon(
-                                        style: FilledButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          backgroundColor: _step.accent,
-                                          foregroundColor: Colors.white,
+                                      Flexible(
+                                        child: FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                            visualDensity: VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                                            backgroundColor: _step.accent,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                          onPressed: () => _goTo(_stepIndex + 1),
+                                          icon: Icon(
+                                            _step.isNavTransition
+                                                ? Icons.open_in_new_rounded
+                                                : Icons.arrow_forward_rounded,
+                                            size: 15,
+                                          ),
+                                          label: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              _step.isNavTransition ? 'Open Tab' : 'Next',
+                                              maxLines: 1,
+                                            ),
+                                          ),
                                         ),
-                                        onPressed: () => _goTo(_stepIndex + 1),
-                                        icon: Icon(
-                                          _step.isNavTransition
-                                              ? Icons.open_in_new_rounded
-                                              : Icons.arrow_forward_rounded,
-                                          size: 16,
-                                        ),
-                                        label:
-                                            Text(_step.isNavTransition ? 'Open Tab' : 'Next'),
                                       ),
                                     ] else ...[
                                       if (widget.onOpenProfile != null) ...[
                                         OutlinedButton(
                                           style: OutlinedButton.styleFrom(
                                             visualDensity: VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(horizontal: 10),
                                           ),
                                           onPressed: () {
                                             widget.onComplete();
                                             widget.onOpenProfile!();
                                           },
-                                          child: const Text('Open Profile'),
+                                          child: const Text('Profile'),
                                         ),
                                         const SizedBox(width: 6),
                                       ],
-                                      FilledButton.icon(
-                                        style: FilledButton.styleFrom(
-                                          visualDensity: VisualDensity.compact,
-                                          backgroundColor: _step.accent,
-                                          foregroundColor: Colors.white,
+                                      Flexible(
+                                        child: FilledButton.icon(
+                                          style: FilledButton.styleFrom(
+                                            visualDensity: VisualDensity.compact,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                                            backgroundColor: _step.accent,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                          onPressed: widget.onComplete,
+                                          icon: const Icon(Icons.check_rounded, size: 16),
+                                          label: const Text('Done'),
                                         ),
-                                        onPressed: widget.onComplete,
-                                        icon: const Icon(Icons.check_rounded, size: 16),
-                                        label: const Text('Done'),
                                       ),
                                     ],
                                   ],

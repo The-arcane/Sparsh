@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../hapticlang/feeling_codec.dart';
 import '../hapticlang/sparsh_ai_translator.dart';
 import '../hapticlang/spec.dart';
+import '../platform/haptic_bridge.dart';
 import 'evaluator_mode.dart';
 import 'providers.dart';
 
@@ -85,6 +86,7 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
     with TickerProviderStateMixin {
   late final AnimationController _ambientCtrl;
   late final AnimationController _pulseCtrl;
+  late final HapticBridge _hapticBridge;
   late List<_DemoScene> _scenes;
   int _index = 0;
   bool _autoPlay = true;
@@ -97,6 +99,7 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
   @override
   void initState() {
     super.initState();
+    _hapticBridge = ref.read(hapticBridgeProvider);
     _ambientCtrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3600),
@@ -124,7 +127,7 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
     _vibEndTimer?.cancel();
     _ambientCtrl.dispose();
     _pulseCtrl.dispose();
-    ref.read(hapticBridgeProvider).cancel();
+    unawaited(_hapticBridge.cancel());
     super.dispose();
   }
 
@@ -789,25 +792,36 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
               // Top bar: Feature Title + Scene Stepper + Close
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: scene.accent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: scene.accent.withValues(alpha: 0.55)),
-                    ),
-                    child: Text(
-                      'LIVE DEMO · ${_index + 1} / ${_scenes.length}',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.3,
-                        color: scene.accent,
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: scene.accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: scene.accent.withValues(alpha: 0.55)),
+                        ),
+                        child: Text(
+                          'LIVE DEMO · ${_index + 1} / ${_scenes.length}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.1,
+                            color: scene.accent,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const Spacer(),
                   TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     onPressed: () {
                       setState(() => _autoPlay = !_autoPlay);
                       if (_autoPlay) {
@@ -817,18 +831,21 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
                       }
                     },
                     icon: Icon(
-                      _autoPlay ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded,
-                      size: 18,
+                      _autoPlay
+                          ? Icons.pause_circle_outline_rounded
+                          : Icons.play_circle_outline_rounded,
+                      size: 16,
                       color: Colors.white70,
                     ),
                     label: Text(
                       _autoPlay ? 'Auto' : 'Paused',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(color: Colors.white70, fontSize: 11.5),
                     ),
                   ),
                   IconButton(
+                    visualDensity: VisualDensity.compact,
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
                   ),
                 ],
               ),
@@ -1045,30 +1062,34 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
               Row(
                 children: [
                   IconButton.outlined(
+                    visualDensity: VisualDensity.compact,
                     onPressed: _index > 0 ? () => _goTo(_index - 1) : null,
-                    icon: const Icon(Icons.arrow_back_rounded),
+                    icon: const Icon(Icons.arrow_back_rounded, size: 20),
                     color: Colors.white,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _playCurrentScene,
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: BorderSide(color: scene.accent.withValues(alpha: 0.7)),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                       ),
-                      icon: const Icon(Icons.replay_rounded, size: 18),
-                      label: const Text('Feel Again'),
+                      icon: const Icon(Icons.replay_rounded, size: 16),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Feel Again', maxLines: 1),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: FilledButton.icon(
                       style: FilledButton.styleFrom(
                         backgroundColor: scene.accent,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                       ),
                       onPressed: () {
                         if (!isLast) {
@@ -1087,12 +1108,16 @@ class _EvaluatorLiveDemoScreenState extends ConsumerState<EvaluatorLiveDemoScree
                                 ? Icons.open_in_new_rounded
                                 : Icons.check_rounded)
                             : Icons.arrow_forward_rounded,
-                        size: 18,
+                        size: 16,
                       ),
-                      label: Text(
-                        isLast
-                            ? (widget.openFeatureScreen != null ? 'Try Real Feature' : 'Done')
-                            : 'Next Scene',
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          isLast
+                              ? (widget.openFeatureScreen != null ? 'Try Real' : 'Done')
+                              : 'Next Scene',
+                          maxLines: 1,
+                        ),
                       ),
                     ),
                   ),
