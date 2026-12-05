@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/life/breathe_screen.dart';
+import '../features/life/focus_shield_screen.dart';
+import '../features/life/rider_mode_screen.dart';
+import '../features/life/safe_walk_screen.dart';
+import '../features/life/silent_alarm_screen.dart';
+import '../features/pocket/pocket_mode_screen.dart';
+import '../features/story/story_mode_screen.dart';
 import '../hapticlang/iconic_touches.dart';
 import 'providers.dart';
 
@@ -21,11 +29,52 @@ enum EvaluatorTopic {
   pocketMode,
 }
 
+/// Tracks which features a judge has inspected/tested during evaluation.
+final testedEvaluatorTopicsProvider =
+    StateNotifierProvider<TestedEvaluatorTopicsNotifier, Set<EvaluatorTopic>>(
+  (ref) => TestedEvaluatorTopicsNotifier(),
+);
+
+class TestedEvaluatorTopicsNotifier extends StateNotifier<Set<EvaluatorTopic>> {
+  TestedEvaluatorTopicsNotifier() : super(const {}) {
+    _load();
+  }
+
+  static const _prefKey = 'sparsh_eval_tested_topics';
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList(_prefKey) ?? const [];
+    final parsed = <EvaluatorTopic>{};
+    for (final name in saved) {
+      for (final t in EvaluatorTopic.values) {
+        if (t.name == name) parsed.add(t);
+      }
+    }
+    state = parsed;
+  }
+
+  Future<void> markTested(EvaluatorTopic topic) async {
+    if (state.contains(topic)) return;
+    final next = {...state, topic};
+    state = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_prefKey, next.map((e) => e.name).toList());
+  }
+
+  Future<void> resetAll() async {
+    state = const {};
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_prefKey);
+  }
+}
+
 class EvaluatorGuideItem {
   const EvaluatorGuideItem({
     required this.topic,
     required this.title,
     required this.category,
+    required this.rubricTag,
     required this.whatItDoes,
     required this.howToTest,
     required this.underTheHood,
@@ -36,6 +85,7 @@ class EvaluatorGuideItem {
   final EvaluatorTopic topic;
   final String title;
   final String category;
+  final String rubricTag;
   final String whatItDoes;
   final List<String> howToTest;
   final String underTheHood;
@@ -48,15 +98,16 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.pulseShield,
     title: 'Attention Shield & Smart Filter',
     category: 'PULSE · DAILY VALUE',
+    rubricTag: 'Privacy · Offline AI',
     whatItDoes:
         'Protects your attention by silently blocking promotional/coupon spam while letting VIPs, OTPs, and emergencies break through with distinct tactile signatures.',
     howToTest: [
       'Toggle Smart Filter / VIP Only on the top dial.',
-      'Send a test message or wait for any incoming notification — spam is muted & counted automatically.',
+      'Tap the center of the Attention Shield dial to feel the live shield pulse.',
       'Type "mute instagram" or "add Mom to VIP" in the Tell Sparsh bar below.',
     ],
     underTheHood:
-        'Runs a zero-isolate Kotlin NotificationListenerService with an on-device Multinomial Naive Bayes urgency classifier + per-app rules. Zero internet permission.',
+        'Zero-isolate Kotlin NotificationListenerService with an on-device Multinomial Naive Bayes urgency classifier + per-app rules. Zero internet permission.',
     sampleTouch: IconicTouchId.chaChing,
     tabIndex: 0,
   ),
@@ -64,6 +115,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.powerModes,
     title: '6 Everyday Tactile Modes',
     category: 'PULSE · REAL-LIFE USE CASES',
+    rubricTag: 'Daily Utility · Retention',
     whatItDoes:
         'Turns Sparsh into an all-day companion: Rider Maps for bikers, Focus Shield for students, Silent Alarm for hostels/deaf users, Breathe 3D for calm, Safe Walk for safety, and Pocket Mode for eyes-free replies.',
     howToTest: [
@@ -78,6 +130,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.liveTimeline,
     title: 'Live Alert Timeline & Smart Replies',
     category: 'PULSE · EYES-FREE ACTION',
+    rubricTag: 'On-Device Learning · RemoteInput',
     whatItDoes:
         'Shows recent notifications with 1-tap Feel replay, thumbs-up/down AI teaching (learns your personal urgency rules), and 1-tap WhatsApp/SMS replies without opening the app.',
     howToTest: [
@@ -94,6 +147,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.touchStudio,
     title: '3D Touch Studio & App Ringtones',
     category: '3D STUDIO · PERSONALIZATION',
+    rubricTag: 'HapticLang v1.1 · Hardware Adaptation',
     whatItDoes:
         'Assigns 11 perceptually distinct Touch Ringtones across 28 popular Indian & global apps (WhatsApp, PhonePe, Swiggy, Gmail, Instagram…) so every app feels unmistakably different in your pocket.',
     howToTest: [
@@ -102,7 +156,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
       'Tap Guess the App to test blind tactile recognition.',
     ],
     underTheHood:
-        'Uses HapticLang v1.1 Iconic Dialect with >0.18 pairwise perceptual distance and automatic micro-envelope sculpting to bypass OEM prebaked interceptors.',
+        'Uses HapticLang v1.1 Iconic Dialect with >0.18 pairwise perceptual distance and automatic 3-step micro-envelope sculpting to bypass OEM prebaked interceptors.',
     sampleTouch: IconicTouchId.bubblePop,
     tabIndex: 1,
   ),
@@ -110,6 +164,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.feelingCanvas,
     title: 'Invisible Feelings Canvas',
     category: 'CANVAS · EXPRESSIVE TOUCH',
+    rubricTag: 'Zero-Width Steganography · Expressive',
     whatItDoes:
         'Draw a custom heartbeat, hug, or nudge with your finger and share it over WhatsApp or SMS. The touch travels invisibly inside normal text — zero ugly codes visible!',
     howToTest: [
@@ -126,6 +181,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.soundRadar,
     title: 'Acoustic Sound Sense & Find My Way',
     category: 'RADAR · ACCESSIBILITY',
+    rubricTag: 'Deaf & Hard-of-Hearing · DSP',
     whatItDoes:
         'Listens locally for critical home sounds (Fire Alarm, Doorbell, Door Knock, Baby Cry) for Deaf/Hard-of-Hearing users, and offers compass-by-touch navigation to Saved Places.',
     howToTest: [
@@ -142,6 +198,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.riderMaps,
     title: 'Rider Maps (Google Maps → Pocket Touch)',
     category: 'LIFE MODE · COMMUTER SAFETY',
+    rubricTag: 'Real-World Safety · Live Parser',
     whatItDoes:
         'Converts live Google Maps turn-by-turn notifications into unmistakable directional vibrations (Left, Right, U-Turn, Arrived) so bikers never need to look at their phone.',
     howToTest: [
@@ -156,6 +213,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.focusShield,
     title: 'Focus Shield (Face-Down Study Mode)',
     category: 'LIFE MODE · PRODUCTIVITY',
+    rubricTag: 'Digital Wellbeing · Eyes-Free',
     whatItDoes:
         'Silences all noisy notifications during deep study/work while allowing VIPs & emergencies through, giving a soft 5-minute pace tap so you never check the clock.',
     howToTest: [
@@ -171,6 +229,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.silentAlarm,
     title: 'Silent Tactile Wake-Up Alarm',
     category: 'LIFE MODE · HOSTEL & DEAF ACCESSIBILITY',
+    rubricTag: 'Inclusive Design · Sunrise Ramp',
     whatItDoes:
         'Wakes ONLY you with a 3-stage Sunrise Vibration Ramp (Gentle Wave → Warm Heartbeat → Firm Wake) with zero sound — never wakes roommates or partners.',
     howToTest: [
@@ -185,6 +244,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.breathe3d,
     title: 'Breathe by Touch (3D Plasma Torus)',
     category: 'LIFE MODE · WELLNESS',
+    rubricTag: '4-Phase Tactile Biofeedback',
     whatItDoes:
         'Eyes-closed breathing guide with 4 unmistakably distinct tactile phases: rising swell (Inhale), stillness (Hold), falling tide (Exhale), and 2-second calm stillness (Rest).',
     howToTest: [
@@ -198,6 +258,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.safeWalk,
     title: 'Safe Walk (Discreet Safety Companion)',
     category: 'LIFE MODE · PERSONAL SAFETY',
+    rubricTag: 'Zero-Internet SOS · Share Sheet',
     whatItDoes:
         'Gives discreet tactile heartbeat check-ins while walking alone at night, plus 1-tap GPS + invisible urgent touch sharing via Android Share Sheet.',
     howToTest: [
@@ -213,6 +274,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     topic: EvaluatorTopic.pocketMode,
     title: 'Pocket Mode (Eyes-Free Gestures)',
     category: 'LIFE MODE · HANDS-FREE CONTROL',
+    rubricTag: 'Blind/Low-Vision Friendly · AMOLED',
     whatItDoes:
         'Full-screen AMOLED black gesture pad: tap to replay your latest alert, double-tap to reply "OK", swipe right for "On my way", or long-press for "Busy".',
     howToTest: [
@@ -225,8 +287,27 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   ),
 };
 
-/// Compact glowing `i` info button that renders ONLY when Evaluator Mode is ON.
-/// Zero visual footprint in normal consumer mode or when `kEnableEvaluatorModeOption == false`.
+Widget? _screenForTopic(EvaluatorTopic topic) {
+  switch (topic) {
+    case EvaluatorTopic.riderMaps:
+      return const RiderModeScreen();
+    case EvaluatorTopic.focusShield:
+      return const FocusShieldScreen();
+    case EvaluatorTopic.silentAlarm:
+      return const SilentAlarmScreen();
+    case EvaluatorTopic.breathe3d:
+      return const BreatheScreen();
+    case EvaluatorTopic.safeWalk:
+      return const SafeWalkScreen();
+    case EvaluatorTopic.pocketMode:
+      return const PocketModeScreen();
+    default:
+      return null;
+  }
+}
+
+/// Compact glowing `i` info button (turns emerald `✓` once tested by the judge!).
+/// Renders ONLY when Evaluator Mode is ON — zero visual footprint in normal mode.
 class EvaluatorInfoButton extends ConsumerWidget {
   const EvaluatorInfoButton({
     super.key,
@@ -245,6 +326,9 @@ class EvaluatorInfoButton extends ConsumerWidget {
     final item = kEvaluatorGuides[topic];
     if (item == null) return const SizedBox.shrink();
 
+    final tested = ref.watch(testedEvaluatorTopicsProvider.select((s) => s.contains(topic)));
+    final badgeColor = tested ? const Color(0xFF00D68F) : const Color(0xFFF59E0B);
+
     return Tooltip(
       message: 'Evaluator Guide: ${item.title}',
       child: Material(
@@ -252,27 +336,36 @@ class EvaluatorInfoButton extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(999),
           onTap: () => showEvaluatorGuideSheet(context, ref, item),
-          child: Container(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
             width: compact ? 26 : 30,
             height: compact ? 26 : 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+              color: badgeColor.withValues(alpha: 0.2),
               border: Border.all(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.85),
-                width: 1.4,
+                color: badgeColor.withValues(alpha: 0.9),
+                width: 1.5,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: badgeColor.withValues(alpha: 0.35),
+                  blurRadius: 8,
+                ),
+              ],
             ),
             child: Center(
-              child: Text(
-                'i',
-                style: TextStyle(
-                  fontSize: compact ? 13 : 14.5,
-                  fontWeight: FontWeight.w900,
-                  fontStyle: FontStyle.italic,
-                  color: const Color(0xFFF59E0B),
-                ),
-              ),
+              child: tested
+                  ? Icon(Icons.check_rounded, size: compact ? 14 : 16, color: badgeColor)
+                  : Text(
+                      'i',
+                      style: TextStyle(
+                        fontSize: compact ? 13 : 14.5,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        color: badgeColor,
+                      ),
+                    ),
             ),
           ),
         ),
@@ -286,10 +379,13 @@ class EvaluatorInfoButton extends ConsumerWidget {
 Future<void> showEvaluatorGuideSheet(
   BuildContext context,
   WidgetRef ref,
-  EvaluatorGuideItem item,
-) {
+  EvaluatorGuideItem item, {
+  bool showOpenFeatureButton = false,
+}) {
   final isDark = Theme.of(context).brightness == Brightness.dark;
   final textTheme = Theme.of(context).textTheme;
+  ref.read(testedEvaluatorTopicsProvider.notifier).markTested(item.topic);
+  final targetScreen = showOpenFeatureButton ? _screenForTopic(item.topic) : null;
 
   return showModalBottomSheet<void>(
     context: context,
@@ -330,7 +426,7 @@ Future<void> showEvaluatorGuideSheet(
                       style: const TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 1.1,
+                        letterSpacing: 1.0,
                         color: Color(0xFFF59E0B),
                       ),
                     ),
@@ -344,6 +440,22 @@ Future<void> showEvaluatorGuideSheet(
               ),
               const SizedBox(height: 4),
               Text(item.title, style: textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00D68F).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '✓ Marked Tested · ${item.rubricTag}',
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF00D68F),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               _SheetSection(
                 label: 'WHAT IT SOLVES',
@@ -421,9 +533,20 @@ Future<void> showEvaluatorGuideSheet(
                     const SizedBox(width: 10),
                   ],
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Got It'),
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        if (targetScreen != null) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => targetScreen),
+                          );
+                        }
+                      },
+                      icon: Icon(
+                        targetScreen != null ? Icons.open_in_new_rounded : Icons.check_rounded,
+                        size: 18,
+                      ),
+                      label: Text(targetScreen != null ? 'Open & Test Live' : 'Got It'),
                     ),
                   ),
                 ],
@@ -436,7 +559,7 @@ Future<void> showEvaluatorGuideSheet(
   );
 }
 
-/// Quick-jump map opened when a judge taps the `EVAL` pill in the top AppBar.
+/// Judge Command Center opened when a judge taps the `EVAL X/12` pill in the top AppBar.
 Future<void> showEvaluatorQuickMap(
   BuildContext context,
   WidgetRef ref, {
@@ -452,101 +575,199 @@ Future<void> showEvaluatorQuickMap(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (ctx) => DraggableScrollableSheet(
-      initialChildSize: 0.72,
-      minChildSize: 0.45,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (_, scrollCtrl) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.black12,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
+    builder: (ctx) => Consumer(
+      builder: (ctx, sheetRef, _) {
+        final tested = sheetRef.watch(testedEvaluatorTopicsProvider);
+        final total = kEvaluatorGuides.length;
+        final ratio = total == 0 ? 0.0 : tested.length / total;
+
+        return DraggableScrollableSheet(
+          initialChildSize: 0.82,
+          minChildSize: 0.5,
+          maxChildSize: 0.94,
+          expand: false,
+          builder: (_, scrollCtrl) => Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('🧪', style: TextStyle(fontSize: 22)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Evaluator Feature Map', style: textTheme.titleLarge),
-                      Text(
-                        'Tap any feature to inspect & test · orange "i" badges appear across the app',
-                        style: textTheme.bodySmall,
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('🧪', style: TextStyle(fontSize: 24)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Evaluator Command Center', style: textTheme.titleLarge),
+                          Text(
+                            '${tested.length} of $total features tested · 0 Internet · 0 Contacts',
+                            style: textTheme.bodySmall?.copyWith(color: const Color(0xFF00D68F)),
+                          ),
+                        ],
                       ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final s = sheetRef.read(sparshSettingsProvider);
+                        await sheetRef
+                            .read(sparshSettingsProvider.notifier)
+                            .update(s.copyWith(evaluatorMode: false));
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      },
+                      child: const Text('Turn Off'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 6,
+                    color: const Color(0xFF00D68F),
+                    backgroundColor: const Color(0xFFF59E0B).withValues(alpha: 0.18),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Quick-launch row for judges: 60s Story Mode + 12-Step Walkthrough
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const StoryModeScreen()),
+                          );
+                        },
+                        icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+                        label: const Text('60s Story Demo'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          ref.read(activeTourProvider.notifier).state = true;
+                        },
+                        icon: const Icon(Icons.explore_outlined, size: 18),
+                        label: const Text('12-Step Tour'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListView(
+                    controller: scrollCtrl,
+                    children: [
+                      for (final item in kEvaluatorGuides.values)
+                        _EvaluatorMapTile(
+                          item: item,
+                          isTested: tested.contains(item.topic),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            if (item.tabIndex != null) {
+                              onJumpToTab(item.tabIndex!);
+                              showEvaluatorGuideSheet(context, ref, item);
+                            } else {
+                              showEvaluatorGuideSheet(
+                                context,
+                                ref,
+                                item,
+                                showOpenFeatureButton: true,
+                              );
+                            }
+                          },
+                          onDirectOpen: _screenForTopic(item.topic) == null
+                              ? null
+                              : () {
+                                  Navigator.pop(ctx);
+                                  ref
+                                      .read(testedEvaluatorTopicsProvider.notifier)
+                                      .markTested(item.topic);
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => _screenForTopic(item.topic)!,
+                                    ),
+                                  );
+                                },
+                        ),
                     ],
                   ),
                 ),
-                TextButton(
-                  onPressed: () async {
-                    final s = ref.read(sparshSettingsProvider);
-                    await ref
-                        .read(sparshSettingsProvider.notifier)
-                        .update(s.copyWith(evaluatorMode: false));
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  },
-                  child: const Text('Turn Off'),
-                ),
               ],
             ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: ListView(
-                controller: scrollCtrl,
-                children: [
-                  for (final item in kEvaluatorGuides.values)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                          border: Border.all(color: const Color(0xFFF59E0B)),
-                        ),
-                        child: const Center(
-                          child: Text(
-                            'i',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontStyle: FontStyle.italic,
-                              color: Color(0xFFF59E0B),
-                            ),
-                          ),
-                        ),
-                      ),
-                      title: Text(item.title),
-                      subtitle: Text(item.category, style: textTheme.bodySmall),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        if (item.tabIndex != null) {
-                          onJumpToTab(item.tabIndex!);
-                        }
-                        showEvaluatorGuideSheet(context, ref, item);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     ),
   );
+}
+
+class _EvaluatorMapTile extends StatelessWidget {
+  const _EvaluatorMapTile({
+    required this.item,
+    required this.isTested,
+    required this.onTap,
+    this.onDirectOpen,
+  });
+
+  final EvaluatorGuideItem item;
+  final bool isTested;
+  final VoidCallback onTap;
+  final VoidCallback? onDirectOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isTested ? const Color(0xFF00D68F) : const Color(0xFFF59E0B);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(vertical: 2),
+      leading: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color.withValues(alpha: 0.16),
+          border: Border.all(color: color, width: 1.4),
+        ),
+        child: Center(
+          child: isTested
+              ? Icon(Icons.check_rounded, size: 16, color: color)
+              : Text(
+                  'i',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontStyle: FontStyle.italic,
+                    color: color,
+                  ),
+                ),
+        ),
+      ),
+      title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(item.rubricTag, style: Theme.of(context).textTheme.bodySmall),
+      trailing: onDirectOpen != null
+          ? TextButton(
+              onPressed: onDirectOpen,
+              child: const Text('Open →'),
+            )
+          : const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
 }
 
 class _SheetSection extends StatelessWidget {

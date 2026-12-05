@@ -114,27 +114,35 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             ),
             actions: [
               if (evaluatorActive)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: ActionChip(
-                    visualDensity: VisualDensity.compact,
-                    backgroundColor: const Color(0xFFF59E0B).withValues(alpha: 0.18),
-                    side: const BorderSide(color: Color(0xFFF59E0B)),
-                    label: const Text(
-                      'EVAL',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.0,
-                        color: Color(0xFFF59E0B),
+                Builder(
+                  builder: (_) {
+                    final testedCount = ref.watch(testedEvaluatorTopicsProvider).length;
+                    final totalCount = kEvaluatorGuides.length;
+                    final allDone = testedCount >= totalCount;
+                    final pillColor = allDone ? const Color(0xFF00D68F) : const Color(0xFFF59E0B);
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: ActionChip(
+                        visualDensity: VisualDensity.compact,
+                        backgroundColor: pillColor.withValues(alpha: 0.18),
+                        side: BorderSide(color: pillColor),
+                        label: Text(
+                          'EVAL $testedCount/$totalCount',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                            color: pillColor,
+                          ),
+                        ),
+                        onPressed: () => showEvaluatorQuickMap(
+                          context,
+                          ref,
+                          onJumpToTab: (t) => setState(() => _tabIndex = t),
+                        ),
                       ),
-                    ),
-                    onPressed: () => showEvaluatorQuickMap(
-                      context,
-                      ref,
-                      onJumpToTab: (t) => setState(() => _tabIndex = t),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               IconButton(
                 tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',

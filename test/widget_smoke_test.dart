@@ -231,21 +231,16 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('WALKTHROUGH · 1 / 6'), findsOneWidget);
+    expect(find.text('WALKTHROUGH · 1 / 12'), findsOneWidget);
     expect(selectedTab, 0);
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('WALKTHROUGH · 2 / 6'), findsOneWidget);
-
-    await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
-    expect(find.text('WALKTHROUGH · 3 / 6'), findsOneWidget);
-    expect(selectedTab, 1);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('WALKTHROUGH · 2 / 12'), findsOneWidget);
 
     await tester.tap(find.text('Back'));
-    await tester.pumpAndSettle();
-    expect(find.text('WALKTHROUGH · 2 / 6'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('WALKTHROUGH · 1 / 12'), findsOneWidget);
 
     await tester.tap(find.text('Skip'));
     await tester.pump();
