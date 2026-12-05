@@ -159,7 +159,7 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
 
   Widget _buildSoundSenseBody(TextTheme textTheme, ColorScheme scheme) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 108),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
         GlassCard(
           accentColor: _listening ? scheme.tertiary : null,
@@ -224,9 +224,9 @@ class _SenseScreenState extends ConsumerState<SenseScreen> {
           children: [
             _SoundCard(
               emoji: '🚨',
-              title: 'Smoke / Fire Alarm',
+              title: 'Fire Alarm',
               touchName: 'Urgent SOS',
-              color: const Color(0xFFF43F5E),
+              color: const Color(0xFFFF2E54),
               onTap: () => _previewSoundTouch(IconicTouchId.sos, true),
             ),
             _SoundCard(

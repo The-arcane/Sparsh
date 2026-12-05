@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/glass_card.dart';
+import '../../widgets/interactive_3d_phone.dart';
 import '../../widgets/touch_wave_canvas.dart';
 import '../learn/learn_screen.dart';
 
@@ -21,6 +22,9 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
   final _pageCtrl = PageController(viewportFraction: 0.86);
   int _activePage = 0;
   int _wavePulse = 0;
+  Color _phoneAccent = const Color(0xFFFF5A1F);
+  String _phoneEmoji = '📞';
+  String _phoneLabel = 'Ring-Ring';
 
   @override
   void dispose() {
@@ -36,7 +40,12 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
           tier: ref.read(effectiveTierProvider),
           strengthScale: settings.strengthScale,
         );
-    setState(() => _wavePulse++);
+    setState(() {
+      _wavePulse++;
+      _phoneAccent = Color(spec.accentHex);
+      _phoneEmoji = spec.emoji;
+      _phoneLabel = spec.name;
+    });
     await playWithRipple(
       ref,
       pat,
@@ -156,15 +165,24 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
     ];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
       children: [
-        Text('Touches', style: textTheme.headlineMedium),
+        Text('3D Touch Studio', style: textTheme.headlineMedium),
         const SizedBox(height: 4),
         Text(
-          'Ringtones for your skin — every app feels unmistakably different.',
+          'Drag the 3D phone & tap any touch or app below to feel it live.',
           style: textTheme.bodyMedium,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
+        Interactive3DPhone(
+          accentColor: _phoneAccent,
+          badgeEmoji: _phoneEmoji,
+          badgeLabel: _phoneLabel,
+          pulseTrigger: _wavePulse,
+          height: 210,
+          onTap: () => _feelTouch(touches[_activePage]),
+        ),
+        const SizedBox(height: 10),
 
         // Feel Style Toggle (Simple vs Pro Code)
         GlassCard(

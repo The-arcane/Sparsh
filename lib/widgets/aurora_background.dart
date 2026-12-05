@@ -2,8 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Drifting 60fps Aurora ambient backdrop (Night Aurora in Dark, Sunrise in Light).
-/// Automatically freezes smoothly when `MediaQuery.disableAnimations` is true.
+/// Subtle precision radial ambient lighting (Obsidian Pulse in Dark, Swiss Paper in Light).
 class AuroraBackground extends StatefulWidget {
   const AuroraBackground({
     super.key,
@@ -27,7 +26,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 18),
+      duration: const Duration(seconds: 22),
     )..repeat();
   }
 
@@ -49,7 +48,7 @@ class _AuroraBackgroundState extends State<AuroraBackground>
           child: AnimatedBuilder(
             animation: _ctrl,
             builder: (_, _) => CustomPaint(
-              painter: _AuroraPainter(
+              painter: _AmbientPainter(
                 phase: disableAnim ? 0.25 : _ctrl.value,
                 isDark: isDark,
                 accent: widget.accentColor,
@@ -63,8 +62,8 @@ class _AuroraBackgroundState extends State<AuroraBackground>
   }
 }
 
-class _AuroraPainter extends CustomPainter {
-  const _AuroraPainter({
+class _AmbientPainter extends CustomPainter {
+  const _AmbientPainter({
     required this.phase,
     required this.isDark,
     this.accent,
@@ -76,59 +75,29 @@ class _AuroraPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final baseBg = isDark ? const Color(0xFF070913) : const Color(0xFFFAF6F0);
+    final baseBg = isDark ? const Color(0xFF060609) : const Color(0xFFF5F4F0);
     canvas.drawRect(Offset.zero & size, Paint()..color = baseBg);
 
     final angle = phase * math.pi * 2;
-
-    // Cloud 1: Warm amber / saffron glow (top-right drift)
-    final c1 = Offset(
-      size.width * (0.78 + 0.12 * math.cos(angle)),
-      size.height * (0.14 + 0.06 * math.sin(angle)),
+    final topGlow = Offset(
+      size.width * (0.5 + 0.16 * math.cos(angle)),
+      size.height * 0.08,
     );
-    _drawGlow(
-      canvas,
-      c1,
-      size.width * 0.85,
-      (accent ?? const Color(0xFFFFB020)).withValues(alpha: isDark ? 0.16 : 0.14),
+    final primary = accent ?? const Color(0xFFFF5A1F);
+    canvas.drawCircle(
+      topGlow,
+      size.width * 0.72,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            primary.withValues(alpha: isDark ? 0.14 : 0.07),
+            primary.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromCircle(center: topGlow, radius: size.width * 0.72)),
     );
-
-    // Cloud 2: Violet / sunrise rose glow (mid-left drift)
-    final c2 = Offset(
-      size.width * (0.18 + 0.10 * math.sin(angle * 0.8)),
-      size.height * (0.42 + 0.08 * math.cos(angle * 0.7)),
-    );
-    _drawGlow(
-      canvas,
-      c2,
-      size.width * 0.80,
-      (isDark ? const Color(0xFF8B5CF6) : const Color(0xFFFB7185))
-          .withValues(alpha: isDark ? 0.14 : 0.10),
-    );
-
-    // Cloud 3: Teal / sky glow (bottom-right drift)
-    final c3 = Offset(
-      size.width * (0.72 + 0.12 * math.sin(angle + 1.5)),
-      size.height * (0.86 + 0.05 * math.cos(angle + 1.5)),
-    );
-    _drawGlow(
-      canvas,
-      c3,
-      size.width * 0.75,
-      (isDark ? const Color(0xFF2DD4BF) : const Color(0xFFF59E0B))
-          .withValues(alpha: isDark ? 0.10 : 0.09),
-    );
-  }
-
-  void _drawGlow(Canvas canvas, Offset center, double radius, Color color) {
-    final paint = Paint()
-      ..shader = RadialGradient(
-        colors: [color, color.withValues(alpha: 0.0)],
-      ).createShader(Rect.fromCircle(center: center, radius: radius));
-    canvas.drawCircle(center, radius, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _AuroraPainter old) =>
+  bool shouldRepaint(covariant _AmbientPainter old) =>
       old.phase != phase || old.isDark != isDark || old.accent != accent;
 }

@@ -15,6 +15,7 @@ import 'package:sparsh/features/story/story_mode_screen.dart';
 import 'package:sparsh/features/today/today_screen.dart';
 import 'package:sparsh/features/touches/touches_screen.dart';
 import 'package:sparsh/features/you/you_screen.dart';
+import 'package:sparsh/widgets/attention_shield_dial.dart';
 import 'package:sparsh/widgets/breathing_torus_3d.dart';
 import 'package:sparsh/widgets/cinematic_intro.dart';
 import 'package:sparsh/widgets/interactive_3d_phone.dart';
@@ -64,7 +65,7 @@ void main() {
       expect(find.text('Touches'), findsOneWidget);
       expect(find.text('Feelings'), findsOneWidget);
       expect(find.text('Sense'), findsOneWidget);
-      expect(find.byType(Interactive3DPhone), findsOneWidget);
+      expect(find.byType(AttentionShieldDial), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const FocusShieldScreen(), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
@@ -81,6 +82,7 @@ void main() {
 
       await tester.pumpWidget(_wrap(const Scaffold(body: TouchesScreen()), mode: mode));
       await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(Interactive3DPhone), findsOneWidget);
       expect(find.text('Your Feel Style'), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const Scaffold(body: FeelingsScreen()), mode: mode));

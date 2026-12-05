@@ -13,7 +13,8 @@ class GlassNavItem {
   final String label;
 }
 
-/// Floating frosted-glass pill navigation bar for Sparsh 2.0.
+/// Crisp docked architectural navigation bar — ZERO content bleed-through,
+/// precision hairline top border, solid Signal Orange active pill.
 class GlassPillNav extends StatelessWidget {
   const GlassPillNav({
     super.key,
@@ -31,31 +32,20 @@ class GlassPillNav extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-          decoration: BoxDecoration(
-            color: isDark
-                ? const Color(0xFF12172B).withValues(alpha: 0.90)
-                : Colors.white.withValues(alpha: 0.94),
-            borderRadius: BorderRadius.circular(32),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.12)
-                  : const Color(0xFFD6C7B2).withValues(alpha: 0.8),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0C0C11) : Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: isDark ? const Color(0xFF22222E) : const Color(0xFFE0DDD4),
+            width: 1,
           ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           child: Row(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -65,21 +55,21 @@ class GlassPillNav extends StatelessWidget {
                     button: true,
                     label: '${items[i].label}, tab ${i + 1} of ${items.length}',
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(26),
+                      borderRadius: BorderRadius.circular(18),
                       onTap: () {
                         HapticFeedback.selectionClick();
                         onSelected(i);
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
+                        duration: const Duration(milliseconds: 200),
                         curve: Curves.easeOutCubic,
                         decoration: BoxDecoration(
                           color: i == selectedIndex
-                              ? scheme.primary.withValues(alpha: isDark ? 0.22 : 0.15)
+                              ? scheme.primary.withValues(alpha: isDark ? 0.18 : 0.12)
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(18),
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           mainAxisSize: MainAxisSize.min,
@@ -91,7 +81,7 @@ class GlassPillNav extends StatelessWidget {
                                   ? scheme.primary
                                   : Theme.of(context).textTheme.bodyMedium?.color,
                             ),
-                            const SizedBox(height: 2),
+                            const SizedBox(height: 3),
                             Text(
                               items[i].label,
                               maxLines: 1,
@@ -99,7 +89,7 @@ class GlassPillNav extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight:
-                                    i == selectedIndex ? FontWeight.w700 : FontWeight.w500,
+                                    i == selectedIndex ? FontWeight.w800 : FontWeight.w600,
                                 color: i == selectedIndex
                                     ? scheme.primary
                                     : Theme.of(context).textTheme.bodyMedium?.color,

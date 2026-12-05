@@ -67,7 +67,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     }
 
     return Scaffold(
-      extendBody: true,
+      extendBody: false,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,

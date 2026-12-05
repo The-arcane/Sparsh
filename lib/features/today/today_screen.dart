@@ -9,13 +9,16 @@ import '../../hapticlang/rule_parser.dart';
 import '../../hapticlang/smart_reply.dart';
 import '../../hapticlang/spec.dart';
 import '../../platform/relay_bridge.dart';
+import '../../widgets/attention_shield_dial.dart';
 import '../../widgets/glass_card.dart';
-import '../../widgets/interactive_3d_phone.dart';
 import '../life/breathe_screen.dart';
 import '../life/focus_shield_screen.dart';
 import '../life/safe_walk_screen.dart';
 import '../pocket/pocket_mode_screen.dart';
 
+/// Tab 1: Today — Your Tactile Attention Shield Dashboard.
+/// Immediately shows real spam blocked, important alerts felt, 1-tap Shield Modes,
+/// daily real-life tools (Focus, Breathe 3D, Safe Walk, Pocket), and live alert timeline.
 class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
@@ -27,21 +30,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   final _tellCtrl = TextEditingController();
   List<NativeRelayEvent> _events = const [];
   bool _listenerEnabled = false;
-  int _orbPulse = 0;
-  int _orbDemoIdx = 0;
   String? _tellFeedback;
-  Color _phoneAccent = const Color(0xFFFFB020);
-  String _phoneEmoji = '✨';
-  String _phoneLabel = 'Tap or Drag 3D';
-  bool _phoneUrgent = false;
-
-  static const _orbCycle = [
-    (IconicTouchId.hug, AlertImportance.important, '🤗', 'VIP Hug', Color(0xFFFFB020)),
-    (IconicTouchId.bubblePop, AlertImportance.normal, '💬', 'WhatsApp', Color(0xFF25D366)),
-    (IconicTouchId.envelopeWave, AlertImportance.normal, '✉️', 'Gmail Wave', Color(0xFFEA4335)),
-    (IconicTouchId.chaChing, AlertImportance.important, '💰', 'UPI Coins', Color(0xFF8B5CF6)),
-    (IconicTouchId.doorbell, AlertImportance.normal, '🔔', 'Doorbell', Color(0xFFFC8019)),
-  ];
 
   static const _tellSuggestions = [
     'Ignore Swiggy offers',
@@ -84,89 +73,24 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   String _greeting(String name) {
     final h = DateTime.now().hour;
     final part = h < 12 ? 'Good morning' : (h < 17 ? 'Good afternoon' : 'Good evening');
-    final emoji = h < 12 ? '☀️' : (h < 17 ? '🌤️' : '🌙');
     final who = name.trim().isEmpty ? '' : ', ${name.trim()}';
-    return '$part$who $emoji';
+    return '$part$who';
   }
 
-  Future<void> _feelOrb() async {
+  Future<void> _feelShieldTap() async {
     final settings = ref.read(sparshSettingsProvider);
-    final (touch, imp, emoji, label, color) = _orbCycle[_orbDemoIdx];
     final pat = ref.read(iconicCompilerProvider).compile(
-          touch: touch,
-          importance: imp,
+          touch: settings.quietEnabled ? IconicTouchId.envelopeWave : IconicTouchId.bubblePop,
           tier: ref.read(effectiveTierProvider),
           strengthScale: settings.strengthScale,
         );
-    setState(() {
-      _orbPulse++;
-      _orbDemoIdx = (_orbDemoIdx + 1) % _orbCycle.length;
-      _phoneAccent = color;
-      _phoneEmoji = emoji;
-      _phoneLabel = label;
-      _phoneUrgent = imp == AlertImportance.important;
-    });
     await playWithRipple(
       ref,
       pat,
-      color: color,
-      isImportant: imp == AlertImportance.important,
+      color: settings.quietEnabled
+          ? const Color(0xFF00D68F)
+          : Theme.of(context).colorScheme.primary,
     );
-  }
-
-  Future<void> _feelTime() async {
-    final now = DateTime.now();
-    var h = now.hour % 12;
-    if (h == 0) h = 12;
-    final fives = h ~/ 5;
-    final ones = h % 5;
-    final segs = <HapticSegment>[];
-    var cursor = 0;
-    for (var i = 0; i < fives; i++) {
-      segs.add(HapticSegment(startMs: cursor, durationMs: 210, amplitude: 235));
-      cursor += 320;
-    }
-    for (var i = 0; i < ones; i++) {
-      segs.add(HapticSegment(startMs: cursor, durationMs: 70, amplitude: 200));
-      cursor += 170;
-    }
-    final pat = HapticPattern(
-      tier: ref.read(effectiveTierProvider),
-      usage: 'notification',
-      segments: segs,
-      baseUnitMsUsed: 70,
-      humanDescription: 'Time',
-    );
-    setState(() => _orbPulse++);
-    await playWithRipple(ref, pat, color: const Color(0xFF38BDF8));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Felt the time: ${now.hour}:${now.minute.toString().padLeft(2, '0')}')),
-      );
-    }
-  }
-
-  Future<void> _feelBattery() async {
-    final pct = (await ref.read(hapticBridgeProvider).getBatteryPercent()) ?? 80;
-    final bars = ((pct + 19) ~/ 20).clamp(1, 5);
-    final segs = <HapticSegment>[];
-    for (var i = 0; i < bars; i++) {
-      segs.add(HapticSegment(startMs: i * 210, durationMs: 90, amplitude: 220));
-    }
-    final pat = HapticPattern(
-      tier: ref.read(effectiveTierProvider),
-      usage: 'notification',
-      segments: segs,
-      baseUnitMsUsed: 70,
-      humanDescription: 'Battery',
-    );
-    setState(() => _orbPulse++);
-    await playWithRipple(ref, pat, color: const Color(0xFF34D399));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Battery is at $pct% ($bars gentle pulses)')),
-      );
-    }
   }
 
   Future<void> _feelEvent(NativeRelayEvent ev) async {
@@ -186,7 +110,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               profile: ref.read(userProfileProvider),
               context: ref.read(environmentContextProvider),
             );
-    setState(() => _orbPulse++);
     await playWithRipple(
       ref,
       pat,
@@ -247,7 +170,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 tier: ref.read(effectiveTierProvider),
                 strengthScale: settings.strengthScale,
               );
-          await playWithRipple(ref, pat, color: const Color(0xFFF59E0B), isImportant: true);
+          await playWithRipple(ref, pat, color: const Color(0xFFFF5A1F), isImportant: true);
         }
         break;
       case TellActionType.setQuietHours:
@@ -284,36 +207,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
         break;
     }
 
-    if (mounted) {
-      setState(() => _tellFeedback = res.replyMessage);
-    }
-  }
-
-  Future<void> _sendDemoAlert(String appName, String pkg, String title, String body) async {
-    await ref.read(relayBridgeProvider).triggerTestNotification(
-          title: title,
-          body: body,
-          testPkg: pkg,
-        );
-    // Also play the iconic touch immediately so the user feels it even if notification listener is off
-    final app = lookupApp(pkg, fallbackLabel: appName);
-    final isUrg = body.toLowerCase().contains('otp') || body.toLowerCase().contains('urgent');
-    final pat = ref.read(iconicCompilerProvider).compile(
-          touch: app.defaultTouch,
-          importance: isUrg ? AlertImportance.important : AlertImportance.normal,
-          tier: ref.read(effectiveTierProvider),
-          strengthScale: ref.read(sparshSettingsProvider).strengthScale,
-        );
-    setState(() {
-      _orbPulse++;
-      _phoneAccent = app.color;
-      _phoneEmoji = app.emoji;
-      _phoneLabel = app.name;
-      _phoneUrgent = isUrg;
-    });
-    await playWithRipple(ref, pat, color: app.color, isImportant: isUrg);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    await _refresh();
+    if (mounted) setState(() => _tellFeedback = res.replyMessage);
   }
 
   Future<void> _showTeachSheet(NativeRelayEvent ev) async {
@@ -344,11 +238,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                             appName: ev.sourceLabel,
                             desired: AlertImportance.important,
                           );
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Learned: ${ev.sourceLabel} is Important')),
-                        );
-                      }
                     },
                     child: const Text('Important'),
                   ),
@@ -363,11 +252,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                             appName: ev.sourceLabel,
                             desired: AlertImportance.normal,
                           );
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Learned: ${ev.sourceLabel} is Normal')),
-                        );
-                      }
                     },
                     child: const Text('Normal'),
                   ),
@@ -382,11 +266,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                             appName: ev.sourceLabel,
                             desired: AlertImportance.ignore,
                           );
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Learned: Silence ${ev.sourceLabel}')),
-                        );
-                      }
                     },
                     child: const Text('Silence'),
                   ),
@@ -407,14 +286,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     final pat = ref.read(iconicCompilerProvider).compileSentConfirmation(
           tier: ref.read(effectiveTierProvider),
         );
-    await playWithRipple(ref, pat, color: const Color(0xFF34D399));
+    await playWithRipple(ref, pat, color: const Color(0xFF00D68F));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             ok
                 ? 'Sent "$text" via ${ev.sourceLabel}!'
-                : 'Reply action expired — open ${ev.sourceLabel} to reply.',
+                : 'Notification expired — open ${ev.sourceLabel} to reply.',
           ),
         ),
       );
@@ -424,6 +303,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(sparshSettingsProvider);
+    final notifier = ref.read(sparshSettingsProvider.notifier);
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
 
@@ -433,183 +313,169 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
         _events.where((e) => e.urgency == Urgency.normal && !e.silenced).length;
     final silencedCount = _events.where((e) => e.silenced).length;
 
+    final shieldAccent = settings.quietEnabled ? const Color(0xFF00D68F) : scheme.primary;
+
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 108),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 28),
         children: [
-          // 1. Warm Editorial Greeting + Live Sensing Status
+          // 1. Editorial Header
           Text(_greeting(settings.userName), style: textTheme.headlineMedium),
           const SizedBox(height: 4),
           Text(
             _listenerEnabled
                 ? (settings.quietEnabled
-                    ? 'Focus / Quiet Shield active · VIP emergencies only'
-                    : 'Your phone’s sixth sense is active')
-                : 'Drag or tap the 3D phone to feel Sparsh',
+                    ? 'Focus Shield active · VIP emergencies only'
+                    : 'Attention Shield active · filtering spam automatically')
+                : 'Turn on Alert Access to silence spam & feel who matters',
             style: textTheme.bodyMedium,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
 
-          // 2. Hero Interactive 3D Smartphone Hardware Twin (Drag in 3D + Synced Shockwaves!)
-          Interactive3DPhone(
-            accentColor: _phoneAccent,
-            badgeEmoji: _phoneEmoji,
-            badgeLabel: _phoneLabel,
-            pulseTrigger: _orbPulse,
-            isUrgent: _phoneUrgent,
-            height: 232,
-            onTap: _feelOrb,
-            onLongPress: _feelTime,
-            onDoubleTap: _feelBattery,
+          // 2. Hero Precision Attention Shield Dial + 1-Tap Shield Mode
+          GlassCard(
+            accentColor: shieldAccent,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+            child: Column(
+              children: [
+                AttentionShieldDial(
+                  importantCount: importantCount,
+                  normalCount: normalCount,
+                  silencedCount: silencedCount,
+                  shieldModeLabel: settings.quietEnabled ? 'Shielded' : 'Active',
+                  accentColor: shieldAccent,
+                  onTapCenter: _feelShieldTap,
+                ),
+                const SizedBox(height: 14),
+                // Clean 3-column real metrics
+                Row(
+                  children: [
+                    _MetricCol('$importantCount', 'Important', scheme.error),
+                    _MetricCol('$normalCount', 'Normal', scheme.primary),
+                    _MetricCol('$silencedCount', 'Silenced', const Color(0xFF00D68F)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.notifications_active_outlined, size: 17),
+                        label: Text('Smart Filter'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.shield_outlined, size: 17),
+                        label: Text('VIP Only'),
+                      ),
+                    ],
+                    selected: {settings.quietEnabled},
+                    onSelectionChanged: (sel) async {
+                      HapticFeedback.mediumImpact();
+                      await notifier.update(settings.copyWith(quietEnabled: sel.first));
+                      await _feelShieldTap();
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Drag to rotate in 3D · Tap to feel · Hold for Time',
-            style: textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _StatPill(label: '$importantCount Important', color: scheme.error),
-              _StatPill(label: '$normalCount Normal', color: scheme.primary),
-              _StatPill(label: '$silencedCount Silenced 🔕', color: scheme.secondary),
-            ],
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // 2a. Daily Superpowers — 2x2 Spatial Bento Grid (10,000-User Everyday Utility!)
+          // 3. Daily Real-Life Modes (Crisp Vector Icons, Zero Truncation)
           Row(
             children: [
               Expanded(
-                child: _BentoPowerCard(
-                  emoji: '🎯',
-                  title: 'Focus Shield',
-                  subtitle: 'Block spam, stay in flow',
+                child: _ModeTile(
+                  icon: Icons.timer_outlined,
+                  label: 'Focus',
                   color: const Color(0xFF8B5CF6),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const FocusShieldScreen()),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: _BentoPowerCard(
-                  emoji: '🧘',
-                  title: 'Breathe 3D',
-                  subtitle: 'Eyes-closed calm waves',
-                  color: const Color(0xFF2DD4BF),
+                child: _ModeTile(
+                  icon: Icons.air_rounded,
+                  label: 'Breathe',
+                  color: const Color(0xFF00C2FF),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const BreatheScreen()),
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
+              const SizedBox(width: 8),
               Expanded(
-                child: _BentoPowerCard(
-                  emoji: '🛡️',
-                  title: 'Safe Walk',
-                  subtitle: 'Silent SOS & GPS check',
-                  color: const Color(0xFFFF4D6D),
+                child: _ModeTile(
+                  icon: Icons.health_and_safety_outlined,
+                  label: 'Safe Walk',
+                  color: const Color(0xFFFF2E54),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const SafeWalkScreen()),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
-                child: _BentoPowerCard(
-                  emoji: '🕶️',
-                  title: 'Pocket Pad',
-                  subtitle: 'Reply without looking',
-                  color: const Color(0xFFFFB020),
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => PocketModeScreen(events: _events)),
+                child: _ModeTile(
+                  icon: Icons.visibility_off_outlined,
+                  label: 'Pocket',
+                  color: scheme.primary,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => PocketModeScreen(events: _events)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // 4. Live Alert Timeline — Immediately Visible!
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(child: Text('Your Alerts Today', style: textTheme.titleLarge)),
+              if (!_listenerEnabled)
+                TextButton(
+                  onPressed: () => ref.read(relayBridgeProvider).openListenerSettings(),
+                  child: const Text('Turn On'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          if (_events.isEmpty)
+            GlassCard(
+              child: Text(
+                'As WhatsApp, Gmail, UPI, or promo alerts arrive, Sparsh automatically silences spam and shows every decision right here.',
+                style: textTheme.bodyMedium,
+              ),
+            )
+          else
+            for (final ev in _events.take(12))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _AlertTimelineCard(
+                  event: ev,
+                  onFeel: () => _feelEvent(ev),
+                  onThumbsUp: () {
+                    HapticFeedback.lightImpact();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Saved — Sparsh will keep doing that!')),
                     );
                   },
+                  onThumbsDown: () => _showTeachSheet(ev),
+                  onReply: (r) => _sendQuickReply(ev, r),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // 2b. Jewel-Like 4-App Live Touch Soundboard (Instant tactile contrast!)
-          Row(
-            children: [
-              Expanded(
-                child: _SoundboardTile(
-                  emoji: '💬',
-                  app: 'WhatsApp',
-                  touch: 'Pop',
-                  color: const Color(0xFF25D366),
-                  onTap: () => _sendDemoAlert(
-                    'WhatsApp',
-                    'com.whatsapp',
-                    'Friend',
-                    'Hey, free for chai?',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SoundboardTile(
-                  emoji: '✉️',
-                  app: 'Gmail',
-                  touch: 'Wave',
-                  color: const Color(0xFFEA4335),
-                  onTap: () => _sendDemoAlert(
-                    'Gmail',
-                    'com.google.android.gm',
-                    'Professor',
-                    'Notes attached',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SoundboardTile(
-                  emoji: '💰',
-                  app: 'UPI',
-                  touch: 'Coins',
-                  color: const Color(0xFF8B5CF6),
-                  onTap: () => _sendDemoAlert(
-                    'PhonePe',
-                    'com.phonepe.app',
-                    'PhonePe',
-                    'OTP 482910 for UPI',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _SoundboardTile(
-                  emoji: '🍔',
-                  app: 'Swiggy',
-                  touch: 'Bell',
-                  color: const Color(0xFFFC8019),
-                  onTap: () => _sendDemoAlert(
-                    'Swiggy',
-                    'in.swiggy.android',
-                    'Swiggy',
-                    'Order at gate',
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // 3. "Tell Sparsh anything…" Offline AI Command Bar
+          // 5. "Tell Sparsh…" Natural Rule Bar
           GlassCard(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -634,9 +500,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                           hintText: 'e.g. Ignore Swiggy offers',
                           isDense: true,
                           filled: true,
-                          fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                          fillColor: scheme.surfaceContainerHighest,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             borderSide: BorderSide.none,
                           ),
                         ),
@@ -668,279 +534,75 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 ),
                 if (_tellFeedback != null) ...[
                   const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: scheme.primary.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      _tellFeedback!,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: textTheme.bodyLarge?.color,
-                        fontWeight: FontWeight.w500,
-                      ),
+                  Text(
+                    _tellFeedback!,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 18),
-
-          // 4. Alert Feed OR Interactive Multi-App Starter Card
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(child: Text('Your Alerts Today', style: textTheme.titleLarge)),
-              if (!_listenerEnabled)
-                TextButton(
-                  onPressed: () => ref.read(relayBridgeProvider).openListenerSettings(),
-                  child: const Text('Turn On Alerts'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          if (_events.isEmpty)
-            GlassCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Feel how every app gets its own touch', style: textTheme.titleMedium),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Tap any app below to feel its signature touch right now — Gmail, WhatsApp, PhonePe, and Swiggy never feel the same again.',
-                    style: textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _DemoAppChip(
-                        emoji: '💬',
-                        label: 'WhatsApp',
-                        color: const Color(0xFF25D366),
-                        onTap: () => _sendDemoAlert(
-                          'WhatsApp',
-                          'com.whatsapp',
-                          'Friend',
-                          'Hey, are you free for chai?',
-                        ),
-                      ),
-                      _DemoAppChip(
-                        emoji: '✉️',
-                        label: 'Gmail',
-                        color: const Color(0xFFEA4335),
-                        onTap: () => _sendDemoAlert(
-                          'Gmail',
-                          'com.google.android.gm',
-                          'Professor',
-                          'Project notes attached for tomorrow',
-                        ),
-                      ),
-                      _DemoAppChip(
-                        emoji: '💰',
-                        label: 'PhonePe',
-                        color: const Color(0xFF7C3AED),
-                        onTap: () => _sendDemoAlert(
-                          'PhonePe',
-                          'com.phonepe.app',
-                          'PhonePe UPI',
-                          'OTP 482910 for UPI payment',
-                        ),
-                      ),
-                      _DemoAppChip(
-                        emoji: '🍔',
-                        label: 'Swiggy',
-                        color: const Color(0xFFFC8019),
-                        onTap: () => _sendDemoAlert(
-                          'Swiggy',
-                          'in.swiggy.android',
-                          'Swiggy',
-                          'Your order has arrived at the gate',
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            )
-          else
-            for (final ev in _events.take(15))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _AlertFeedCard(
-                  event: ev,
-                  onFeel: () => _feelEvent(ev),
-                  onThumbsUp: () {
-                    HapticFeedback.lightImpact();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Great — Sparsh will keep doing that!')),
-                    );
-                  },
-                  onThumbsDown: () => _showTeachSheet(ev),
-                  onReply: (replyText) => _sendQuickReply(ev, replyText),
-                ),
-              ),
         ],
       ),
     );
   }
 }
 
-class _StatPill extends StatelessWidget {
-  const _StatPill({required this.label, required this.color});
+class _MetricCol extends StatelessWidget {
+  const _MetricCol(this.value, this.label, this.color);
+  final String value;
   final String label;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: color),
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
+          ),
+          Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        ],
       ),
     );
   }
 }
 
-class _DemoAppChip extends StatelessWidget {
-  const _DemoAppChip({
-    required this.emoji,
+class _ModeTile extends StatelessWidget {
+  const _ModeTile({
+    required this.icon,
     required this.label,
     required this.color,
     required this.onTap,
   });
 
-  final String emoji;
+  final IconData icon;
   final String label;
   final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(emoji, style: const TextStyle(fontSize: 16)),
-            const SizedBox(width: 6),
-            Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BentoPowerCard extends StatelessWidget {
-  const _BentoPowerCard({
-    required this.emoji,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String emoji;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     return GlassCard(
       accentColor: color,
-      radius: 22,
-      padding: const EdgeInsets.all(14),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(emoji, style: const TextStyle(fontSize: 20)),
-              ),
-              Icon(Icons.arrow_outward_rounded, size: 17, color: color),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(title, style: textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 2),
-          Text(subtitle, style: textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ],
-      ),
-    );
-  }
-}
-
-class _SoundboardTile extends StatelessWidget {
-  const _SoundboardTile({
-    required this.emoji,
-    required this.app,
-    required this.touch,
-    required this.color,
-    required this.onTap,
-  });
-
-  final String emoji;
-  final String app;
-  final String touch;
-  final Color color;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      accentColor: color,
-      radius: 20,
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      radius: 18,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
       onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 22)),
-          const SizedBox(height: 4),
+          Icon(icon, size: 22, color: color),
+          const SizedBox(height: 6),
           Text(
-            app,
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
-          ),
-          Text(
-            touch,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: color),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -948,8 +610,8 @@ class _SoundboardTile extends StatelessWidget {
   }
 }
 
-class _AlertFeedCard extends StatelessWidget {
-  const _AlertFeedCard({
+class _AlertTimelineCard extends StatelessWidget {
+  const _AlertTimelineCard({
     required this.event,
     required this.onFeel,
     required this.onThumbsUp,
@@ -971,84 +633,81 @@ class _AlertFeedCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isImp = event.urgency == Urgency.high && !event.silenced;
     final badgeText = event.silenced
-        ? 'Silenced 🔕'
-        : (event.isFeeling ? 'Shared Feeling 💛' : (isImp ? 'Important' : 'Normal'));
+        ? 'Silenced'
+        : (event.isFeeling ? 'Feeling' : (isImp ? 'Important' : 'Normal'));
     final badgeColor = event.silenced
-        ? scheme.secondary
-        : (isImp ? scheme.error : app.color);
+        ? const Color(0xFF00D68F)
+        : (isImp ? scheme.error : scheme.primary);
     final replies = const SmartReplyEngine().suggestionsFor(event.replyCategory);
 
     return GlassCard(
-      accentColor: app.color,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: app.color.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(app.emoji, style: const TextStyle(fontSize: 20)),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: badgeColor),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(event.sourceLabel, style: textTheme.titleMedium),
-                    const SizedBox(height: 2),
                     Text(
-                      '${touchSpec.emoji} ${touchSpec.name} · ${event.reason}',
+                      '${touchSpec.name} · ${event.reason}',
                       style: textTheme.bodyMedium,
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(14),
+                  color: badgeColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   badgeText,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: badgeColor),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: badgeColor,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          const SizedBox(height: 10),
+          Row(
             children: [
               OutlinedButton.icon(
                 onPressed: onFeel,
-                icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                label: const Text('Feel again'),
+                icon: const Icon(Icons.play_arrow_rounded, size: 17),
+                label: const Text('Feel'),
               ),
+              const SizedBox(width: 8),
               IconButton.outlined(
                 tooltip: 'Right call',
                 onPressed: onThumbsUp,
-                icon: const Icon(Icons.thumb_up_alt_outlined, size: 18),
+                icon: const Icon(Icons.thumb_up_alt_outlined, size: 17),
               ),
+              const SizedBox(width: 6),
               IconButton.outlined(
                 tooltip: 'Change importance',
                 onPressed: onThumbsDown,
-                icon: const Icon(Icons.thumb_down_alt_outlined, size: 18),
+                icon: const Icon(Icons.thumb_down_alt_outlined, size: 17),
               ),
+              const Spacer(),
+              Text(app.name, style: textTheme.bodyMedium),
             ],
           ),
           if (event.canReply) ...[
-            const SizedBox(height: 10),
-            Text('Quick reply without opening app:', style: textTheme.bodyMedium),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 6,
               runSpacing: 6,
