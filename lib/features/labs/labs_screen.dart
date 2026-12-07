@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hapticlang_sdk/hapticlang_sdk.dart' as sdk;
 
-import '../../core/providers.dart';
 import '../../widgets/glass_card.dart';
 import '../ai/sparsh_touch_ai_sheet.dart';
 import '../feelings/feelings_screen.dart';

@@ -1,0 +1,68 @@
+name: Build Unsigned iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Verify hapticlang_sdk unit tests
+        run: |
+          cd packages/hapticlang_sdk
+          dart pub get
+          dart test
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build unsigned iOS Release app
+        run: flutter build ios --release --no-codesign
+
+      - name: Package Runner.app into app.ipa
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r -y app.ipa Payload
+          ls -lh app.ipa
+
+      - name: Upload unsigned-ipa build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-ipa
+          path: app.ipa
+          retention-days: 90
+
+      - name: Publish rolling iOS IPA release for direct README download
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-latest
+          name: Sparsh HapticLang — Unsigned iOS IPA (Latest)
+          body: |
+            Automated unsigned iOS `.ipa` release built via GitHub Actions (`macos-latest`).
+            Install on any iPhone from Windows using **Sideloadly** — see [`docs/IOS_INSTALL_GUIDE.md`](https://github.com/The-arcane/Sparsh/blob/main/docs/IOS_INSTALL_GUIDE.md).
+          files: app.ipa
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

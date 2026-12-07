@@ -1,14 +1,14 @@
 <div align="center">
 
 # ✦ SPARSH · HapticLang
-### *A Universal Semantic-to-Haptic Communication Layer for Android*
+### *A Universal Semantic-to-Haptic Communication Layer for Android & iOS*
 
 **SpectoV National Hackathon 2026 — App Development Track (`SNH-AD-02: HapticLang`)**
 
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%E2%80%9336)-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20%7C%20iOS%2014.0%2B%20(Core%20Haptics)-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh)
 [![Privacy](https://img.shields.io/badge/Internet%20Permission-ZERO-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#permission-justification--security-audit)
 [![Tests](https://img.shields.io/badge/Automated%20Tests-65%2F65%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#verification--ablation-benchmarks)
-[![SDK](https://img.shields.io/badge/HapticLang%20SDK-v1.0%20%2B%20Intent%20API-38BDF8?style=for-the-badge)](#universal-layer-sdk--cross-app-intent-api)
+[![iOS Build](https://img.shields.io/github/actions/workflow/status/The-arcane/Sparsh/ios-unsigned.yml?label=iOS%20Cloud%20IPA&style=for-the-badge&logo=apple)](https://github.com/The-arcane/Sparsh/actions/workflows/ios-unsigned.yml)
 
 <br/>
 
@@ -17,10 +17,14 @@
 </a>
 &nbsp;
 <a href="https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20SIGNED%20ARM64%20APK%20(19.3%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Signed ARM64 APK" height="44"/>
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20ANDROID%20ARM64%20APK%20(19.3%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Signed ARM64 APK" height="44"/>
+</a>
+&nbsp;
+<a href="https://github.com/The-arcane/Sparsh/releases/download/ios-latest/app.ipa">
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20IOS%20IPA%20(SIDELOADLY)-111117?style=for-the-badge&logo=apple&logoColor=white" alt="Download Unsigned iOS IPA" height="44"/>
 </a>
 
-*Signed pure `arm64-v8a` release (`v2.2.0`) · Zero `INTERNET`, zero `READ_CONTACTS`, zero `DUMP` · 100% offline*
+*Signed pure `arm64-v8a` Android release (`v2.3.0`) + Native Apple Core Haptics iOS `.ipa` · Zero `INTERNET`, zero `READ_CONTACTS`, zero `DUMP` · 100% offline*
 
 </div>
 
@@ -111,6 +115,19 @@ All benchmarks run deterministically via `dart test` & `flutter test` (**65/65 p
 
 - **Immediate Wedge:** Eyes-free turn-by-turn navigation & spam-free notification triage for **two-wheeler and delivery riders** (live Google Maps integration + `hapticlang_sdk` licensing for ride/delivery apps; free consumer app).
 - **Accessibility Pillar:** Built for eyes-free, blind, low-vision, and Deaf/Hard-of-Hearing independence — with dedicated `BLV01–BLV05` cohort tagging in the 3-condition study protocol so formal blind/low-vision validation precedes accessibility efficacy claims.
+
+---
+
+## Install on iPhone (iOS 14.0+ · Native Apple Core Haptics)
+
+Sparsh HapticLang ships a full native Swift **Core Haptics (`CHHapticEngine`) + CoreMotion** engine (`ios/Runner/AppDelegate.swift`) built automatically on GitHub's cloud Mac runner (`.github/workflows/ios-unsigned.yml`).
+
+1. **Download `app.ipa`:** Click the **[Download iOS IPA (Sideloadly)](https://github.com/The-arcane/Sparsh/releases/download/ios-latest/app.ipa)** button above (or download the `unsigned-ipa` artifact from the latest green ✅ **[Build Unsigned iOS IPA](https://github.com/The-arcane/Sparsh/actions/workflows/ios-unsigned.yml)** run and extract `app.ipa`).
+2. **Install Windows Tools (one-time):** Install **iTunes (64-bit `.exe` from Apple)**, **iCloud for Windows (from Apple)** *(not Microsoft Store)*, and **[Sideloadly](https://sideloadly.io/)**.
+3. **Sideload to iPhone:** Connect your iPhone via USB → tap **Trust** → open **Sideloadly**, drag & drop **`app.ipa`**, enter your free Apple ID, and click **Start**.
+4. **Trust on iPhone (first time only):** Go to **Settings → General → VPN & Device Management → your Apple ID → Trust** (and enable **Settings → Privacy & Security → Developer Mode** if prompted).
+
+👉 Full illustrated instructions & iOS/Android feature parity notes: **[`docs/IOS_INSTALL_GUIDE.md`](docs/IOS_INSTALL_GUIDE.md)**
 
 ---
 

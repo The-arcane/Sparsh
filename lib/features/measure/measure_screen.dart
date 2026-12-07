@@ -29,7 +29,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
 
   // 2. Per-Device 2-AFC JND Calibration state
   bool _feltShortVsMed = true;
-  bool _feltMedVsLong = true;
+  final bool _feltMedVsLong = true;
   bool _feltSoftVsMed = true;
   bool _feltMedVsStrong = true;
   DeviceJndProfile? _jndProfile;
