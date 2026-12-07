@@ -111,59 +111,110 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
     private fun startAmbientNoiseLoop() {
         noiseLoopActive = true
         noiseThread = Thread {
-            val sampleRate = 8000
-            val bufSamples = 1024 // ~128ms burst in RAM only, ZERO audio stored!
-            while (noiseLoopActive) {
+            val sampleRate = 16000
+            val frameSamples = 3200 // 200ms continuous RAM-only frame, ZERO audio saved!
+            var rec: AudioRecord? = null
+            var warmupSkipped = false
+
+            fun releaseRec() {
                 try {
+                    rec?.stop()
+                } catch (_: Throwable) {}
+                try {
+                    rec?.release()
+                } catch (_: Throwable) {}
+                rec = null
+                warmupSkipped = false
+            }
+
+            try {
+                while (noiseLoopActive) {
                     val hasMic = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                         PackageManager.PERMISSION_GRANTED
-                    if (hasMic && !SoundSenseService.isRunning) {
+                    if (!hasMic || SoundSenseService.isRunning) {
+                        releaseRec()
+                        if (!hasMic) ambientDb = -1.0
+                        Thread.sleep(1000L)
+                        continue
+                    }
+
+                    if (rec == null) {
                         val minBuf = AudioRecord.getMinBufferSize(
                             sampleRate,
                             AudioFormat.CHANNEL_IN_MONO,
                             AudioFormat.ENCODING_PCM_16BIT
-                        ).coerceAtLeast(bufSamples * 2)
-                        val rec = AudioRecord(
-                            MediaRecorder.AudioSource.MIC,
-                            sampleRate,
-                            AudioFormat.CHANNEL_IN_MONO,
-                            AudioFormat.ENCODING_PCM_16BIT,
-                            minBuf
+                        ).coerceAtLeast(frameSamples * 4)
+
+                        // Try VOICE_RECOGNITION (less AGC squashing) then fallback to MIC
+                        val sources = intArrayOf(
+                            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                            MediaRecorder.AudioSource.MIC
                         )
-                        if (rec.state == AudioRecord.STATE_INITIALIZED) {
-                            val pcm = ShortArray(bufSamples)
-                            rec.startRecording()
-                            val read = rec.read(pcm, 0, pcm.size)
-                            rec.stop()
-                            rec.release()
-                            if (read > 0) {
-                                var sumSq = 0.0
-                                for (i in 0 until read) {
-                                    val v = pcm[i].toDouble()
-                                    sumSq += v * v
+                        for (src in sources) {
+                            try {
+                                val candidate = AudioRecord(
+                                    src,
+                                    sampleRate,
+                                    AudioFormat.CHANNEL_IN_MONO,
+                                    AudioFormat.ENCODING_PCM_16BIT,
+                                    minBuf
+                                )
+                                if (candidate.state == AudioRecord.STATE_INITIALIZED) {
+                                    candidate.startRecording()
+                                    rec = candidate
+                                    warmupSkipped = false
+                                    break
+                                } else {
+                                    candidate.release()
                                 }
-                                val rms = sqrt(sumSq / read).coerceAtLeast(1.0)
-                                // Approximate calibrated SPL dB (typical quiet room ~38-46 dB, loud speech/traffic ~66-85 dB)
-                                val db = (20.0 * log10(rms)).coerceIn(28.0, 96.0)
-                                ambientDb = if (ambientDb < 0) db else (ambientDb * 0.45 + db * 0.55)
-                                mainHandler.post { emitSnapshot(force = true) }
-                            }
-                        } else {
-                            rec.release()
+                            } catch (_: Throwable) {}
                         }
-                    } else if (!hasMic) {
-                        ambientDb = -1.0
+                        if (rec == null) {
+                            Thread.sleep(1500L)
+                            continue
+                        }
                     }
-                    Thread.sleep(1600L)
-                } catch (_: InterruptedException) {
-                    break
-                } catch (_: Throwable) {
-                    try {
-                        Thread.sleep(2500L)
-                    } catch (_: InterruptedException) {
-                        break
+
+                    val pcm = ShortArray(frameSamples)
+                    val read = rec?.read(pcm, 0, pcm.size) ?: 0
+                    if (read <= 0) {
+                        releaseRec()
+                        Thread.sleep(500L)
+                        continue
                     }
+                    // Discard very first ADC warmup buffer after open
+                    if (!warmupSkipped) {
+                        warmupSkipped = true
+                        continue
+                    }
+
+                    var sumSq = 0.0
+                    var peakAbs = 0
+                    for (i in 0 until read) {
+                        val v = pcm[i].toInt()
+                        val av = if (v < 0) -v else v
+                        if (av > peakAbs) peakAbs = av
+                        sumSq += v.toDouble() * v.toDouble()
+                    }
+                    val rms = sqrt(sumSq / read).coerceAtLeast(1.0)
+                    // Calibrated mobile SPL estimate (quiet room ~38-46 dB, singing/shouting/traffic ~68-92 dB)
+                    val rmsDb = 20.0 * log10(rms) + 12.0
+                    val peakBoost = if (peakAbs > 4500) 6.0 else 0.0
+                    val instDb = (rmsDb + peakBoost).coerceIn(30.0, 96.0)
+
+                    // Fast attack (0.85) so shouting/clapping flips to Noisy immediately; gentle decay (0.25)
+                    ambientDb = if (ambientDb < 0) {
+                        instDb
+                    } else if (instDb > ambientDb) {
+                        ambientDb * 0.15 + instDb * 0.85
+                    } else {
+                        ambientDb * 0.75 + instDb * 0.25
+                    }
+                    mainHandler.post { emitSnapshot(force = true) }
                 }
+            } catch (_: InterruptedException) {
+            } finally {
+                releaseRec()
             }
         }.apply {
             isDaemon = true
@@ -228,7 +279,7 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
                 detectedEnv = "pocket"
                 reason = "Sensor covered$dbText"
             }
-            db >= 64.0 -> {
+            db >= 65.0 -> {
                 detectedEnv = "noisy"
                 reason = "Loud audio · ${db.toInt()} dB"
             }
