@@ -1,107 +1,112 @@
-# Sparsh · HapticLang — Complete 4:30 Demo Video Script & Shot Plan
+# Sparsh · HapticLang — 4:30 Fresh-Launch Demo Video Script (Word-for-Word)
 
-> **Target Length:** **4 minutes 25 seconds – 4 minutes 45 seconds** *(comfortably under the 5-minute SpectoV limit, zero rushing!)*  
-> **Setup Before Pressing Record (30 seconds):**
-> 1. Remove any thick phone cover from your OnePlus 10R so the motor sounds crisp on the table & feels sharp!
-> 2. Have **both** **Sparsh (`v2.3.3`)** and **PocketPilot Nav** installed on the phone.
-> 3. Turn **Research & Demo Overlays** OFF at the start so judges see the clean everyday app first — then toggle **Expert Mode ON** at `3:45` to unveil the SDK Log, Controlled Study & Waveform Exporters!
-> 4. Record your phone screen (built-in Screen Recorder or `scrcpy` + OBS) with **your voice clear**, OR film your hand/table on a hard wooden desk for 20 seconds during **Motor Check** so judges literally *hear* the phone buzz on wood!
+**Presenter:** Raunaq Adlakha (`SNH-8ATHNM7J` · Track: App Development · `SNH-AD-02: HapticLang`)  
+**Target Duration:** **4 min 25 sec – 4 min 45 sec** *(under 5-minute SpectoV limit)*  
+**Launch Style:** **Fresh Clear-Data Launch** → 18.5s Cinematic Premiere (Elevator Pitch) → 5-Chapter Setup → Live 19-Step Spotlight Walkthrough → Hands-On Rider Maps, PocketPilot SDK, Motor Check & Labs → Expert Mode + Android/iOS Proof!
 
 ---
 
-## ⏱️ 0:00 – 0:45 | Hook, Home (`Feel`), Live Auto-Environment & Rider Maps
-
-**What to Show on Screen:**
-- Open **Sparsh** on the **Feel** tab (3D Tactile Core visible).
-- Tap the **Turn**, **UPI**, and **Hug** quick pills so the 3D core & ripples pulse live.
-- Scroll slightly to show the **Environment** bar (`Now: Quiet Room`), clap or speak loudly near the mic for 2 seconds so it flips live to **Noisy Street**, then cover the top proximity sensor briefly so it switches to **In Pocket**.
-- Tap **Rider Maps** → tap **Left**, **Right**, **Straight**, **U-Turn**, and **Arrived** (showing the 4-slot pills: `1. DIR · 2. URG · 3. DIST · 4. CONF`).
-
-**What to Speak:**
-> *"Hi everyone! Today's smartphone vibrations carry just **one bit** of information — 'something buzzed'. Whether it's a left turn in 30 meters while riding a bike, an urgent call from Mom, a UPI payment, or a Swiggy promo, your pocket buzzes the exact same way — forcing you to look down 150 times a day.*
->
-> *This is **Sparsh · HapticLang** — a 100% offline, cross-platform semantic-to-haptic communication layer built for Android and iOS. Instead of one generic buzz, Sparsh compiles structured meaning — **Direction, Urgency, Distance, and Confirmation**, carrying **6.17 bits per message with zero collisions across 72 navigation states** even on basic 1-bit motors.*
->
-> *Right here on the **Feel** tab, watch the **Auto-Environment** engine adapt in real time: it senses my room is quiet — when noise spikes, our continuous 16 kHz RAM-only meter automatically boosts intensity for a **Noisy Street**, and when covered, it switches to **In Pocket**.*
->
-> *And in **Rider Maps**, two-wheeler and delivery riders keep their phone in their pocket while Google Maps is running — Left, Right, Straight, U-Turn, and Arrived each trigger an unmistakably different sculpted wave, while promo spam stays silenced."*
+## Pre-Recording 30-Second Checklist
+1. Remove any thick phone cover from your OnePlus 10R so vibrations sound sharp on a wooden table & Motor Check scores cleanly.
+2. In Android **Settings → Apps → Sparsh → Storage**, tap **Clear Storage / Clear Data** (do NOT uninstall, so Notification Access stays easy to toggle if needed — or grant Notification Access once in Chapter 4).
+3. Make sure **PocketPilot Nav** is also installed on your phone (so you can switch to it live at `2:05`!).
+4. Open `https://github.com/The-arcane/Sparsh` and your Google Play Internal Test link on your laptop for the final 20-second closing proof shot (optional, or mention live on camera).
 
 ---
 
-## ⏱️ 0:45 – 1:40 | THE KILLER DIFFERENTIATOR — Cross-App Universal SDK (`PocketPilot Nav` → `Sparsh`)
+## ACT 1 (0:00 – 0:25) · Cold Open Elevator Pitch *(Over the 18.5s Cinematic Premiere)*
 
-**What to Show on Screen:**
-- Switch from Sparsh to your 2nd installed app: **PocketPilot Nav**.
-- Tap **"Turn Left · Urgent · 50m · Confirm"** and **"U-Turn · Urgent"** inside PocketPilot Nav.
-- Let the phone vibrate on the table (audible crisp pattern!) and show the green confirmation badge inside PocketPilot Nav (`Delivered via Sparsh HapticLang`).
-- Switch back to Sparsh (we'll inspect the logged event in Expert Mode at `3:45`).
+**🎬 WHAT TO DO ON PHONE:**
+- Tap the **Sparsh** icon on your Home Screen right after Clear Data.
+- Immediately let the **18.5-second 4-Act Cinematic Premiere** play smoothly on screen (DO NOT tap Skip — talk right over the glowing 3D ripples!).
 
-**What to Speak:**
-> *"What makes Sparsh a true **universal communication layer** — not just a closed standalone app — is our reusable **`hapticlang_sdk`** and Cross-App Android Intent API.*
+**🎙️ WHAT TO SPEAK:**
+> *"Think about the last time your phone vibrated in your pocket. Did you know whether it was a left turn on Google Maps, an urgent call from Mom, a UPI payment, or just Swiggy promo spam? No — because even in 2026, smartphone vibration carries just **one bit** of information: 'something buzzed'. That forces us to look at our screens over 150 times a day — and leaves millions of blind, low-vision, Deaf, and two-wheeler riders completely unsupported.*
 >
-> *Look at this completely separate app: **PocketPilot Nav**. It has **zero Android Vibrator imports and zero vibration code inside it**. When I tap 'Turn Left · Urgent · 50m · Confirm', PocketPilot simply sends a tiny semantic JSON Intent (`ACTION_PLAY_SEMANTIC`) to Sparsh.*
->
-> *Sparsh receives the meaning, cancels any stale vibration, adapts it to my phone's motor tier and current environment, plays it reliably under a WakeLock even when the screen is off, and replies with playback telemetry. Any navigation, delivery, or accessibility app can plug into Sparsh in five lines of code."*
+> *Hi, I'm **Raunaq Adlakha**, and this is **Sparsh · HapticLang** — a 100% offline, cross-platform semantic-to-haptic communication layer that turns generic buzzes into a **6.17-bit tactile language** you can feel without ever looking down."*
 
 ---
 
-## ⏱️ 1:40 – 2:35 | `Learn` (3D Hardware Twin) & `Measure` (Touch Quiz + 200 Hz Motor Check + Tuning)
+## ACT 2 (0:25 – 0:55) · 5-Chapter First-Time Guided Setup *(Fast 30s Glide)*
 
-**What to Show on Screen:**
-- Tap the **Learn** tab → drag/rotate the glowing **3D Phone** with your finger, tap **Ring-Ring**, **Bubble Pop**, and **Cha-Ching**, and toggle **Simple ↔ Pro Code** briefly.
-- Tap the **Measure** tab → point out the clean consumer layout and the subtle **no thick cover** tip.
-- Lay the phone flat on the table (without cover) and tap **Check My Vibration Motor** → wait 2 seconds → show the green result banner (**Exact Match / Signal clarity & timing precision**)!
-- Scroll briefly to **Tune Vibration Feel** (Short vs Long & Soft vs Strong) and **60-Second Touch Quiz**.
+**🎬 WHAT TO DO ON PHONE:**
+- As the Premiere finishes into **Chapter 1 (Touch Dialect)**: tap **Simple** & **Pro Code** previews once → tap **Continue**.
+- **Chapter 2 (Your Identity):** Type `Raunaq` → **Continue**.
+- **Chapter 3 (Inner Circle):** Point to *"Add VIP from Contacts"* → tap **Continue**.
+- **Chapter 4 (Sensory Bridge):** Show **Notification Access** toggle (enable if needed or show already connected) → **Continue**.
+- **Chapter 5 (Tactile Calibration):** Tap **Balanced** then **Pocket Strong** so the waveform pulses → tap **Start Sparsh**!
 
-**What to Speak:**
-> *"On the **Learn** tab, users spin a live 3D twin of their phone synced to real motor ripples, and assign 11 unmistakable Touch Ringtones across 28 apps like WhatsApp, PhonePe, and Swiggy — or switch to **Pro Code** to learn the full HapticLang grammar.*
+**🎙️ WHAT TO SPEAK:**
+> *"Opening Sparsh fresh takes you through a 30-second tactile setup. First, pick your dialect — everyday **Touch Ringtones** for instant intuition, or **Pro Code** for our full 4-slot HapticLang grammar with 72 collision-free navigation states even on 1-bit budget motors.*
 >
-> *On the **Measure** tab, instead of guessing if a phone's motor is accurate, watch our **Vibration Motor Check**. I lay the phone flat without a thick cover and tap Check: Sparsh plays a crisp test rhythm, listens to its own 200 Hz accelerometer through a 2nd-order Laplacian high-pass filter, segments every physical burst, and decodes the vibration back into meaning — verifying timing precision objectively with zero humans needed. Users can also test themselves in the **60-Second Touch Quiz** and save personal **Motor Tuning** for weaker or stronger motors."*
+> *I enter my name... add VIP family contacts using Android's zero-permission system picker — meaning **zero `READ_CONTACTS` permission**... bridge live notifications strictly in RAM... and calibrate my motor intensity with live waveform feedback. Let's jump in!"*
 
 ---
 
-## ⏱️ 2:35 – 3:40 | `Labs` — Hinglish Touch AI, Offline Sound Radar & Invisible WhatsApp Hugs
+## ACT 3 (0:55 – 1:45) · Riding the Auto-Launching 19-Step Spotlight Walkthrough!
 
-**What to Show on Screen:**
-- Tap the **Labs** tab:
-  1. Tap **Touch Studio & Autopilot** → type `"Bike chala raha hu, Swiggy promo band kar aur Rider Mode ON"` (or tap the chip) → hit **Run** (`<1 ms` instant execution + real settings updated!). Then type `"kaisa hai bhai"` to show friendly offline Hinglish reply!
-  2. Back → tap **Sound Radar & Find My Way** → tap **Fire Alarm**, **Doorbell**, **Baby Cry** nodes on the radar, and flip to **Find My Way** compass briefly.
-  3. Back → tap **Secret Touch Canvas** → tap/hold the dark pad (or tap **Warm Hug**) → show the clean preview *"Raunaq sent you 'Warm Hug' on Sparsh · touch hidden invisibly inside"*!
-  4. Mention **Tactile Playground**, **Breathe 3D**, **Silent Alarm**, **Focus Shield**, **Safe Walk**, and **AMOLED Pocket Mode** cleanly visible in Labs.
+**🎬 WHAT TO DO ON PHONE:**
+- The **19-Step Interactive Spotlight Walkthrough** opens automatically on **Feel**!
+- **Step 1 (`Choose Your Home Hero Style`):** Tap **3D Core**, **Touch Dial**, and **Spam Shield** LIVE right inside Step 1 so the home screen transforms in front of the camera!
+- **Step 2 (`Auto Environment & VIP Filter`):** Pause 2s → tap **Next**.
+- **Steps 3–9 (`7 Daily Modes`):** Tap **Next** briskly every ~1.5s as the spotlight glides across *Tactile Lab → Rider Maps → Focus Shield → Silent Alarm → Breathe 3D → Safe Walk → Pocket Mode*.
+- **Steps 10–12 (`Timeline → Offline Rules → Open Learn`):** Tap **Next → Next → Open Tab**.
+- **Steps 13–14 (`Learn · 3D Phone & Touch Ringtones`):** **Drag the glowing 3D phone live right inside the spotlight**, tap **WhatsApp** & **PhonePe** samples → tap **Next → Open Tab**.
+- **Steps 15–19 (`Measure → Labs → You`):** Tap **Open Tab** to preview **Measure** (Motor Check & Touch Quiz), tap **Open Tab** to preview **Labs** (Touch Studio, Sound Radar, Secret Canvas), and on **Step 19 (You)** tap **End**!
 
-**What to Speak:**
-> *"Under **Labs**, we showcase everyday and accessibility utilities built right on top of HapticLang:*
+**🎙️ WHAT TO SPEAK:**
+> *"On first launch, Sparsh's **19-step interactive Spotlight Walkthrough** guides you across all four tabs — **Feel, Learn, Measure, and Labs** — and the spotlight actually lets you touch live widgets right through it!*
 >
-> *First, **Touch Studio & Autopilot** understands English and Hinglish offline in under **1 millisecond** — watch me run 'Bike chala raha hu, Swiggy promo band kar aur Rider Mode ON' — it updates my real background filters immediately with zero cloud API and zero 100 MB LLM bloat.*
+> *Watch: right inside Step 1, I can switch my Home Hero live between the **3D Tactile Core**, **Watch Dial**, and **Spam Shield**. Next, **Auto-Environment** adapts vibrations automatically to my surroundings, while our **7 daily modes** — Tactile Lab, Rider Maps, Focus Shield, Silent Sunrise Alarm, Breathe 3D, Safe Walk, and AMOLED Pocket Mode — turn accessibility into everyday habits.*
 >
-> *Second, **Sound Radar** is built for Deaf and Hard-of-Hearing independence — continuous 16 kHz RAM-only DSP alerts you to a **Fire Alarm**, **Doorbell**, **Door Knock**, or **Baby Cry** through distinct emergency vibrations, with zero audio ever recorded or saved, paired with compass-guided **Find My Way**.*
->
-> *Third, **Secret Touch Canvas** lets you draw a heartbeat or warm hug and send it silently inside normal WhatsApp or SMS text using invisible zero-width Unicode — plus **Breathe 3D**, **Silent Sunrise Alarm**, **Safe Walk**, and **AMOLED Pocket Mode**."*
+> *Jumping straight into **Learn**, I can drag and spin this live **3D twin of my phone** synced to real LRA waves, and feel how **WhatsApp**, **PhonePe**, and **Swiggy** each have unmistakable Touch Ringtones. Next it introduces **Measure** for motor health verification, **Labs** for everyday utilities, and **You** for privacy and Expert Mode. Now let's test the real features live!"*
 
 ---
 
-## ⏱️ 3:40 – 4:30 | Expert Mode (SDK Log + Exporters + Study), Zero-Internet Proof, Google Play & iOS `.ipa`
+## ACT 4 (1:45 – 2:40) · Live Auto-Environment, 4-Slot Rider Maps & THE Cross-App SDK (`PocketPilot Nav`)
 
-**What to Show on Screen:**
-- Tap top-right **You** avatar → show **Replay 19-Step Walkthrough** & **Privacy Proof** → toggle **Expert Mode ON**.
-- Jump back to **Measure** (scroll to bottom) → show the live **Cross-App SDK Intent Log** (displaying PocketPilot Nav's broadcast!) and **Controlled 3-Condition Study + CSV Export**.
-- Jump to **Labs** (top card) → tap **Waveform Exporters** → scroll quickly through **Haptic.js**, **Apple Core Haptics `.ahap`**, and **ISO/IEC 23090-31** JSON!
-- *(Final 15 seconds on laptop screen or split-screen):* Show the **GitHub Repo (`github.com/The-arcane/Sparsh`)** with:
-  - **65 / 65 automated tests passing** (including 500-case ERM/LRA motor-physics fuzzer),
-  - **19.3 MB Signed Android APK** verified with **ZERO `INTERNET`, ZERO `READ_CONTACTS`, ZERO `DUMP`**,
-  - **Live Google Play Internal Testing page**, and
-  - **Green GitHub Actions Cloud Mac build** + **1-click 8.3 MB native Apple Core Haptics iOS `.ipa`** download!
+**🎬 WHAT TO DO ON PHONE:**
+1. On **Feel**: point to **Environment (`Now: Quiet Room`)**, clap or speak loudly near the mic for 2s so it switches live to **Noisy Street**, then cover the top proximity sensor briefly so it switches to **In Pocket**!
+2. Scroll slightly and open **Rider Maps**: tap **Left**, **Right**, **Straight**, **U-Turn**, and **Arrived** — show the **4-Slot Touch Sequence (`1. DIR · 2. URG · 3. DIST · 4. CONF`)** updating live!
+3. **Switch apps to `PocketPilot Nav`** (your 2nd installed app): tap **Turn Left · Urgent · 50m · Confirm** and **U-Turn · Urgent** — let the phone buzz audibly on the desk and show the green confirmation badge!
 
-**What to Speak:**
-> *"Notice how clean the everyday app stays for normal users — and when judges or researchers toggle **Expert Mode** inside **You**, they unlock the live **Cross-App SDK Intent Log** showing PocketPilot's broadcast, our **3-Condition Controlled Study with CSV export**, and our **Prior-Art Waveform Exporters** compiling HapticLang cleanly into **Haptic.js**, **Apple Core Haptics `.ahap`**, and **ISO/IEC 23090-31**.*
+**🎙️ WHAT TO SPEAK:**
+> *"First, look at **Auto-Environment** on Feel: right now it reads **Quiet Room**. When street noise spikes [clap/speak], our continuous 16 kHz RAM-only meter instantly boosts to **Noisy Street** — and when covered, it shifts to **In Pocket**.*
 >
-> *Finally, here is our production and privacy proof: **65 out of 65 automated tests** including a 500-case physical motor fuzzer, a lean **19.3 MB signed Android APK** audited via `aapt2` with **zero INTERNET permission**, live on **Google Play Internal Testing**, and a native **Swift Core Haptics iOS `.ipa` (8.3 MB)** automatically compiled on GitHub's Cloud Mac runner so anyone can install Sparsh on both Android and iPhone.*
+> *Now open **Rider Maps** — our primary wedge for two-wheeler and delivery riders. Instead of staring at Google Maps in traffic, Left, Right, Straight, U-Turn, and Arrived each trigger an unmistakably different 4-slot sculpted pattern encoding Direction, Urgency, Distance, and Confirmation, while silencing promo spam.*
 >
-> *That is **Sparsh · HapticLang** — feel what matters, never look down. Thank you!"*
+> *And here is what makes Sparsh a **true universal layer**, not a closed app. I'm opening a completely separate app: **PocketPilot Nav**. PocketPilot has **zero Android Vibrator imports and zero vibration code** inside it. When I tap 'Turn Left · Urgent · 50m', PocketPilot broadcasts semantic JSON over Android Intents (`ACTION_PLAY_SEMANTIC`) using our reusable **`hapticlang_sdk`**. Sparsh receives the meaning, adapts to my motor and environment, vibrates under a WakeLock even screen-off, and sends delivery telemetry back."*
 
 ---
 
-## 🎯 Pro Tips for a 10/10 Recording
-- **Keep a calm, confident pace** — don't rush the PocketPilot Nav demo (`0:45–1:40`) or Motor Check (`2:05–2:25`), because those two moments visually *prove* both the universal layer and physical hardware accuracy!
-- **Show the 19-step Walkthrough for 3 seconds** if you have 10 extra seconds at the end (*You → Replay Guided Walkthrough*) to show how smoothly first-time users learn every tab!
-- **Upload to Google Drive or YouTube (Unlisted)** and double-check that sharing is set to **"Anyone with the link can view"** before submitting!
+## ACT 5 (2:40 – 3:35) · Live `Measure` (200 Hz Motor Check) & `Labs` (Hinglish AI, Sound Radar, Secret Canvas)
+
+**🎬 WHAT TO DO ON PHONE:**
+1. Switch back to **Sparsh → Measure** tab: point to the clean **Test & Tune** UI and subtle *"Use without a thick cover"* tip.
+2. Lay the phone flat on the table (without cover) and tap **Check My Vibration Motor** → wait ~2s → show the live decoded result! Mention **60-Second Touch Quiz** & **Tune Vibration Feel**.
+3. Tap **Labs** tab:
+   - Tap **Touch Studio & Autopilot** → tap/run `"Bike chala raha hu, Swiggy promo band kar aur Rider Mode ON"` (executes in `<1 ms`!).
+   - Back → tap **Sound Radar & Find My Way** → tap **Fire Alarm**, **Doorbell**, **Baby Cry** nodes.
+   - Back → tap **Secret Touch Canvas** → tap **Warm Hug** → point to the clean WhatsApp preview (*"touch hidden invisibly inside"*).
+
+**🎙️ WHAT TO SPEAK:**
+> *"On the **Measure** tab, notice how clean and jargon-free it is for everyday users — with a quick tip to remove thick phone covers for peak clarity. Laying the phone flat and tapping **Check My Vibration Motor**, Sparsh plays a test phrase, samples its own 200 Hz accelerometer through a **2nd-order Laplacian high-pass filter**, and decodes the physical bursts back into meaning — proving motor timing accuracy objectively with zero humans required.*
+>
+> *Under **Labs**, we showcase utilities built on top of HapticLang: **Touch Studio & Autopilot** executes English and Hinglish commands like 'Bike chala raha hu, Swiggy promo band kar' in **under 1 millisecond offline** — no heavy 100 MB LLM needed. **Sound Radar** gives Deaf and Hard-of-Hearing users offline RAM-only vibration alerts for Fire Alarms, Doorbells, Knocks, and Baby Cries plus compass **Find My Way**. And **Secret Touch Canvas** lets you draw a hug or heartbeat and hide it invisibly inside any normal WhatsApp text using zero-width Unicode."*
+
+---
+
+## ACT 6 (3:35 – 4:30) · Expert Mode Reveal (SDK Log + Exporters + Study) & Cross-Platform Proof
+
+**🎬 WHAT TO DO ON PHONE / LAPTOP:**
+1. Tap top-right **You** icon → toggle **Expert Mode ON**.
+2. Back → **Measure** (scroll to bottom) → show **Cross-App SDK Intent Log** (showing PocketPilot Nav's live broadcast!) and **Controlled 3-Condition Study & CSV Export**.
+3. Tap **Labs** (top green card) → tap **Waveform Exporters** → scroll briefly through **Haptic.js**, **Apple `.ahap`**, and **ISO/IEC 23090-31** JSON!
+4. *(Final 20 seconds — show GitHub Repo on laptop or speak cleanly):* Show **`github.com/The-arcane/Sparsh`** with **65/65 passing tests**, **19.3 MB APK (`0 INTERNET`)**, **Google Play Internal Testing**, and the **green 8.3 MB native Apple Core Haptics iOS `.ipa`**!
+
+**🎙️ WHAT TO SPEAK:**
+> *"Everyday users see a calm, clean app — and when researchers or judges toggle **Expert Mode** inside **You**, they unlock the full engineering proof: right here in **Measure** is the live **Cross-App SDK Intent Log** capturing PocketPilot's broadcast and our **3-Condition Controlled Study with raw CSV export**. And in **Labs**, our **Waveform Exporters** prove HapticLang sits cleanly above low-level formats — compiling meaning into **Haptic.js**, **Apple Core Haptics `.ahap`**, and **ISO/IEC 23090-31**.*
+>
+> *Finally, every claim is verified in production: **65 out of 65 automated tests** including a 500-case LRA and budget ERM motor-physics fuzzer, a lean **19.3 MB signed Android APK** audited via `aapt2` with **zero `INTERNET` and zero `READ_CONTACTS` permissions**, live on **Google Play Internal Testing**, plus a native **Swift Core Haptics iOS `.ipa` (8.3 MB)** automatically built on GitHub's Cloud Mac runner so anyone can install Sparsh on both Android and iPhone.*
+>
+> *That's **Sparsh · HapticLang** — feel what matters, never look down. Thank you!"*
