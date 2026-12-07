@@ -22,7 +22,10 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
-    let messenger = engineBridge.applicationRegistrar.messenger()
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SparshNativeBridge") else {
+      return
+    }
+    let messenger = registrar.messenger()
     let haptics = SparshCoreHapticsEngine()
     self.iosHapticEngine = haptics
 
@@ -175,7 +178,7 @@ final class SparshCoreHapticsEngine {
       "supportsComposition": supportsHaptics,
       "supportedPrimitives": primMap,
       "hasFrequencyControl": supportsHaptics,
-      "resonantFrequencyHz": supportsHaptics ? 230.0 : NSNull(),
+      "resonantFrequencyHz": supportsHaptics ? (230.0 as Any) : (NSNull() as Any),
       "areEnvelopeEffectsSupported": supportsHaptics,
       "detectedTier": tier
     ]
@@ -300,39 +303,62 @@ final class SparshCoreHapticsEngine {
       _ = self.playPattern(pattern)
     }
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + (baselineMs + expectedTotalMs + 280.0) / 1000.0) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + (baselineMs + expectedTotalMs + 420.0) / 1000.0) {
       self.motionManager.stopAccelerometerUpdates()
-      let baseVals = samples.filter { $0.0 < baselineMs - 20.0 }.map { $0.1 }
-      let baseMean = baseVals.isEmpty ? 0.05 : baseVals.reduce(0, +) / Double(baseVals.count)
+      // 22ms sliding-window RMS envelope
+      var env: [(Double, Double)] = []
+      var winStart = 0
+      for i in 0..<samples.count {
+        let ti = samples[i].0
+        while winStart < i && ti - samples[winStart].0 > 22.0 {
+          winStart += 1
+        }
+        var sumSq = 0.0
+        let cnt = max(1, i - winStart + 1)
+        for j in winStart...i {
+          let v = samples[j].1
+          sumSq += v * v
+        }
+        env.append((ti, sqrt(sumSq / Double(cnt))))
+      }
+
+      let baseVals = env.filter { $0.0 >= 30.0 && $0.0 < baselineMs - 25.0 }.map { $0.1 }
+      let baseMean = baseVals.isEmpty ? 0.04 : baseVals.reduce(0, +) / Double(baseVals.count)
       let basePeak = baseVals.max() ?? 0.08
-      let active = samples.filter { $0.0 >= baselineMs }
+      let active = env.filter { $0.0 >= baselineMs }
       let overallPeak = active.map { $0.1 }.max() ?? 0.0
-      let threshold = max(basePeak + 0.14, baseMean + (overallPeak - baseMean) * 0.24)
+      let aboveNoise = active.map { $0.1 }.filter { $0 > basePeak * 1.6 + 0.06 }.sorted()
+      let p75 = aboveNoise.isEmpty ? overallPeak : aboveNoise[(aboveNoise.count * 3) / 4]
+      let onThresh = max(basePeak * 2.0 + 0.09, baseMean + (p75 - baseMean) * 0.34)
+      let offThresh = max(basePeak * 1.45 + 0.05, onThresh * 0.62)
 
       var bursts: [(Double, Double, Double)] = []
       var inBurst = false
       var bStart = 0.0
       var bEnd = 0.0
       var bPeak = 0.0
-      for (t, mag) in active {
+      for (t, rmsVal) in active {
         let rel = t - baselineMs
-        if mag >= threshold {
-          if !inBurst {
+        if !inBurst {
+          if rmsVal >= onThresh {
             inBurst = true
             bStart = rel
-            bPeak = mag
-          } else if mag > bPeak {
-            bPeak = mag
+            bEnd = rel
+            bPeak = rmsVal
           }
-          bEnd = rel
-        } else if inBurst && (rel - bEnd) > 35.0 {
-          if bEnd - bStart >= 22.0 {
-            bursts.append((max(0.0, bStart), bEnd, bPeak))
+        } else {
+          if rmsVal >= offThresh {
+            bEnd = rel
+            if rmsVal > bPeak { bPeak = rmsVal }
+          } else if (rel - bEnd) >= 38.0 {
+            if bEnd - bStart >= 24.0 {
+              bursts.append((max(0.0, bStart), bEnd, bPeak))
+            }
+            inBurst = false
           }
-          inBurst = false
         }
       }
-      if inBurst && (bEnd - bStart >= 22.0) {
+      if inBurst && (bEnd - bStart >= 24.0) {
         bursts.append((max(0.0, bStart), bEnd, bPeak))
       }
 
