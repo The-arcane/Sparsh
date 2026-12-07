@@ -1,0 +1,9 @@
+name: hapticlang_sdk
+description: "HapticLang v1.0 — Universal semantic-to-haptic communication layer encoding structured meaning (Direction, Urgency, Distance, Confirmation) with hardware-tier adaptation, Level-B decoding, and prior-art exporters (Android VibrationEffect, Apple AHAP, ISO/IEC 23090-31, Haptic.js)."
+version: 1.0.0
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  test: ^1.25.0

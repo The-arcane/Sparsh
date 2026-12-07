@@ -14,7 +14,13 @@ import '../platform/haptic_bridge.dart';
 import '../platform/relay_bridge.dart';
 import 'database.dart';
 
-const List<String> kParticipantIds = ['self', 'P01', 'P02', 'P03', 'P04'];
+const List<String> kParticipantIds = [
+  'self',
+  'P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08',
+  'P09', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16',
+  'P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24',
+  'BLV01', 'BLV02', 'BLV03', 'BLV04', 'BLV05',
+];
 
 final hapticBridgeProvider = Provider<HapticBridge>((ref) => HapticBridge());
 final relayBridgeProvider = Provider<RelayBridge>((ref) => RelayBridge());

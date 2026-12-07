@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Canonical HapticLang v1.0 Golden Test Vectors for SDK conformance verification.",
+  "vectors": [
+    {
+      "id": "nav_left_urgent_near_confirm",
+      "description": "Canonical SNH-AD-02 example: Turn Left + Urgent + Near (<20m) + Confirmed",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "navigation",
+        "urgency": "high",
+        "fields": { "direction": "left", "distanceBand": "near", "confirm": true }
+      },
+      "expectedTokens": ["urgHigh", "dirLeft", "distNear", "navConfirmYes"],
+      "expectedHapticJs": ". . . | . - | . | . -"
+    },
+    {
+      "id": "nav_right_normal_mid_progress",
+      "description": "Turn Right + Normal + Mid (20-100m) + In Progress",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "navigation",
+        "urgency": "normal",
+        "fields": { "direction": "right", "distanceBand": "mid", "confirm": false }
+      },
+      "expectedTokens": ["urgNormal", "dirRight", "distMid", "navConfirmNo"],
+      "expectedHapticJs": "- | - . | . . | ."
+    },
+    {
+      "id": "nav_behind_high_far_confirm",
+      "description": "U-Turn + Urgent + Far + Confirmed",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "navigation",
+        "urgency": "high",
+        "fields": { "direction": "behind", "distanceBand": "far", "confirm": true }
+      },
+      "expectedTokens": ["urgHigh", "dirBehind", "distFar", "navConfirmYes"],
+      "expectedHapticJs": ". . . | - - | . . . | . -"
+    },
+    {
+      "id": "nav_ahead_low_near_progress",
+      "description": "Keep Straight + Gentle + Near + In Progress",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "navigation",
+        "urgency": "low",
+        "fields": { "direction": "ahead", "distanceBand": "near", "confirm": false }
+      },
+      "expectedTokens": ["urgLow", "dirAhead", "distNear", "navConfirmNo"],
+      "expectedHapticJs": ". | - | . | ."
+    },
+    {
+      "id": "notify_vip_call_urgent",
+      "description": "VIP Call + High Urgency",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "notification",
+        "urgency": "high",
+        "fields": { "eventType": "call", "senderTier": "favourite" }
+      },
+      "expectedTokens": ["urgHigh", "evCall", "senderFav"],
+      "expectedHapticJs": ". . . | - - | - ."
+    },
+    {
+      "id": "notify_known_message_normal",
+      "description": "Known Contact Message + Normal Urgency",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "notification",
+        "urgency": "normal",
+        "fields": { "eventType": "message", "senderTier": "known" }
+      },
+      "expectedTokens": ["urgNormal", "evMessage", "senderKnown"],
+      "expectedHapticJs": "- | . . | -"
+    },
+    {
+      "id": "confirm_positive_normal",
+      "description": "Positive Confirmation + Normal Urgency",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "confirmation",
+        "urgency": "normal",
+        "fields": { "positive": true }
+      },
+      "expectedTokens": ["urgNormal", "confirmPositive"],
+      "expectedHapticJs": "- | . -"
+    },
+    {
+      "id": "confirm_negative_high",
+      "description": "Negative Alert Confirmation + High Urgency",
+      "message": {
+        "schemaVersion": "1.0",
+        "category": "confirmation",
+        "urgency": "high",
+        "fields": { "positive": false }
+      },
+      "expectedTokens": ["urgHigh", "confirmNegative"],
+      "expectedHapticJs": ". . . | - ."
+    }
+  ]
+}

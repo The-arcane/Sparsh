@@ -80,6 +80,16 @@ class MainActivity : FlutterActivity() {
                             result.success(echoMap)
                         }
                     }
+                    "runSelfDecodeBenchmark" -> {
+                        val pattern = call.arguments as? Map<*, *>
+                        if (pattern == null) {
+                            result.error("INVALID_ARGS", "Expected pattern map", null)
+                        } else {
+                            hapticEngine.runSelfDecodeBenchmark(pattern) { benchMap ->
+                                result.success(benchMap)
+                            }
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -164,6 +174,29 @@ class MainActivity : FlutterActivity() {
                             emptyList()
                         }
                         result.success(lines)
+                    }
+                    "getSdkEvents" -> {
+                        val file = File(filesDir, HapticLangReceiver.SDK_EVENTS_FILE)
+                        val lines = if (file.exists()) {
+                            file.readLines().filter { it.isNotBlank() }.reversed()
+                        } else {
+                            emptyList()
+                        }
+                        result.success(lines)
+                    }
+                    "sendDemoSdkBroadcast" -> {
+                        val args = call.arguments as? Map<*, *>
+                        val json = args?.get("extra_json") as? String
+                        val caller = (args?.get("caller_app") as? String) ?: "PocketPilot Nav"
+                        val env = (args?.get("env") as? String) ?: "quiet"
+                        val b = Intent(HapticLangReceiver.ACTION_PLAY_SEMANTIC).apply {
+                            setPackage(packageName)
+                            putExtra("caller_app", caller)
+                            putExtra("env", env)
+                            if (json != null) putExtra("extra_json", json)
+                        }
+                        sendBroadcast(b)
+                        result.success(true)
                     }
                     "clearNativeEvents" -> {
                         val file = File(filesDir, RelayListenerService.EVENTS_FILE)

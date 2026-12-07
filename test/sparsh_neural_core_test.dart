@@ -128,7 +128,7 @@ void main() {
       expect(find.textContaining('Now:'), findsOneWidget);
     });
 
-    testWidgets('Offline Touch AI Hub renders cleanly with single curated model & zero jargon',
+    testWidgets('Offline Touch Engine Hub renders cleanly with zero LLM bloat & zero jargon',
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -139,10 +139,9 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 200));
-      expect(find.text('Offline Touch AI'), findsOneWidget);
-      expect(find.text('Instant Tactile Engine'), findsWidgets);
-      expect(find.text('Sparsh Neural Core'), findsOneWidget);
-      expect(find.text('Import Local Model File'), findsOneWidget);
+      expect(find.text('Offline Touch Engine'), findsOneWidget);
+      expect(find.text('Instant Tactile Engine'), findsOneWidget);
+      expect(find.textContaining('Zero-LLM'), findsOneWidget);
       expect(find.textContaining('GGUF'), findsNothing);
       expect(find.textContaining('Q4_K_M'), findsNothing);
       expect(find.textContaining('Smriti'), findsNothing);

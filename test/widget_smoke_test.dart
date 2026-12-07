@@ -68,10 +68,10 @@ void main() {
         (tester) async {
       await tester.pumpWidget(_wrap(const AppShell(), mode: mode));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Pulse'), findsOneWidget);
-      expect(find.text('3D Studio'), findsOneWidget);
-      expect(find.text('Canvas'), findsOneWidget);
-      expect(find.text('Radar'), findsOneWidget);
+      expect(find.text('Feel'), findsOneWidget);
+      expect(find.text('Learn'), findsOneWidget);
+      expect(find.text('Measure'), findsOneWidget);
+      expect(find.text('Labs'), findsOneWidget);
       expect(find.byType(TactileCoreHero), findsOneWidget);
 
       await tester.pumpWidget(_wrap(const RiderModeScreen(), mode: mode));
@@ -136,7 +136,7 @@ void main() {
 
   testWidgets('Automated NO-JARGON audit across all 13 consumer screens', (tester) async {
     final banned = RegExp(
-      r'\b(HapticLang|Naive|Bayes|Level B|Relay|Beacon|P01|P02|Calibrate|Assessment)\b|µs',
+      r'\b(Naive|Bayes|Level B|Relay|Beacon|P01|P02|Calibrate|Assessment|GGUF|Q4_K_M)\b|µs',
       caseSensitive: false,
     );
 
@@ -187,7 +187,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_wrap(const AppShell(), mode: ThemeMode.light, textScale: 2.0));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Pulse'), findsOneWidget);
+    expect(find.text('Feel'), findsOneWidget);
   });
 
   testWidgets('BreatheScreen runs 4 distinct phases (Inhale -> Hold -> Exhale -> Rest -> Cycle 2)',

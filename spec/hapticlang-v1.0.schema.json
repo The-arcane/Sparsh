@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sparsh.hapticlang.org/schemas/hapticlang-v1.0.schema.json",
+  "title": "HapticLang v1.0 Semantic Message",
+  "description": "Versioned semantic message contract for the Sparsh HapticLang Universal Haptic Communication Layer.",
+  "type": "object",
+  "required": ["schemaVersion", "category", "urgency", "fields"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "category": {
+      "type": "string",
+      "enum": ["navigation", "notification", "confirmation"]
+    },
+    "urgency": {
+      "type": "string",
+      "enum": ["low", "normal", "high"]
+    },
+    "fields": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "category": { "const": "navigation" } } },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "required": ["direction", "distanceBand", "confirm"],
+            "additionalProperties": false,
+            "properties": {
+              "direction": { "enum": ["ahead", "left", "right", "behind"] },
+              "distanceBand": { "enum": ["near", "mid", "far"] },
+              "confirm": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "notification" } } },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "required": ["eventType", "senderTier"],
+            "additionalProperties": false,
+            "properties": {
+              "eventType": { "enum": ["message", "call", "calendar", "alert"] },
+              "senderTier": { "enum": ["favourite", "known", "other"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "category": { "const": "confirmation" } } },
+      "then": {
+        "properties": {
+          "fields": {
+            "type": "object",
+            "required": ["positive"],
+            "additionalProperties": false,
+            "properties": {
+              "positive": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

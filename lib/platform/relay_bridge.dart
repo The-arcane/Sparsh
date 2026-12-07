@@ -363,6 +363,41 @@ class RelayBridge {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getSdkEvents() async {
+    try {
+      final raw = await _channel.invokeMethod<List<dynamic>>('getSdkEvents');
+      if (raw == null) return const [];
+      final out = <Map<String, dynamic>>[];
+      for (final line in raw) {
+        if (line is String && line.trim().isNotEmpty) {
+          try {
+            out.add((jsonDecode(line) as Map).cast<String, dynamic>());
+          } catch (_) {}
+        }
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<bool> sendDemoSdkBroadcast({
+    required String extraJson,
+    String callerApp = 'PocketPilot Nav',
+    String env = 'quiet',
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('sendDemoSdkBroadcast', {
+            'extra_json': extraJson,
+            'caller_app': callerApp,
+            'env': env,
+          }) ==
+          true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Stream<SoundSenseEvent> soundSenseStream() {
     return _soundChannel
         .receiveBroadcastStream()

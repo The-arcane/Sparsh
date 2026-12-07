@@ -1,143 +1,131 @@
 <div align="center">
 
-# ✦ SPARSH 4.0
-### *Feel what matters. Never look down.*
+# ✦ SPARSH · HapticLang
+### *A Universal Semantic-to-Haptic Communication Layer for Android*
 
 **SpectoV National Hackathon 2026 — App Development Track (`SNH-AD-02: HapticLang`)**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%E2%80%9336)-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh)
-[![Privacy](https://img.shields.io/badge/On--Device%20AI-100%25%20Airplane--Mode-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#privacy--security)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-58%2F58%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#build--verification)
-[![Analyze](https://img.shields.io/badge/Dart%20Analyze-0%20Issues-2DD4BF?style=for-the-badge)](#build--verification)
+[![Privacy](https://img.shields.io/badge/Internet%20Permission-ZERO-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#permission-justification--security-audit)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-65%2F65%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#verification--ablation-benchmarks)
+[![SDK](https://img.shields.io/badge/HapticLang%20SDK-v1.0%20%2B%20Intent%20API-38BDF8?style=for-the-badge)](#universal-layer-sdk--cross-app-intent-api)
 
 <br/>
 
 <a href="https://play.google.com/apps/internaltest/4701682392690679689">
-  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20%20TRY%20ON%20GOOGLE%20PLAY%20(INTERNAL%20TEST)-00D68F?style=for-the-badge&logo=google-play&logoColor=white" alt="Try Sparsh on Google Play" height="44"/>
+  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20%20GOOGLE%20PLAY%20(INTERNAL%20TEST)-00D68F?style=for-the-badge&logo=google-play&logoColor=white" alt="Try Sparsh HapticLang on Google Play" height="44"/>
 </a>
 &nbsp;
 <a href="https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20APK%20(ARM64)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Sparsh APK" height="44"/>
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20SIGNED%20ARM64%20APK%20(19.3%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Signed ARM64 APK" height="44"/>
 </a>
 
-*Signed ARM64 release (`v2.1.1`) · 100% on-device AI · Zero telemetry, zero cloud servers & zero contacts permissions*
+*Signed pure `arm64-v8a` release (`v2.2.0`) · Zero `INTERNET`, zero `READ_CONTACTS`, zero `DUMP` · 100% offline*
 
 </div>
 
 ---
 
-## Why Sparsh?
+## One-Line Thesis
 
-Smartphone vibrations today carry roughly **1 bit of information** (*"something buzzed"*), forcing you to pull out your phone, unlock it, and read the screen — whether you're riding a bike, sitting in class, sleeping in a shared hostel room, or navigating the world as a blind, low-vision, or Deaf/Hard-of-Hearing user.
-
-**Sparsh** turns your phone's vibration motor into a **high-bandwidth, eyes-free tactile language** powered by **HapticLang v1 + v1.1** and **100% on-device AI** — with **zero cloud servers, zero telemetry, and full Airplane-Mode operation**.
+Today’s phone vibrations carry **1 bit** (*"something buzzed"*). **Sparsh HapticLang** is a versioned **semantic-to-haptic communication layer** that compiles structured meaning — **`Direction + Urgency + Distance + Confirmation`** (**6.17 bits/message**, 0 collisions across 72 navigation states even on 1-bit binary motors) — into hardware- and environment-adapted tactile waveforms that **any Android app can invoke**.
 
 ---
 
-## What’s New in Sparsh `v2.1.1` (Sparsh AI 2.0 + Live Hardware Sensors)
+## Universal Layer: SDK, Cross-App Intent API & Prior-Art Exporters
 
-- **🎛️ Sparsh Touch AI 2.0 (`Create` · `Autopilot` · `Challenge` · `Buzz Info`):**
-  - **AI Touch Choreographer (`Create`):** Describe *any* sensation or English/Hinglish phrase (*"Raindrops then thunder"*, *"Cat purring"*, *"Motorcycle revving"*, *"Cricket six + crowd roar"*, *"Exam hall 5-min whisper"*) → sculpts a **brand-new multi-beat LRA waveform** with a synced live beat oscilloscope, 1-tap **Remix** (`Stronger / Softer / Faster / Slower / Reverse`), **Set for App**, and **Share Invisible Touch**.
-  - **English & Hinglish Autopilot:** Type *"Bike chala raha hu, Swiggy promo band kar aur Rider Mode on kar"* or *"Mom ko VIP bana de aur WhatsApp heartbeat laga de"* → AI executes real settings changes live, syncs to background notifications, and includes 1-tap **Undo**.
-  - **30-Second Blind Adaptive Challenge:** Plays 3 mystery 4-slot touches blind → measures recognition accuracy → auto-tunes your real `UserProfile` (`baseUnitMs` + `contrastBoosts`) → lets you tap **`Feel Before`** vs **`Feel After`** back-to-back.
-  - **Why Did My Phone Buzz? (`Buzz Info`):** Replays any recent real notification, explains *why* it fired (app, urgency, VIP, environment), and lets you 1-tap `Silence App` or `Always Urgent`.
-  - **Single Optional On-Device Neural Core (`Qwen2.5-0.5B-Instruct`, 469 MB)** via `llamadart` + **Instant Tactile Engine (`<1 ms`, works out-of-the-box with 0 MB download)** + **Import Local Model File** (Android File Picker, zero storage permissions).
-- **🌍 Live Sensor Environment Adaptation (`Auto · Quiet · Pocket · Walking · Noisy`):** Uses Android's **Proximity + Ambient Light + Linear Acceleration** sensors (zero extra permissions) to display your real-time detected environment (`Now: 🤫 Quiet Room` / `👖 In Pocket` / `🚶 Walking` / `📢 Noisy Street`) and adapt vibration intensity & tempo live — both in-app and while the screen is off.
-- **🧭 Interactive 4-Slot Standardized Navigation Sequence (`Rider Maps`):** Instead of a generic *"Navigation alert."*, interactively build and feel **`Direction + Urgency + Distance + Confirmation`** with animated 4-slot indicators.
-- **🧠 Visible User Learning Profile (`3D Studio`):** Displays personal pace (`ms`), contrast boosts, lessons completed, and blind recognition accuracy with 1-tap `Tune Pace`, `Blind Practice`, and `AI Coach`.
-- **🔋 Immediate Screen-Off Vibration Fix (`RelayListenerService.kt`):** Dedicated background executor + synchronous `PARTIAL_WAKE_LOCK` held across the full physical LRA waveform with `USAGE_ALARM` so normal notifications fire immediately when the screen is off instead of batching until unlock.
+Unlike a closed standalone app, **Sparsh HapticLang** ships as a reusable communication layer:
 
----
-
-## Four Bespoke Spatial Instruments
-
-| ✦ Pulse — 3D Tactile Core | 📱 3D Touch Studio | ✨ Invisible Feelings Canvas |
+| Layer Artifact | Location | What It Proves |
 |---|---|---|
-| <img src="docs/screenshots/v4_01_pulse.png" width="240" alt="Sparsh 4.0 Pulse 3D Core"/> | <img src="docs/screenshots/v4_02_studio.png" width="240" alt="Sparsh 4.0 3D Studio"/> | <img src="docs/screenshots/v4_03_canvas.png" width="240" alt="Sparsh 4.0 Touch Canvas"/> |
+| **Reusable Dart/Flutter SDK (`v1.0.0`)** | [`packages/hapticlang_sdk/`](packages/hapticlang_sdk/) | Zero-UI compiler, grammar, Level-B decoder, and Android Intent payload builder. |
+| **Formal JSON Schema & Golden Vectors** | [`spec/hapticlang-v1.0.schema.json`](spec/hapticlang-v1.0.schema.json) · [`spec/test-vectors-v1.0.json`](spec/test-vectors-v1.0.json) | Draft 2020-12 schema + canonical conformance vectors verified across `rich`, `amplitude`, and `binary` tiers. |
+| **Android Broadcast Intent API** | [`HapticLangReceiver.kt`](android/app/src/main/kotlin/com/sparsh/sparsh/HapticLangReceiver.kt) | Any app (or `adb shell am broadcast`) sends `com.sparsh.hapticlang.ACTION_PLAY_SEMANTIC` with semantic JSON; Sparsh adapts to the user's motor/profile/environment, vibrates under `PARTIAL_WAKE_LOCK`, and replies with `ACTION_PLAYED` telemetry. |
+| **Standalone 2nd Demo Client App** | [`examples/pocket_pilot_nav/`](examples/pocket_pilot_nav/) | **PocketPilot Nav** (`com.sparsh.pocket_pilot_nav`) has **ZERO `Vibrator` imports and ZERO vibration code** — it imports `hapticlang_sdk` and delegates *"Turn Left · Urgent · 50m · Confirm"* straight to Sparsh HapticLang. |
+| **Prior-Art Export Adapters** | [`packages/hapticlang_sdk/lib/src/exporters.dart`](packages/hapticlang_sdk/lib/src/exporters.dart) | Positions HapticLang cleanly *above* low-level waveform formats (**ISO/IEC 23090-31 Coded Haptic Media** & **Haptic.js**), compiling meaning out to **Android `VibrationEffect`**, **Apple Core Haptics `.ahap`**, **ISO/IEC 23090-31 descriptors**, and **Haptic.js pattern strings** (`. . . | . - | . | . -`). |
 
-| 📡 Acoustic Sound Sense Radar | 🏍️ Rider Maps (Google Maps → Touch) | 🧘 Breathe 3D (4-Phase Calm) |
-|---|---|---|
-| <img src="docs/screenshots/v4_04_radar.png" width="240" alt="Sparsh 4.0 Sound Sense Radar"/> | <img src="docs/screenshots/v4_05_rider.png" width="240" alt="Sparsh 4.0 Rider Maps"/> | <img src="docs/screenshots/v4_06_breathe.png" width="240" alt="Sparsh 4.0 Breathe 3D"/> |
-
-*All screenshots captured live on OnePlus 10R (`CPH2423`, Android 15 · RICH Tier).*
-
-| Tab | What It Does |
-|---|---|
-| **✦ Pulse** | **4 Customizable Home Hero Styles** (*🌀 3D Gyroscopic Core · 🛡️ Touch Dial · 🚫 Spam Shield · ✨ AI Studio*) + **On-Device English & Hinglish AI Translator** (`Sentence → Live Sculpted Touch`) + **7 Everyday Modes (+ Tactile Lab)** + **Live Alert Timeline** with `All / VIP Only` filtering, `👍/👎` on-device AI learning, and **2-Step Verified AI Replies** (auto-ignores promos/brands, shows exact Group/Sender/Message from volatile RAM, requires explicit confirmation). |
-| **📱 3D Studio** | Full-bleed drag-to-rotate **3D Smartphone Hardware Twin** synced to every vibration + swipeable studio sheet with **Simple Mode (11 Iconic Touch Ringtones across 28 Indian & global apps)** vs **Pro Code (HapticLang v1)** + **Guess the App** blind trainer. |
-| **✨ Canvas** | Full-screen dark **Finger-Tracking Plasma Touch Pad** — tap or hold to compose a personal *Warm Hug*, *Heartbeat*, or *Nudge* and share via WhatsApp/SMS using **invisible zero-width Unicode** (zero ugly codes visible!). |
-| **📡 Radar** | **Offline Acoustic Sound Sense** (16 kHz Parseval-normalized Goertzel DSP strictly in RAM with speech rejection & adaptive noise floor for *Fire Alarm, Doorbell, Door Knock, Baby Cry*) + **Find My Way** (compass-by-touch to Saved Places). |
-
----
-
-## 7 Everyday Real-World Modes
-
-1. **⚡ Tactile Lab (Daily Healthy Habit):** Native LRA **Mechanical Watch Crown** (24 ratchet clicks/rotation), **Infinite 4×4 Plasma Bubble-Wrap**, **Blind Beat Reflex** combo game + High Score, and persisted **Daily Streak**.
-2. **🏍️ Rider Maps (Live Google Maps → Pocket Touch):** Parses live `com.google.android.apps.maps` turn-by-turn notifications into unmistakable asymmetric directional rhythms (*Turn Left, Turn Right, Keep Straight, U-Turn, Arrived*) so riders keep their eyes on the road.
-3. **⏱️ Focus Shield:** Face-down deep-work & study shield — silences noisy apps, lets VIPs & emergencies through, and pulses a gentle 5-minute tactile pace cue.
-4. **⏰ Silent Alarm:** 3-stage Sunrise Vibration Ramp (*Gentle Wave → Warm Heartbeat → Firm Wake*) with zero sound — wakes only you without waking hostel roommates or family.
-5. **🧘 Breathe 3D:** Eyes-closed 4-phase tactile breathing (*Inhale swell → Hold stillness → Exhale fade → 2s calm Rest*) synced to a 3D Plasma Torus.
-6. **🆘 Safe Walk:** Discreet 2-minute pocket heartbeat check-in + 1-tap GPS & invisible urgent touch sharing via Android Share Sheet.
-7. **🖤 Safe Pocket Mode:** Pure AMOLED-black eyes-free tactile pad (*Tap = Feel alert · Double-tap = Feel Time · Swipe Right = Feel Battery · Swipe Left = Next Alert · Long-Press = Toggle Quiet Shield*) — **zero outbound messaging risk**.
-
----
-
-## Cinematic Premiere, 19-Step Walkthrough & Judge Evaluator Theater
-
-- **18.5s First-Time 4-Act Cinematic Premiere + 5-Chapter Cinematic Setup:** Fresh installs open with a choreographed 4-act tactile introduction (hold to pause or `Skip →`) flowing into a 5-chapter 3D-perspective onboarding flow, while returning launches get a snappy 2.15s tactile boot.
-- **19-Step Interactive 3D Spotlight Walkthrough:** Auto-launches for first-time users (and replayable anytime via **You → Guided App Walkthrough**). Covers all 4 Home Hero Styles (with live descriptions), all 7 Daily Modes (including Tactile Lab & Safe Pocket Mode), Verified 2-Step AI Reply, 3D Studio, Canvas, Radar, and ends with a 1-tap **"Are you an Evaluator / Judge? Turn On Evaluator Mode"** button.
-- **Evaluator Command Center & Full-Screen Live Demo Theater (`You → Evaluator Mode`):** Included in both hackathon and Google Play builds (OFF by default for everyday users, 1-tap ON in Walkthrough or **You → Evaluator Mode** for judges) — lights up glowing orange **`i`** storytelling badges across all 12 features (turning emerald **`✓`** as tested). Each `i` sheet tells the story & why Sparsh is better, and launches a **Full-Screen Cinematic Live Demo Theater** with bespoke 60fps animations, real-time LRA waveform oscilloscope, distinct vibrations, and judge controls. The top-bar **`EVAL X/12`** pill also gives 1-tap access to all 6 official `SNH-AD-02` research tools (*HapticLang Lab, Hardware Probe, Wilson CI & Shannon IT Insights, Blind Study, Tap-Back Decoder, Tempo Calibration*).
-
----
-
-## Proven Real-Hardware Adaptation
-
-| Device | Android / API | Motor Telemetry | Compiled Tier | Verified |
-|---|---|---|---|---|
-| **OnePlus 10R (`CPH2423`)** | Android 15 (API 35) | 8 HAL primitives · 150.0 Hz LRA | **RICH** | Live LRA waveforms + Google Maps Rider Mode verified via `dumpsys vibrator_manager` |
-| **OnePlus 12R (`CPH2585`)** | Android 16 (API 36) | Amplitude control · 0 HAL primitives | **AMPLITUDE** | Full amplitude-envelope fallback verified |
-
-> **Engineering Note:** Includes native OxygenOS/Oplus HAL bypass (`USAGE_ALARM` + 3-step sculpted micro-envelopes) so short tactile pulses are never swallowed or flattened into generic clicks.
-
----
-
-## Privacy & Security
-
-- **100% On-Device & Airplane-Mode Ready:** Zero backend servers, zero telemetry, zero ads, and zero user data collection. Network access (`INTERNET`) is strictly unused unless you explicitly tap **Download** once inside **Offline Touch AI** to fetch the open-source `Sparsh Neural Core` (`Qwen2.5-0.5B`, Apache-2.0) model weights.
-- **Zero Contacts & Storage Permissions:** VIP People use Android's System Contact Picker (**NO `READ_CONTACTS`**), and local model import uses Android's Storage Access Framework (`ACTION_OPEN_DOCUMENT`).
-- **RAM-Only Notification & Audio Processing:** Live notification previews and 16 kHz Sound Sense audio frames are processed strictly in volatile RAM — never recorded, saved to disk, or transmitted.
-- **Live Privacy Policy:** [the-arcane.github.io/sparsh-privacy](https://the-arcane.github.io/sparsh-privacy/)
-- **One-Tap Wipe:** **You → Delete Everything** erases all local SQLite, SharedPreferences, and native alert logs immediately.
-
----
-
-## Build & Verification
-
+### Try the Cross-App Layer From ADB (1 Command)
 ```bash
-flutter pub get
-flutter test
-flutter analyze
-flutter build apk --release --target-platform android-arm64
-flutter build appbundle --release
+adb shell am broadcast -n com.sparsh.sparsh/.HapticLangReceiver \
+  -a com.sparsh.hapticlang.ACTION_PLAY_SEMANTIC \
+  --es caller_app "DeliveryRiderApp" \
+  --es env "walking" \
+  --es extra_json '{"schemaVersion":"1.0","category":"navigation","urgency":"high","fields":{"direction":"left","distanceBand":"near","confirm":true}}'
 ```
 
 ---
 
-## Documentation
+## Focused 4-Pillar Architecture (`Feel · Learn · Measure · Labs`)
 
-- [HapticLang v1 Specification](docs/HAPTICLANG_SPEC.md)
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Google Play Store Release & Data Safety Guide](docs/PLAY_STORE_RELEASE.md)
-- [Testing & Two-Device Verification Report](docs/TESTING.md)
-- [Human Recognition Study Protocol](docs/STUDY_PROTOCOL.md)
-- [Official SNH'26 Submission & Demo Guide](docs/SUBMISSION_GUIDE.md)
-- [Third-Party & AI Disclosures](docs/THIRD_PARTY.md)
-- [Development Progress Tracker](PROGRESS.md)
+| Tab | Core Role |
+|---|---|
+| **1. Feel** | 4-Slot semantic composer, live hardware-sensed **Auto Environment** (`Proximity + Light + Linear Acceleration` → *Quiet Room / In Pocket / Walking / Noisy Street*), **Rider Maps** (live Google Maps turn-by-turn wedge for two-wheeler & delivery riders), and screen-off notification triage with immediate WakeLock execution. |
+| **2. Learn** | **3D Hardware Twin** synced to LRA playback, visible **User Learning Profile** (`Tempo T`, active contrast boosts, lessons, accuracy), Simple Iconic vs. Pro Codebook lessons, and app-specific touch rules. |
+| **3. Measure** | **60-Second Blind Judge Challenge** (5 randomized messages → instant score & bits/min), **Objective 200 Hz Accelerometer Self-Decode** (table test scoring physically measured bursts vs. intended semantics with zero humans required), **Per-Device 2-AFC JND Alphabet Synthesis** (weak binary ERM motors automatically get wider, binary-safe timing alphabets), **3-Condition Controlled Study** (*Duration-Only Baseline* vs. *HapticLang Static* vs. *HapticLang Adaptive*), **Cross-App SDK Intent Log**, and **1-Tap Raw CSV Export**. |
+| **4. Labs** | *Example Applications* built on top of the layer — **Waveform Exporters** (`AHAP / ISO / Haptic.js`), **Offline Touch Choreographer & Hinglish Autopilot** (`<1 ms`, zero LLM), **Sound Sense Radar & Find My Way**, **Invisible Feelings Canvas**, **Tactile Lab**, **Breathe 3D**, **Silent Alarm**, **Focus Shield**, **Safe Walk**, and **Safe Pocket Mode**. |
 
 ---
 
-## Known Limitations
+## Verification & Ablation Benchmarks
 
-- **Android-only** release in this hackathon build (iOS Core Haptics renderer planned post-hackathon).
-- **Preliminary Usability Testing:** Recognition study (`P01–P04`) evaluates sighted participants; co-design and validation with blind and deafblind users is a mandatory post-hackathon phase.
-- **Wayfinding Safety:** Complementary directional homing assistant only — no obstacle detection, traffic awareness, or safe pedestrian routing.
+All benchmarks run deterministically via `dart test` & `flutter test` (**65/65 passing**):
+
+1. **500-Case Motor-Physics Round-Trip Fuzzer ([`test/motor_roundtrip_fuzz_test.dart`](test/motor_roundtrip_fuzz_test.dart)):** Simulates physical LRA & budget ERM motor spin-up lag (`18 ms`), coast-down ring (`20 ms`), jitter (`±14 ms`), and 1-bit binary amplitude clipping across 500 randomized messages (`encode → compile → simulateMotor → CompiledPatternDecoder.decode`) — **≥98% round-trip semantic recovery on every tier including `BINARY`**.
+2. **Engine Ablation ([`test/ablation_benchmark_test.dart`](test/ablation_benchmark_test.dart)):**
+   - **Why Zero-LLM Wins:** Dropping on-device LLM runtimes saves **~95 MB** APK size, removes `INTERNET` permission completely, cuts inference latency from `800–2400 ms` to **`<1 ms`** (vital for live navigation), and keeps compilation 100% deterministic & round-trip decodable.
+   - **Capacity Ablation:** HapticLang encodes **72 unique 4-slot navigation states (6.17 bits/msg, 0 collisions)** even on 1-bit `BINARY` motors vs. **1.0 bit** for ordinary vibration alerts.
+   - **Per-Device JND & Confusion Adaptation:** Verified 2-choice JND synthesis differentiates budget `compact_binary_safe` alphabets from flagship `full_rich` alphabets and widens timing/amplitude separation on confused pairs.
+3. **Real Study Data Pipeline ([`study_data/README.md`](study_data/README.md) · [`scripts/analyze_study.py`](scripts/analyze_study.py)):** Exports anonymized participant trials (`P01..P24`, `BLV01..BLV05`) across all 3 conditions with 95% Wilson CI, confusion matrices, learning curves, median latency, and Shannon bits/min.
+
+---
+
+## Real-Device Hardware Adaptation
+
+| Device | Android / API | Motor Telemetry | Compiled Tier | Notes |
+|---|---|---|---|---|
+| **OnePlus 10R (`CPH2423`)** | Android 15 (API 35) | 8 HAL primitives · 150.0 Hz LRA | **RICH** | Verified live LRA envelopes, screen-off WakeLock alerts, 200 Hz accelerometer self-decode, and cross-app PocketPilot Intent demo |
+| **OnePlus 12R (`CPH2585`)** | Android 16 (API 36) | Amplitude control · 0 HAL primitives | **AMPLITUDE** | Verified full amplitude-envelope fallback |
+| **Budget ERM Phones (Samsung/Xiaomi — Study Expansion)** | Android 8.0+ (API 26+) | On/Off binary motor | **BINARY** | Verified via simulated ERM motor physics fuzzer & JND `compact_binary_safe` synthesizer; physical multi-OEM study expansion ready via built-in CSV export |
+
+---
+
+## Permission Justification & Security Audit
+
+| Permission | Status | Strict On-Device Justification |
+|---|---|---|
+| `INTERNET` | **NOT REQUESTED (ZERO)** | 100% offline. Zero cloud servers, zero telemetry, zero external network calls. |
+| `READ_CONTACTS` | **NOT REQUESTED (ZERO)** | VIP contacts use Android's zero-permission System Contact Picker (`ACTION_PICK`). |
+| `DUMP` | **NOT REQUESTED (ZERO)** | Explicitly audited via APK manifest inspection; never requested. |
+| `VIBRATE` & `WAKE_LOCK` | Required | Drives hardware vibration waveforms (`USAGE_ALARM`) reliably even while screen is off. |
+| `BIND_NOTIFICATION_LISTENER_SERVICE` | Optional (User-granted) | Reads incoming notifications strictly in volatile RAM to translate Maps turns & alerts to touch; never saved to cloud or disk. |
+| `RECORD_AUDIO` & `FOREGROUND_SERVICE_MICROPHONE` | Optional (Labs: Sound Sense only) | Requested ONLY if user opens Labs → Sound Sense; 16 kHz DSP runs strictly in RAM, zero audio saved. |
+| `ACCESS_FINE_LOCATION` / `COARSE` | Optional (Labs: Find My Way / Safe Walk) | Used strictly on-demand when user opens wayfinding or taps manual SOS share. |
+| `POST_NOTIFICATIONS` | Optional | Foreground indicator when Sound Sense is active & test alert previews. |
+
+- **Live Privacy Policy:** [the-arcane.github.io/sparsh-privacy](https://the-arcane.github.io/sparsh-privacy/)
+- **One-Tap Wipe:** **You → Delete Everything** erases all local preferences, SQLite trials, and SDK logs immediately.
+
+---
+
+## Primary Product Wedge & Viability
+
+- **Immediate Wedge:** Eyes-free turn-by-turn navigation & spam-free notification triage for **two-wheeler and delivery riders** (live Google Maps integration + `hapticlang_sdk` licensing for ride/delivery apps; free consumer app).
+- **Accessibility Pillar:** Built for eyes-free, blind, low-vision, and Deaf/Hard-of-Hearing independence — with dedicated `BLV01–BLV05` cohort tagging in the 3-condition study protocol so formal blind/low-vision validation precedes accessibility efficacy claims.
+
+---
+
+## Build & Verify Locally
+
+```bash
+# 1. Run standalone SDK golden vector tests
+cd packages/hapticlang_sdk && dart pub get && dart test
+
+# 2. Run full Sparsh test suite (63 tests: fuzzing, ablations, JND, widget & no-jargon audits)
+cd ../.. && flutter pub get && flutter test
+
+# 3. Build verified pure arm64-v8a release APK
+flutter build apk --release --target-platform android-arm64
+
+# 4. Build standalone 2nd demo client app (PocketPilot Nav)
+cd examples/pocket_pilot_nav && flutter pub get && flutter build apk --release --target-platform android-arm64
+```

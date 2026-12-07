@@ -5,10 +5,10 @@
 
 Sparsh is built from the ground up with **Offline-First, Privacy-by-Design** architecture.
 
-## 1. Zero Data Collection & Optional One-Time Model Download
-- Sparsh operates **100% locally on your device** with **zero backend servers, zero cloud analytics, zero ads, and zero third-party tracking SDKs**.
-- **Optional On-Device Neural Core (`INTERNET` permission):** Network access is **strictly unused** unless you explicitly open **Offline Touch AI** and tap **Download** once to fetch the open-source `Sparsh Neural Core` model weights (`~469 MB`, Apache-2.0) to your phone. Zero user data, prompts, notifications, or telemetry are ever uploaded; after downloading (or when importing your own local model file), Sparsh runs 100% in Airplane Mode.
-- We do not collect, store on external servers, sell, or share any personal data.
+## 1. Zero Internet & Zero Data Collection
+- The release Android build of Sparsh HapticLang **does not request `android.permission.INTERNET`**, **does not request `READ_CONTACTS`**, and **does not request `DUMP`**.
+- Sparsh HapticLang operates **100% locally on your device** with **zero backend servers, zero cloud analytics, zero ads, and zero third-party tracking SDKs**.
+- We do not collect, store on external servers, sell, or share any personal data. Any research study CSV exports are strictly manual and voluntary via Android's native Share Sheet.
 
 ## 2. How Permissions Are Used Strictly On-Device
 - **Notification Access (`BIND_NOTIFICATION_LISTENER_SERVICE`):** Used solely in volatile RAM on your device to identify the source app, urgency, VIP status, Google Maps turn-by-turn directions, and promotional noise so Sparsh can play custom vibrations. Live message previews for 2-step verified replies are held **strictly in RAM** and are never written to disk, SQLite, or any external service.

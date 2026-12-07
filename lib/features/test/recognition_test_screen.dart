@@ -80,16 +80,36 @@ class _RecognitionTestScreenState extends ConsumerState<RecognitionTestScreen> {
   Future<void> _playCurrentTrial() async {
     final msg = _deck[_index];
     final tier = ref.read(effectiveTierProvider);
-    final profile = _blockType == 'baseline' && !widget.practiceMode
-        ? UserProfile.defaults(participantId: ref.read(activeParticipantIdProvider))
-        : ref.read(userProfileProvider);
     final ctx = ref.read(environmentContextProvider);
-    final pattern = ref.read(hapticCompilerProvider).compile(
-          message: msg,
-          tier: tier,
-          profile: profile,
-          context: ctx,
-        );
+    final HapticPattern pattern;
+    if (_blockType == 'duration_baseline' && !widget.practiceMode) {
+      // Controlled Duration-Only Baseline (flat amplitude, simple duration encoding without slot grammar)
+      final durMs = switch (msg.direction) {
+        Direction.ahead => 140,
+        Direction.left => 260,
+        Direction.right => 380,
+        Direction.behind => 500,
+      };
+      pattern = HapticPattern(
+        tier: HardwareTier.binary,
+        usage: 'alarm',
+        baseUnitMsUsed: kDefaultBaseUnitMs,
+        humanDescription: 'Duration-only baseline ($durMs ms)',
+        segments: [
+          HapticSegment(startMs: 0, durationMs: durMs, amplitude: 220),
+        ],
+      );
+    } else {
+      final profile = _blockType == 'baseline' && !widget.practiceMode
+          ? UserProfile.defaults(participantId: ref.read(activeParticipantIdProvider))
+          : ref.read(userProfileProvider);
+      pattern = ref.read(hapticCompilerProvider).compile(
+            message: msg,
+            tier: tier,
+            profile: profile,
+            context: ctx,
+          );
+    }
     await ref.read(hapticBridgeProvider).playPattern(pattern);
     if (mounted) {
       setState(() {
@@ -247,18 +267,24 @@ class _RecognitionTestScreenState extends ConsumerState<RecognitionTestScreen> {
                 ),
                 if (!widget.practiceMode) ...[
                   const SizedBox(height: 16),
-                  Text('Assessment Block', style: textTheme.titleMedium),
+                  Text('Experimental Condition (3-Way Controlled Study)', style: textTheme.titleMedium),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 6,
                     children: [
                       ChoiceChip(
-                        label: const Text('Block A: Baseline (Default)'),
+                        label: const Text('1. Duration-Only Baseline'),
+                        selected: _blockType == 'duration_baseline',
+                        onSelected: (_) => setState(() => _blockType = 'duration_baseline'),
+                      ),
+                      ChoiceChip(
+                        label: const Text('2. HapticLang Static'),
                         selected: _blockType == 'baseline',
                         onSelected: (_) => setState(() => _blockType = 'baseline'),
                       ),
                       ChoiceChip(
-                        label: const Text('Block B: Personalised'),
+                        label: const Text('3. HapticLang Adaptive'),
                         selected: _blockType == 'personalised',
                         onSelected: (_) => setState(() => _blockType = 'personalised'),
                       ),

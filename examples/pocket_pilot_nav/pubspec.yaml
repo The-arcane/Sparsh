@@ -1,0 +1,20 @@
+name: pocket_pilot_nav
+description: "PocketPilot Nav — Standalone 2nd Android demo client app proving Sparsh HapticLang is a universal communication layer (ZERO vibration code in this app)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  hapticlang_sdk:
+    path: ../../packages/hapticlang_sdk
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

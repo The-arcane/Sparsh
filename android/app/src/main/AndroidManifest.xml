@@ -1,6 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Privacy-by-design: NO READ_CONTACTS; INTERNET used ONLY if user explicitly taps 1-time optional Offline Mind download (100% Airplane-Mode inference after download, zero cloud telemetry) -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Privacy-by-design: ZERO android.permission.INTERNET, ZERO READ_CONTACTS, ZERO DUMP -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -42,6 +41,15 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- Universal HapticLang v1.0 Cross-App Intent Layer: any Android app can send semantic JSON to Sparsh -->
+        <receiver
+            android:name=".HapticLangReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.sparsh.hapticlang.ACTION_PLAY_SEMANTIC" />
+            </intent-filter>
+        </receiver>
 
         <!-- Zero-isolate NotificationListenerService -->
         <service

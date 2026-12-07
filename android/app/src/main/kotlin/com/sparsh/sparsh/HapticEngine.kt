@@ -374,4 +374,117 @@ class HapticEngine(private val context: Context) {
             )
         }, 620L)
     }
+
+    /**
+     * Objective Hardware Self-Decode Benchmark (No Humans Required):
+     * Plays ANY full compiled HapticLang pattern while sampling the accelerometer at 200 Hz,
+     * segments physical vibration bursts back into (startMs, durationMs, peakAccel), and returns
+     * them to Flutter so CompiledPatternDecoder can score rendered-vs-intended semantic fidelity.
+     */
+    fun runSelfDecodeBenchmark(pattern: Map<*, *>, onComplete: (Map<String, Any>) -> Unit) {
+        val vib = vibrator
+        val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val acc = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (vib == null || !vib.hasVibrator() || sm == null || acc == null) {
+            onComplete(mapOf("supported" to false, "reason" to "sensor_or_vibrator_unavailable"))
+            return
+        }
+
+        val expectedTotalMs = ((pattern["totalMs"] as? Number)?.toLong() ?: 1200L).coerceIn(300L, 4000L)
+        val baselineWindowMs = 220L
+        val samples = mutableListOf<Pair<Long, Double>>()
+        var prevX: Double? = null
+        var prevY: Double? = null
+        var prevZ: Double? = null
+        val startMs = System.currentTimeMillis()
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent?) {
+                if (event == null) return
+                val x = event.values[0].toDouble()
+                val y = event.values[1].toDouble()
+                val z = event.values[2].toDouble()
+                val px = prevX
+                val py = prevY
+                val pz = prevZ
+                prevX = x
+                prevY = y
+                prevZ = z
+                if (px == null || py == null || pz == null) return
+                val dx = x - px
+                val dy = y - py
+                val dz = z - pz
+                val mag = sqrt(dx * dx + dy * dy + dz * dz)
+                val t = System.currentTimeMillis() - startMs
+                synchronized(samples) {
+                    samples.add(t to mag)
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+
+        sm.registerListener(listener, acc, 5000)
+
+        mainHandler.postDelayed({
+            playPattern(pattern)
+        }, baselineWindowMs)
+
+        mainHandler.postDelayed({
+            sm.unregisterListener(listener)
+            val snap = synchronized(samples) { samples.toList() }
+            val baselineVals = snap.filter { it.first < baselineWindowMs - 20L }.map { it.second }
+            val baselineMean = if (baselineVals.isEmpty()) 0.05 else baselineVals.average()
+            val baselinePeak = baselineVals.maxOrNull() ?: 0.08
+            val activeSamples = snap.filter { it.first >= baselineWindowMs }
+            val overallPeak = activeSamples.maxOfOrNull { it.second } ?: 0.0
+            val threshold = (baselinePeak + 0.14).coerceAtLeast(baselineMean + (overallPeak - baselineMean) * 0.24)
+
+            // Segment active bursts and merge micro-gaps <= 32ms
+            val rawBursts = mutableListOf<Triple<Long, Long, Double>>() // start, end, peak
+            var inBurst = false
+            var bStart = 0L
+            var bEnd = 0L
+            var bPeak = 0.0
+            for ((t, mag) in activeSamples) {
+                if (mag >= threshold) {
+                    if (!inBurst) {
+                        inBurst = true
+                        bStart = t - baselineWindowMs
+                        bPeak = mag
+                    } else if (mag > bPeak) {
+                        bPeak = mag
+                    }
+                    bEnd = t - baselineWindowMs
+                } else if (inBurst && (t - baselineWindowMs - bEnd) > 32L) {
+                    if (bEnd - bStart >= 22L) {
+                        rawBursts.add(Triple(bStart.coerceAtLeast(0L), bEnd, bPeak))
+                    }
+                    inBurst = false
+                }
+            }
+            if (inBurst && (bEnd - bStart >= 22L)) {
+                rawBursts.add(Triple(bStart.coerceAtLeast(0L), bEnd, bPeak))
+            }
+
+            val measuredSegs = rawBursts.map { (s, e, pk) ->
+                mapOf(
+                    "startMs" to s.toInt(),
+                    "durationMs" to (e - s).toInt().coerceAtLeast(25),
+                    "peakAccelMs2" to ((pk * 100).toInt() / 100.0)
+                )
+            }
+            val snrRatio = if (baselineMean > 0.001) (overallPeak / baselineMean) else 0.0
+            onComplete(
+                mapOf(
+                    "supported" to true,
+                    "sampleCount" to snap.size,
+                    "baselinePeakMs2" to ((baselinePeak * 100).toInt() / 100.0),
+                    "vibrationPeakMs2" to ((overallPeak * 100).toInt() / 100.0),
+                    "snrRatio" to ((snrRatio * 10).toInt() / 10.0),
+                    "measuredSegments" to measuredSegs
+                )
+            )
+        }, baselineWindowMs + expectedTotalMs + 280L)
+    }
 }

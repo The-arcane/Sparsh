@@ -292,9 +292,9 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                             ? const Color(0xFF00D68F)
                             : const Color(0xFF8B5CF6),
                       ),
-                      title: const Text('Offline Touch AI'),
+                      title: const Text('Offline Touch Engine'),
                       subtitle: Text(
-                        '${core.activeCoreTitle} · Optional 1-tap Neural Core or Local File',
+                        '${core.activeCoreTitle} · Zero INTERNET permission',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => Navigator.of(context).push(
@@ -309,7 +309,7 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                     leading: const Icon(Icons.shield_outlined),
                     title: const Text('100% Offline & Private'),
                     subtitle: const Text(
-                      'Zero telemetry · Zero contacts permission · Messages stay in memory only.',
+                      'Zero internet permission · Zero contacts permission · Messages stay in memory only.',
                     ),
                     trailing: const Icon(Icons.info_outline_rounded, size: 20),
                     onTap: () => showDialog<void>(
@@ -317,11 +317,11 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                       builder: (ctx) => AlertDialog(
                         title: const Text('Privacy & Data Safety'),
                         content: const Text(
-                          'Sparsh processes all alerts, touches, and AI entirely on your phone.\n\n'
+                          'Sparsh HapticLang is built with ZERO internet permission and zero cloud servers.\n\n'
                           '• Data collected: None\n'
                           '• Data shared with third parties: None\n'
-                          '• Optional Offline AI Download: Internet is only used if you tap Download once to fetch the open-source Sparsh Neural Core weights. After that, it runs 100% in Airplane Mode.\n'
                           '• Notifications & Sound Sense audio: Processed live in phone memory only, never uploaded.\n'
+                          '• Study CSV Export: Strictly manual & voluntary via Android Share Sheet.\n'
                           '• One-tap wipe: Delete Everything erases all local preferences and history immediately.',
                         ),
                         actions: [
@@ -372,9 +372,9 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                   children: [
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Evaluator Mode'),
+                      title: const Text('Research & Demo Overlays'),
                       subtitle: const Text(
-                        'Show orange "i" guide buttons on every feature so judges can learn & test live',
+                        'Optional subtle info guides across screens for live demos & walkthroughs',
                       ),
                       value: settings.evaluatorMode,
                       onChanged: (v) => notifier.update(settings.copyWith(evaluatorMode: v)),

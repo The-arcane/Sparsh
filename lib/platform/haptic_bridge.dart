@@ -94,4 +94,17 @@ class HapticBridge {
       return {'supported': false, 'reason': e.toString()};
     }
   }
+
+  Future<Map<String, dynamic>> runSelfDecodeBenchmark(HapticPattern pattern) async {
+    try {
+      final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'runSelfDecodeBenchmark',
+        pattern.toNativeMap(),
+      );
+      if (raw == null) return const {'supported': false, 'reason': 'null_response'};
+      return raw.map((k, v) => MapEntry(k.toString(), v));
+    } catch (e) {
+      return {'supported': false, 'reason': e.toString()};
+    }
+  }
 }

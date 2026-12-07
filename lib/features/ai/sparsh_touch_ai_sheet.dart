@@ -12,29 +12,26 @@ import '../../platform/relay_bridge.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_card.dart';
 
-/// Clean Offline Touch AI Core screen:
-/// - Instant Tactile Engine (<1 ms, always ready)
-/// - ONE single optional downloadable Sparsh Neural Core (469 MB, 100% Airplane-Mode)
-/// - Bring Your Own Local Model File (Android File Picker, zero storage permissions)
+/// Clean Zero-Internet Engine Architecture & Ablation Proof screen.
+/// Explains why Sparsh runs a <1 ms deterministic compiler + statistical urgency filter
+/// instead of a 469 MB LLM (saving ~95 MB APK size and keeping zero INTERNET permission).
 class SparshNeuralCoreHubScreen extends ConsumerWidget {
   const SparshNeuralCoreHubScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final core = ref.watch(sparshNeuralCoreProvider);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Offline Touch AI')),
+      appBar: AppBar(title: const Text('Offline Touch Engine')),
       body: AuroraBackground(
-        accentColor: core.isNeuralLoaded ? const Color(0xFF00D68F) : const Color(0xFF8B5CF6),
+        accentColor: const Color(0xFF00D68F),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             GlassCard(
-              accentColor: core.isNeuralLoaded ? const Color(0xFF00D68F) : const Color(0xFF8B5CF6),
+              accentColor: const Color(0xFF00D68F),
               child: Row(
                 children: [
                   Container(
@@ -42,17 +39,9 @@ class SparshNeuralCoreHubScreen extends ConsumerWidget {
                     height: 48,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (core.isNeuralLoaded
-                              ? const Color(0xFF00D68F)
-                              : const Color(0xFF8B5CF6))
-                          .withValues(alpha: 0.16),
+                      color: const Color(0xFF00D68F).withValues(alpha: 0.16),
                     ),
-                    child: Icon(
-                      core.isNeuralLoaded ? Icons.memory_rounded : Icons.bolt_rounded,
-                      color: core.isNeuralLoaded
-                          ? const Color(0xFF00D68F)
-                          : const Color(0xFF8B5CF6),
-                    ),
+                    child: const Icon(Icons.bolt_rounded, color: Color(0xFF00D68F)),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -60,12 +49,10 @@ class SparshNeuralCoreHubScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Active Engine', style: textTheme.bodySmall),
-                        Text(core.activeCoreTitle, style: textTheme.titleLarge),
+                        Text('Instant Tactile Engine', style: textTheme.titleLarge),
                         const SizedBox(height: 2),
                         Text(
-                          core.isNeuralLoaded
-                              ? 'Running 100% offline on-device · Verified Guard active'
-                              : 'Instant procedural waveform & autopilot engine · 100% offline',
+                          '<1 ms latency · Zero internet permission · 100% deterministic',
                           style: textTheme.bodySmall,
                         ),
                       ],
@@ -74,233 +61,33 @@ class SparshNeuralCoreHubScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            if (core.statusMessage != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    if (core.isLoading || core.isDownloading) ...[
-                      SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary),
-                      ),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(child: Text(core.statusMessage!, style: textTheme.bodySmall)),
-                  ],
-                ),
-              ),
-            ],
-            if (core.errorMessage != null) ...[
-              const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: scheme.error.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.error.withValues(alpha: 0.4)),
-                ),
-                child: Text(
-                  core.errorMessage!,
-                  style: textTheme.bodySmall?.copyWith(color: scheme.error),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-
-            // 1. Instant Tactile Engine
+            const SizedBox(height: 14),
             GlassCard(
-              accentColor: !core.isNeuralLoaded ? const Color(0xFF8B5CF6) : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const Text('⚡', style: TextStyle(fontSize: 22)),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('Instant Tactile Engine', style: textTheme.titleMedium)),
-                      _AiBadgePill(
-                        label: !core.isNeuralLoaded ? 'ACTIVE' : 'BUILT-IN',
-                        color: !core.isNeuralLoaded ? const Color(0xFF00D68F) : scheme.outline,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
+                  Text('Why Zero-LLM Wins on Mobile Haptics', style: textTheme.titleMedium),
+                  const SizedBox(height: 8),
                   Text(
-                    'Always ready in under 1 millisecond with zero download. Powers custom sensory choreography, Hinglish autopilot commands, blind-test profile tuning, and live buzz tracing.',
+                    '• Latency: <1 ms per alert vs. 800–2400 ms for a local LLM — critical for live turn-by-turn navigation.\n'
+                    '• Privacy: Zero INTERNET permission in the release APK.\n'
+                    '• Determinism: 100% round-trip decodable compiled patterns with zero hallucinated timings.\n'
+                    '• Footprint: Compact ~20 MB pure arm64-v8a release instead of 116+ MB multi-ABI native runtimes.',
                     style: textTheme.bodyMedium,
                   ),
-                  if (core.isNeuralLoaded) ...[
-                    const SizedBox(height: 10),
-                    OutlinedButton(
-                      onPressed: core.isLoading ? null : () => core.switchToInstantEngine(),
-                      child: const Text('Switch to Instant Engine'),
-                    ),
-                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-
-            // 2. Single Curated On-Device Neural Core
+            const SizedBox(height: 14),
             GlassCard(
-              accentColor: core.activeCoreId == kSparshNeuralCoreSpec.id
-                  ? const Color(0xFF00D68F)
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Text('🧠', style: TextStyle(fontSize: 22)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(kSparshNeuralCoreSpec.displayName, style: textTheme.titleMedium),
-                      ),
-                      _AiBadgePill(
-                        label: core.activeCoreId == kSparshNeuralCoreSpec.id
-                            ? 'ACTIVE'
-                            : kSparshNeuralCoreSpec.sizeLabel,
-                        color: core.activeCoreId == kSparshNeuralCoreSpec.id
-                            ? const Color(0xFF00D68F)
-                            : const Color(0xFF8B5CF6),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(kSparshNeuralCoreSpec.tagline, style: textTheme.bodyMedium),
-                  const SizedBox(height: 12),
-                  if (core.isDownloading) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: core.downloadProgress > 0 ? core.downloadProgress : null,
-                        minHeight: 8,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          '${(core.downloadProgress * 100).round()}% · ${core.downloadSpeedMbps.toStringAsFixed(1)} MB/s',
-                          style: textTheme.bodySmall,
-                        ),
-                        TextButton(onPressed: core.cancelDownload, child: const Text('Cancel')),
-                      ],
-                    ),
-                  ] else if (!core.isCuratedDownloaded) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: core.isLoading ? null : () => core.downloadCuratedCore(),
-                        icon: const Icon(Icons.download_rounded, size: 18),
-                        label: Text('Download Offline (${kSparshNeuralCoreSpec.sizeLabel})'),
-                      ),
-                    ),
-                  ] else ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: (core.isLoading ||
-                                    core.activeCoreId == kSparshNeuralCoreSpec.id)
-                                ? null
-                                : () => core.activateCuratedCore(),
-                            icon: Icon(
-                              core.activeCoreId == kSparshNeuralCoreSpec.id
-                                  ? Icons.check_circle_rounded
-                                  : Icons.play_arrow_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              core.activeCoreId == kSparshNeuralCoreSpec.id
-                                  ? 'Running Offline'
-                                  : 'Activate Offline',
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.outlined(
-                          tooltip: 'Delete downloaded model',
-                          onPressed: core.isLoading ? null : () => core.deleteCuratedCore(),
-                          icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // 3. Bring Your Own Local Model File
-            GlassCard(
-              accentColor:
-                  core.activeCoreId == kImportedCoreId ? const Color(0xFF00D68F) : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Text('📂', style: TextStyle(fontSize: 22)),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('Import Local Model File', style: textTheme.titleMedium)),
-                      _AiBadgePill(
-                        label: core.activeCoreId == kImportedCoreId ? 'ACTIVE' : 'BYO FILE',
-                        color: core.activeCoreId == kImportedCoreId
-                            ? const Color(0xFF00D68F)
-                            : const Color(0xFFF59E0B),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Already have an offline language model file on your phone? Pick it directly via Android’s system file picker — zero extra storage permissions required.',
-                    style: textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: core.isLoading
-                          ? null
-                          : () => core.importLocalModelFile(ref.read(relayBridgeProvider)),
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
-                      label: Text(
-                        core.isImportedAvailable
-                            ? 'Pick Another Local File'
-                            : 'Choose Local Model File',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF14141D) : const Color(0xFFF5F3EC),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: scheme.outline.withValues(alpha: 0.5)),
-              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.verified_user_rounded, color: Color(0xFF00D68F), size: 22),
+                  Icon(Icons.verified_user_rounded, color: scheme.primary, size: 22),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Verified Guard · Offline: Your alerts, custom touches, and commands stay strictly on this phone. Internet is only used once if you tap Download.',
+                      'All alerts, custom waveforms, autopilot rules, and study trials stay strictly in private on-device storage.',
                       style: textTheme.bodySmall,
                     ),
                   ),
