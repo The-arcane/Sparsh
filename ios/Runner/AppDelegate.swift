@@ -275,42 +275,51 @@ final class SparshCoreHapticsEngine {
       onComplete(["supported": false, "reason": "accelerometer_unavailable"])
       return
     }
-    let expectedTotalMs = min(max(((pattern["totalMs"] as? NSNumber)?.doubleValue ?? 1200.0), 300.0), 4000.0)
-    let baselineMs = 220.0
+    let expectedTotalMs = min(max(((pattern["totalMs"] as? NSNumber)?.doubleValue ?? 1400.0), 300.0), 4500.0)
+    let baselineMs = 280.0
     var samples: [(Double, Double)] = []
-    var prev: (Double, Double, Double)?
-    let startTime = CACurrentMediaTime() * 1000.0
-    let queue = OperationQueue()
+    var prev2: (Double, Double, Double)?
+    var prev1: (Double, Double, Double)?
+    var firstSensorSec: Double?
+    var playOffsetMs = baselineMs
+    var firstWallSec = CACurrentMediaTime()
 
     motionManager.accelerometerUpdateInterval = 0.01 // 100 Hz safe on iOS
-    motionManager.startAccelerometerUpdates(to: queue) { data, _ in
-      guard let acc = data?.acceleration else { return }
+    motionManager.startAccelerometerUpdates(to: .main) { data, _ in
+      guard let d = data else { return }
+      let acc = d.acceleration
+      if firstSensorSec == nil {
+        firstSensorSec = d.timestamp
+        firstWallSec = CACurrentMediaTime()
+      }
       let x = acc.x * 9.81
       let y = acc.y * 9.81
       let z = acc.z * 9.81
-      if let p = prev {
-        let dx = x - p.0
-        let dy = y - p.1
-        let dz = z - p.2
-        let mag = sqrt(dx * dx + dy * dy + dz * dz)
-        let t = (CACurrentMediaTime() * 1000.0) - startTime
-        samples.append((t, mag))
+      if let p1 = prev1, let p2 = prev2, let fSec = firstSensorSec {
+        let ddx = x - 2.0 * p1.0 + p2.0
+        let ddy = y - 2.0 * p1.1 + p2.1
+        let ddz = z - 2.0 * p1.2 + p2.2
+        let mag = sqrt(ddx * ddx + ddy * ddy + ddz * ddz)
+        let tMs = max(0.0, (d.timestamp - fSec) * 1000.0)
+        samples.append((tMs, mag))
       }
-      prev = (x, y, z)
+      prev2 = prev1
+      prev1 = (x, y, z)
     }
 
     DispatchQueue.main.asyncAfter(deadline: .now() + baselineMs / 1000.0) {
+      playOffsetMs = min(max((CACurrentMediaTime() - firstWallSec) * 1000.0, 140.0), baselineMs + 160.0)
       _ = self.playPattern(pattern)
     }
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + (baselineMs + expectedTotalMs + 420.0) / 1000.0) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + (baselineMs + expectedTotalMs + 480.0) / 1000.0) {
       self.motionManager.stopAccelerometerUpdates()
-      // 22ms sliding-window RMS envelope
+      // 18ms sliding-window RMS envelope of 2nd-order Laplacian high-pass signal
       var env: [(Double, Double)] = []
       var winStart = 0
       for i in 0..<samples.count {
         let ti = samples[i].0
-        while winStart < i && ti - samples[winStart].0 > 22.0 {
+        while winStart < i && ti - samples[winStart].0 > 18.0 {
           winStart += 1
         }
         var sumSq = 0.0
@@ -322,54 +331,56 @@ final class SparshCoreHapticsEngine {
         env.append((ti, sqrt(sumSq / Double(cnt))))
       }
 
-      let baseVals = env.filter { $0.0 >= 30.0 && $0.0 < baselineMs - 25.0 }.map { $0.1 }
-      let baseMean = baseVals.isEmpty ? 0.04 : baseVals.reduce(0, +) / Double(baseVals.count)
-      let basePeak = baseVals.max() ?? 0.08
-      let active = env.filter { $0.0 >= baselineMs }
+      let baseSorted = env.filter { $0.0 >= 35.0 && $0.0 < playOffsetMs - 30.0 }.map { $0.1 }.sorted()
+      let baseMedian = baseSorted.isEmpty ? 0.03 : baseSorted[baseSorted.count / 2]
+      let baseP90 = baseSorted.isEmpty ? 0.06 : baseSorted[((baseSorted.count - 1) * 9) / 10]
+      let basePeak = baseSorted.last ?? 0.08
+      let active = env.filter { $0.0 >= playOffsetMs }
       let overallPeak = active.map { $0.1 }.max() ?? 0.0
-      let aboveNoise = active.map { $0.1 }.filter { $0 > basePeak * 1.6 + 0.06 }.sorted()
-      let p75 = aboveNoise.isEmpty ? overallPeak : aboveNoise[(aboveNoise.count * 3) / 4]
-      let onThresh = max(basePeak * 2.0 + 0.09, baseMean + (p75 - baseMean) * 0.34)
-      let offThresh = max(basePeak * 1.45 + 0.05, onThresh * 0.62)
+      let noiseCeil = max(0.08, baseP90 * 2.3 + 0.06)
+      let onThresh = max(baseP90 * 1.65 + 0.03, min(noiseCeil, baseMedian + (overallPeak - baseMedian) * 0.22))
+      let offThresh = max(baseP90 * 1.3 + 0.02, onThresh * 0.55)
 
       var bursts: [(Double, Double, Double)] = []
-      var inBurst = false
-      var bStart = 0.0
-      var bEnd = 0.0
-      var bPeak = 0.0
-      for (t, rmsVal) in active {
-        let rel = t - baselineMs
-        if !inBurst {
-          if rmsVal >= onThresh {
-            inBurst = true
-            bStart = rel
-            bEnd = rel
-            bPeak = rmsVal
-          }
-        } else {
-          if rmsVal >= offThresh {
-            bEnd = rel
-            if rmsVal > bPeak { bPeak = rmsVal }
-          } else if (rel - bEnd) >= 38.0 {
-            if bEnd - bStart >= 24.0 {
-              bursts.append((max(0.0, bStart), bEnd, bPeak))
+      if overallPeak > noiseCeil * 1.15 {
+        var inBurst = false
+        var bStart = 0.0
+        var bEnd = 0.0
+        var bPeak = 0.0
+        for (t, rmsVal) in active {
+          let rel = t - playOffsetMs
+          if !inBurst {
+            if rmsVal >= onThresh {
+              inBurst = true
+              bStart = rel
+              bEnd = rel
+              bPeak = rmsVal
             }
-            inBurst = false
+          } else {
+            if rmsVal >= offThresh {
+              bEnd = rel
+              if rmsVal > bPeak { bPeak = rmsVal }
+            } else if (rel - bEnd) >= 42.0 {
+              if bEnd - bStart >= 26.0 {
+                bursts.append((max(0.0, bStart), bEnd, bPeak))
+              }
+              inBurst = false
+            }
           }
         }
-      }
-      if inBurst && (bEnd - bStart >= 24.0) {
-        bursts.append((max(0.0, bStart), bEnd, bPeak))
+        if inBurst && (bEnd - bStart >= 26.0) {
+          bursts.append((max(0.0, bStart), bEnd, bPeak))
+        }
       }
 
       let measuredSegs: [[String: Any]] = bursts.map { b in
         [
           "startMs": Int(b.0),
-          "durationMs": max(25, Int(b.1 - b.0)),
+          "durationMs": max(30, Int(b.1 - b.0)),
           "peakAccelMs2": (b.2 * 100.0).rounded() / 100.0
         ]
       }
-      let snr = baseMean > 0.001 ? ((overallPeak / baseMean) * 10.0).rounded() / 10.0 : 0.0
+      let snr = baseMedian > 0.001 ? ((overallPeak / baseMedian) * 10.0).rounded() / 10.0 : 0.0
       onComplete([
         "supported": true,
         "sampleCount": samples.count,

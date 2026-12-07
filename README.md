@@ -24,7 +24,7 @@
   <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20IOS%20IPA%20(SIDELOADLY)-111117?style=for-the-badge&logo=apple&logoColor=white" alt="Download Unsigned iOS IPA" height="44"/>
 </a>
 
-*Signed pure `arm64-v8a` Android release (`v2.3.0`) + Native Apple Core Haptics iOS `.ipa` · Zero `INTERNET`, zero `READ_CONTACTS`, zero `DUMP` · 100% offline*
+*Signed pure `arm64-v8a` Android release (`v2.3.2`) + Native Apple Core Haptics iOS `.ipa` · Zero `INTERNET`, zero `READ_CONTACTS`, zero `DUMP` · 100% offline · Best felt without a thick phone cover*
 
 </div>
 

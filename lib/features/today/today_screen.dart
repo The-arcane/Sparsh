@@ -784,8 +784,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
           Text(
             settings.riderModeEnabled
                 ? 'Rider Mode active · Google Maps turns buzz in your pocket'
-                : 'On-device AI turns any message, alert, or turn into physical touch',
+                : 'Turns every alert and navigation turn into physical touch',
             style: textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            'Tip: Best felt without a thick phone cover.',
+            style: textTheme.bodySmall?.copyWith(
+              fontStyle: FontStyle.italic,
+              color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
+            ),
           ),
           const SizedBox(height: 10),
           Builder(builder: (context) {

@@ -127,8 +127,8 @@ class LabsScreen extends ConsumerWidget {
           ),
         _LabItem(
           emoji: '🎛️',
-          title: 'Touch Choreographer & Autopilot',
-          subtitle: 'Sculpt custom sensations (<1 ms offline) or run English/Hinglish shortcuts.',
+          title: 'Touch Studio & Autopilot',
+          subtitle: 'Create custom vibration patterns or run English/Hinglish shortcuts offline.',
           color: const Color(0xFF8B5CF6),
           onTap: () => showModalBottomSheet<void>(
             context: context,
@@ -139,13 +139,13 @@ class LabsScreen extends ConsumerWidget {
         ),
         _LabItem(
           emoji: '📡',
-          title: 'Sound Sense Radar & Find My Way',
-          subtitle: 'Offline 16 kHz fire alarm / doorbell / baby cry alerts + directional homing.',
+          title: 'Sound Radar & Find My Way',
+          subtitle: 'Offline fire alarm, doorbell & baby cry vibration alerts plus compass homing.',
           color: const Color(0xFF38BDF8),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => Scaffold(
-                appBar: AppBar(title: const Text('Sound Sense & Wayfinding')),
+                appBar: AppBar(title: const Text('Sound Radar & Wayfinding')),
                 body: const SenseScreen(),
               ),
             ),
@@ -153,8 +153,8 @@ class LabsScreen extends ConsumerWidget {
         ),
         _LabItem(
           emoji: '✨',
-          title: 'Invisible Feelings Canvas',
-          subtitle: 'Draw a hug or heartbeat and share via invisible zero-width Unicode.',
+          title: 'Secret Touch Canvas',
+          subtitle: 'Draw a hug or heartbeat and send it silently inside any WhatsApp or SMS text.',
           color: const Color(0xFFFF4D6D),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
@@ -167,8 +167,8 @@ class LabsScreen extends ConsumerWidget {
         ),
         _LabItem(
           emoji: '⚡',
-          title: 'Tactile Lab (Crown, Bubble-Wrap & Beat Reflex)',
-          subtitle: 'Physical LRA actuator playground and daily reflex streak.',
+          title: 'Tactile Playground (Crown, Bubbles & Reflex)',
+          subtitle: 'Spin the tactile dial, pop bubble wrap, and test your Beat Reflex streak.',
           color: const Color(0xFF2DD4BF),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const TactileArcadeScreen()),
@@ -177,7 +177,7 @@ class LabsScreen extends ConsumerWidget {
         _LabItem(
           emoji: '🧘',
           title: 'Breathe 3D',
-          subtitle: 'Eyes-closed 4-phase tactile breathing synced to a 3D torus.',
+          subtitle: 'Eyes-closed 4-phase tactile breathing synced to a calm 3D ring.',
           color: const Color(0xFF00C2FF),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const BreatheScreen()),
@@ -186,7 +186,7 @@ class LabsScreen extends ConsumerWidget {
         _LabItem(
           emoji: '⏰',
           title: 'Silent Alarm · Focus Shield · Safe Walk · Pocket Mode',
-          subtitle: 'Everyday eyes-free utilities built on HapticLang pulses.',
+          subtitle: 'Gentle wake-ups, distraction blocker, safe walk check-ins & pocket lock.',
           color: const Color(0xFFF59E0B),
           onTap: () => showModalBottomSheet<void>(
             context: context,
