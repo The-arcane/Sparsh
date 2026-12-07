@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
 import '../../hapticlang/maps_nav_parser.dart';
+import '../../hapticlang/spec.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/touch_wave_canvas.dart';
 
@@ -21,7 +22,54 @@ class RiderModeScreen extends ConsumerStatefulWidget {
 class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
   final _parser = const MapsNavParser();
   RiderTurnCue _activeCue = RiderTurnCue.left;
+  Urgency _urgency = Urgency.high;
+  DistanceBand _distance = DistanceBand.near;
+  bool _confirmPulse = true;
+  int _activeSlot = -1;
   int _wavePulse = 0;
+
+  Direction _directionFromCue(RiderTurnCue cue) => switch (cue) {
+        RiderTurnCue.left => Direction.left,
+        RiderTurnCue.right => Direction.right,
+        RiderTurnCue.uTurn => Direction.behind,
+        RiderTurnCue.straight || RiderTurnCue.arrived => Direction.ahead,
+      };
+
+  Future<void> _play4SlotSequence() async {
+    final msg = NavigationMessage(
+      direction: _directionFromCue(_activeCue),
+      distance: _distance,
+      urgency: _urgency,
+      confirm: _confirmPulse,
+    );
+    final pat = ref.read(hapticCompilerProvider).compile(
+          message: msg,
+          tier: ref.read(effectiveTierProvider),
+          profile: ref.read(userProfileProvider),
+          context: ref.read(environmentContextProvider),
+        );
+    setState(() {
+      _wavePulse++;
+      _activeSlot = 0;
+    });
+
+    final stepMs = (pat.totalMs / 4).clamp(150, 460).round();
+    Future<void>(() async {
+      for (var i = 0; i < 4; i++) {
+        if (!mounted) return;
+        setState(() => _activeSlot = i);
+        await Future<void>.delayed(Duration(milliseconds: stepMs));
+      }
+      if (mounted) setState(() => _activeSlot = -1);
+    });
+
+    await playWithRipple(
+      ref,
+      pat,
+      color: _urgency == Urgency.high ? const Color(0xFFFF2E54) : const Color(0xFF00D68F),
+      isImportant: _urgency == Urgency.high,
+    );
+  }
 
   Future<void> _testCue(RiderTurnCue cue) async {
     final pat = _parser.compileTurn(cue, tier: ref.read(effectiveTierProvider));
@@ -92,107 +140,231 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
             children: [
               // Top full-bleed directional stage
               Expanded(
-                flex: 5,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 112,
-                        height: 112,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent.withValues(alpha: 0.14),
-                          border: Border.all(color: accent, width: 2),
+                flex: 4,
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 92,
+                          height: 92,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: accent.withValues(alpha: 0.14),
+                            border: Border.all(color: accent, width: 2),
+                          ),
+                          child: Icon(_iconFor(_activeCue), size: 48, color: accent),
                         ),
-                        child: Icon(_iconFor(_activeCue), size: 58, color: accent),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _titleFor(_activeCue),
-                        style: textTheme.titleLarge,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        active
-                            ? 'Live Google Maps turns buzz in your pocket · spam silenced'
-                            : 'Start Google Maps navigation — Sparsh translates turns into touch',
-                        style: textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 14),
-                      TouchWaveCanvas(
-                        color: accent,
-                        intensity: active ? 0.9 : 0.55,
-                        pulseTrigger: _wavePulse,
-                        height: 54,
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Text(
+                          _titleFor(_activeCue),
+                          style: textTheme.titleLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          active
+                              ? 'Live Google Maps turns buzz in your pocket · spam silenced'
+                              : 'Start Google Maps navigation — Sparsh translates turns into touch',
+                          style: textTheme.bodyMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 10),
+                        TouchWaveCanvas(
+                          color: accent,
+                          intensity: active ? 0.9 : 0.55,
+                          pulseTrigger: _wavePulse,
+                          height: 46,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
 
-              // Bottom machined control deck (no repetitive pastel boxes)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF111117) : Colors.white,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                  border: Border(
-                    top: BorderSide(
-                      color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('Try a turn cue in your hand:', style: textTheme.titleMedium),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final entry in const [
-                          (RiderTurnCue.left, 'Left'),
-                          (RiderTurnCue.right, 'Right'),
-                          (RiderTurnCue.straight, 'Straight'),
-                          (RiderTurnCue.uTurn, 'U-Turn'),
-                          (RiderTurnCue.arrived, 'Arrived'),
-                        ])
-                          ChoiceChip(
-                            label: Text(entry.$2),
-                            selected: _activeCue == entry.$1,
-                            onSelected: (_) => _testCue(entry.$1),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accent,
-                          foregroundColor: active ? const Color(0xFF041A12) : Colors.white,
-                        ),
-                        onPressed: () async {
-                          final next = !active;
-                          await ref
-                              .read(sparshSettingsProvider.notifier)
-                              .update(settings.copyWith(riderModeEnabled: next));
-                          await _testCue(next ? RiderTurnCue.straight : RiderTurnCue.arrived);
-                        },
-                        icon: Icon(
-                          active ? Icons.stop_rounded : Icons.two_wheeler_rounded,
-                        ),
-                        label: Text(active ? 'Turn Off Rider Mode' : 'Activate Rider Mode'),
+              // Bottom machined control deck (4-Slot Standardized Tactile Sequence + Live Rider Toggle)
+              Flexible(
+                flex: 6,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF111117) : Colors.white,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                    border: Border(
+                      top: BorderSide(
+                        color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
                       ),
                     ),
-                  ],
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '4-Slot Touch Sequence',
+                                style: textTheme.titleMedium,
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _play4SlotSequence,
+                              icon: const Icon(Icons.vibration_rounded, size: 17),
+                              label: const Text('Feel All 4'),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          'Instead of a generic buzz: Direction + Urgency + Distance + Confirmation',
+                          style: textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 8),
+                        // Animated 4-Slot Sequence Indicator Strip
+                        Row(
+                          children: [
+                            for (final slot in [
+                              (0, '1. DIR', _activeCue.name.toUpperCase(), const Color(0xFF00D68F)),
+                              (1, '2. URG', _urgency.name.toUpperCase(), const Color(0xFFFF2E54)),
+                              (2, '3. DIST', _distance.name.toUpperCase(), const Color(0xFF38BDF8)),
+                              (3, '4. CONF', _confirmPulse ? 'LOCK' : 'SOFT', const Color(0xFFA855F7)),
+                            ])
+                              Expanded(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 140),
+                                  margin: EdgeInsets.only(right: slot.$1 < 3 ? 6 : 0),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: slot.$4.withValues(
+                                      alpha: _activeSlot == slot.$1 ? 0.3 : 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: slot.$4.withValues(
+                                        alpha: _activeSlot == slot.$1 ? 1.0 : 0.45,
+                                      ),
+                                      width: _activeSlot == slot.$1 ? 1.8 : 1.0,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        slot.$2,
+                                        style: TextStyle(
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          color: slot.$4,
+                                        ),
+                                      ),
+                                      Text(
+                                        slot.$3,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 10.5,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final entry in const [
+                              (RiderTurnCue.left, 'Left'),
+                              (RiderTurnCue.right, 'Right'),
+                              (RiderTurnCue.straight, 'Straight'),
+                              (RiderTurnCue.uTurn, 'U-Turn'),
+                              (RiderTurnCue.arrived, 'Arrived'),
+                            ])
+                              ChoiceChip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(entry.$2),
+                                selected: _activeCue == entry.$1,
+                                onSelected: (_) {
+                                  setState(() => _activeCue = entry.$1);
+                                  _play4SlotSequence();
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final u in const [
+                              (Urgency.low, 'Gentle'),
+                              (Urgency.normal, 'Normal'),
+                              (Urgency.high, 'Urgent'),
+                            ])
+                              ChoiceChip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(u.$2),
+                                selected: _urgency == u.$1,
+                                onSelected: (_) {
+                                  setState(() => _urgency = u.$1);
+                                  _play4SlotSequence();
+                                },
+                              ),
+                            for (final d in const [
+                              (DistanceBand.far, '400m'),
+                              (DistanceBand.mid, '150m'),
+                              (DistanceBand.near, '30m'),
+                            ])
+                              ChoiceChip(
+                                visualDensity: VisualDensity.compact,
+                                label: Text(d.$2),
+                                selected: _distance == d.$1,
+                                onSelected: (_) {
+                                  setState(() => _distance = d.$1);
+                                  _play4SlotSequence();
+                                },
+                              ),
+                            FilterChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('Confirm Pulse'),
+                              selected: _confirmPulse,
+                              onSelected: (v) {
+                                setState(() => _confirmPulse = v);
+                                _play4SlotSequence();
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: active ? const Color(0xFF041A12) : Colors.white,
+                            ),
+                            onPressed: () async {
+                              final next = !active;
+                              await ref
+                                  .read(sparshSettingsProvider.notifier)
+                                  .update(settings.copyWith(riderModeEnabled: next));
+                              await _testCue(next ? RiderTurnCue.straight : RiderTurnCue.arrived);
+                            },
+                            icon: Icon(
+                              active ? Icons.stop_rounded : Icons.two_wheeler_rounded,
+                            ),
+                            label: Text(active ? 'Turn Off Rider Mode' : 'Activate Rider Mode'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],

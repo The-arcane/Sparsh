@@ -84,7 +84,7 @@ class StudioScreen extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        '100% offline. No internet permission, no cloud servers, and no tracking.',
+                        '100% on-device processing. Zero cloud servers, zero telemetry, and Airplane-Mode ready.',
                         style: textTheme.bodyMedium,
                       ),
                     ),

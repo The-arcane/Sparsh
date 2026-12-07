@@ -95,10 +95,9 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   Future<void> toggle() => setMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
-/// Pass `--dart-define=PLAY_STORE_BUILD=true` when building the public Google Play
-/// Store `.aab` to automatically strip Hackathon Evaluator Mode with zero code edits.
-const bool kPlayStoreBuild = bool.fromEnvironment('PLAY_STORE_BUILD', defaultValue: false);
-const bool kEnableEvaluatorModeOption = !kPlayStoreBuild;
+/// Evaluator Mode is available in both Hackathon & Play Store builds (OFF by default
+/// for everyday users; 1-tap ON via Walkthrough or Settings for judges/reviewers).
+const bool kEnableEvaluatorModeOption = true;
 
 /// Live trigger to open or close the interactive 6-step Guided Walkthrough.
 final activeTourProvider = StateProvider<bool>((ref) => false);
@@ -111,7 +110,8 @@ class SparshSettings {
     this.strengthScale = 1.0,
     this.expertMode = false,
     this.evaluatorMode = false,
-    this.heroStyle = 'core', // core | shield | ai
+    this.heroStyle = 'core', // core | shield | spam | ai
+    this.envContext = 'auto', // auto | quiet | pocket | walking | noisy
     this.alertsEnabled = true,
     this.mutePromos = true,
     this.quietEnabled = false,
@@ -129,6 +129,7 @@ class SparshSettings {
   final bool expertMode;
   final bool evaluatorMode;
   final String heroStyle;
+  final String envContext;
   final bool alertsEnabled;
   final bool mutePromos;
   final bool quietEnabled;
@@ -142,6 +143,13 @@ class SparshSettings {
   bool get isSimpleMode => feelMode == 'simple';
   bool get isEvaluatorActive => kEnableEvaluatorModeOption && evaluatorMode;
 
+  EnvironmentContext get resolvedEnvironmentContext => switch (envContext) {
+        'pocket' => EnvironmentContext.pocket,
+        'walking' => EnvironmentContext.walking,
+        'noisy' => EnvironmentContext.noisy,
+        _ => EnvironmentContext.quiet,
+      };
+
   OfflineUrgencyClassifier buildClassifier() =>
       OfflineUrgencyClassifier(userExamples: taughtExamples);
 
@@ -152,6 +160,7 @@ class SparshSettings {
     bool? expertMode,
     bool? evaluatorMode,
     String? heroStyle,
+    String? envContext,
     bool? alertsEnabled,
     bool? mutePromos,
     bool? quietEnabled,
@@ -169,6 +178,7 @@ class SparshSettings {
       expertMode: expertMode ?? this.expertMode,
       evaluatorMode: evaluatorMode ?? this.evaluatorMode,
       heroStyle: heroStyle ?? this.heroStyle,
+      envContext: envContext ?? this.envContext,
       alertsEnabled: alertsEnabled ?? this.alertsEnabled,
       mutePromos: mutePromos ?? this.mutePromos,
       quietEnabled: quietEnabled ?? this.quietEnabled,
@@ -223,6 +233,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
       expertMode: prefs.getBool('sparsh_expert_mode') ?? false,
       evaluatorMode: prefs.getBool('sparsh_evaluator_mode') ?? false,
       heroStyle: prefs.getString('sparsh_hero_style') ?? 'core',
+      envContext: prefs.getString('sparsh_env_context') ?? 'auto',
       alertsEnabled: prefs.getBool('sparsh_relay_active') ?? true,
       mutePromos: prefs.getBool('sparsh_relay_mute_promo') ?? true,
       quietEnabled: prefs.getBool('sparsh_quiet_enabled') ?? false,
@@ -245,6 +256,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
     await prefs.setBool('sparsh_expert_mode', next.expertMode);
     await prefs.setBool('sparsh_evaluator_mode', next.evaluatorMode);
     await prefs.setString('sparsh_hero_style', next.heroStyle);
+    await prefs.setString('sparsh_env_context', next.envContext);
     await prefs.setBool('sparsh_relay_active', next.alertsEnabled);
     await prefs.setBool('sparsh_relay_mute_promo', next.mutePromos);
     await prefs.setBool('sparsh_quiet_enabled', next.quietEnabled);
@@ -326,6 +338,7 @@ class SparshSettingsNotifier extends StateNotifier<SparshSettings> {
           quietEndHour: state.quietEndHour,
           riderModeEnabled: state.riderModeEnabled,
           muteLowPromo: state.mutePromos,
+          envContext: state.envContext,
           classifier: state.buildClassifier(),
         );
   }

@@ -25,10 +25,12 @@ class MainActivity : FlutterActivity() {
         const val SOUND_SENSE_EVENT_CHANNEL = "com.sparsh.app/sound_sense"
         const val TEST_CHANNEL_ID = "sparsh_relay_test"
         const val REQ_PICK_CONTACT = 4201
+        const val REQ_PICK_GGUF = 4202
     }
 
     private lateinit var hapticEngine: HapticEngine
     private var pendingContactResult: MethodChannel.Result? = null
+    private var pendingGgufResult: MethodChannel.Result? = null
     private var launchTarget: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,6 +138,21 @@ class MainActivity : FlutterActivity() {
                             startActivityForResult(intent, REQ_PICK_CONTACT)
                         } catch (_: Throwable) {
                             pendingContactResult = null
+                            result.success(null)
+                        }
+                    }
+                    "pickGgufModel" -> {
+                        // Uses Android Storage Access Framework — ZERO storage permission required!
+                        pendingGgufResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                        }
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(intent, REQ_PICK_GGUF)
+                        } catch (_: Throwable) {
+                            pendingGgufResult = null
                             result.success(null)
                         }
                     }
@@ -269,6 +286,43 @@ class MainActivity : FlutterActivity() {
             } else {
                 cb?.success(null)
             }
+        } else if (requestCode == REQ_PICK_GGUF) {
+            val cb = pendingGgufResult
+            pendingGgufResult = null
+            val uri = if (resultCode == Activity.RESULT_OK) data?.data else null
+            if (uri == null) {
+                cb?.success(null)
+                return
+            }
+            Thread {
+                try {
+                    val mindsDir = File(filesDir, "sparsh_minds")
+                    if (!mindsDir.exists()) mindsDir.mkdirs()
+                    val dest = File(mindsDir, "imported_offline_mind.gguf")
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        dest.outputStream().use { output ->
+                            input.copyTo(output, bufferSize = 64 * 1024)
+                        }
+                    }
+                    // Verify GGUF 4-byte magic ("GGUF")
+                    val magicOk = dest.exists() && dest.length() > 1024 * 1024 && run {
+                        val header = ByteArray(4)
+                        dest.inputStream().use { it.read(header) == 4 } &&
+                            header[0] == 'G'.code.toByte() &&
+                            header[1] == 'G'.code.toByte() &&
+                            header[2] == 'U'.code.toByte() &&
+                            header[3] == 'F'.code.toByte()
+                    }
+                    if (!magicOk) {
+                        dest.delete()
+                        runOnUiThread { cb?.success("INVALID_GGUF") }
+                    } else {
+                        runOnUiThread { cb?.success(dest.absolutePath) }
+                    }
+                } catch (_: Throwable) {
+                    runOnUiThread { cb?.success(null) }
+                }
+            }.start()
         }
     }
 

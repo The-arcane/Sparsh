@@ -10,7 +10,10 @@ import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/interactive_3d_phone.dart';
 import '../../widgets/tactile_orb_3d.dart';
+import '../ai/sparsh_touch_ai_sheet.dart';
+import '../calibration/calibration_screen.dart';
 import '../learn/learn_screen.dart';
+import '../test/recognition_test_screen.dart';
 
 /// Tab 2 · 3D STUDIO — Full-Bleed 3D Hardware Stage (Top 48%) + Draggable Sheet (Bottom 52%).
 /// Completely distinct layout from Tab 1: Apple/Spline-style spatial product studio.
@@ -317,6 +320,117 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
                 ],
                 const SizedBox(height: 16),
 
+                // Visible User Learning Profile Card (Tempo, Contrast Boosts, Accuracy & AI Coach)
+                Builder(builder: (context) {
+                  final profile = ref.watch(userProfileProvider);
+                  final lessonsCount =
+                      ref.watch(completedLessonsProvider).valueOrNull?.length ?? 0;
+                  final trials = ref.watch(allTrialsProvider).valueOrNull ?? const [];
+                  final acc = trials.isEmpty
+                      ? null
+                      : ((trials.where((t) => t.isExactMatch).length * 100) / trials.length)
+                          .round();
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: scheme.primary.withValues(alpha: 0.35)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Text('🧠', style: TextStyle(fontSize: 20)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Your Learning Profile',
+                                style: textTheme.titleMedium,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00D68F).withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                acc == null ? 'Ready' : '$acc% accuracy',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF00D68F),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _ProfileStatPill('Pace: ${profile.baseUnitMs} ms'),
+                            _ProfileStatPill(
+                              'Boosts: ${profile.contrastBoosts.length}',
+                            ),
+                            _ProfileStatPill('Lessons: $lessonsCount/5'),
+                            _ProfileStatPill('Trials: ${trials.length}'),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const CalibrationScreen(),
+                                ),
+                              ),
+                              icon: const Icon(Icons.tune_rounded, size: 16),
+                              label: const Text('Tune Pace'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const RecognitionTestScreen(
+                                    practiceMode: true,
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.psychology_rounded, size: 16),
+                              label: const Text('Blind Practice'),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => showModalBottomSheet<void>(
+                                context: context,
+                                isScrollControlled: true,
+                                showDragHandle: true,
+                                backgroundColor:
+                                    isDark ? const Color(0xFF12121A) : Colors.white,
+                                builder: (_) => const SparshTouchAiStudioSheet(
+                                  events: [],
+                                  initialMode: 1,
+                                ),
+                              ),
+                              icon: const Icon(Icons.auto_awesome_rounded, size: 16),
+                              label: const Text('AI Coach'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 16),
+
                 // Clean Hairline Your Apps List
                 Text('Your Apps', style: textTheme.titleMedium),
                 const SizedBox(height: 4),
@@ -540,6 +654,28 @@ class _GuessTheAppGameScreenState extends ConsumerState<_GuessTheAppGameScreen> 
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ProfileStatPill extends StatelessWidget {
+  const _ProfileStatPill(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.45)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }

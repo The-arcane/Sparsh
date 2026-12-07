@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/providers.dart';
+import '../../core/sparsh_neural_core.dart';
 import '../../hapticlang/iconic_touches.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_card.dart';
+import '../ai/sparsh_touch_ai_sheet.dart';
 import '../calibration/calibration_screen.dart';
 import '../insights/insights_screen.dart';
 import '../lab/lab_screen.dart';
@@ -276,16 +278,38 @@ class _YouScreenState extends ConsumerState<YouScreen> {
             ),
             const SizedBox(height: 14),
 
-            // 4. Privacy & Setup
+            // 4. Offline Touch AI, Privacy & Setup
             GlassCard(
               child: Column(
                 children: [
+                  Builder(builder: (context) {
+                    final core = ref.watch(sparshNeuralCoreProvider);
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.auto_awesome_rounded,
+                        color: core.isNeuralLoaded
+                            ? const Color(0xFF00D68F)
+                            : const Color(0xFF8B5CF6),
+                      ),
+                      title: const Text('Offline Touch AI'),
+                      subtitle: Text(
+                        '${core.activeCoreTitle} · Optional 1-tap Neural Core or Local File',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const SparshNeuralCoreHubScreen(),
+                        ),
+                      ),
+                    );
+                  }),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.shield_outlined),
                     title: const Text('100% Offline & Private'),
                     subtitle: const Text(
-                      'Zero internet permission · Zero contacts permission · Messages stay in memory only.',
+                      'Zero telemetry · Zero contacts permission · Messages stay in memory only.',
                     ),
                     trailing: const Icon(Icons.info_outline_rounded, size: 20),
                     onTap: () => showDialog<void>(
@@ -293,11 +317,11 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                       builder: (ctx) => AlertDialog(
                         title: const Text('Privacy & Data Safety'),
                         content: const Text(
-                          'Sparsh is built with zero internet access and zero cloud servers.\n\n'
+                          'Sparsh processes all alerts, touches, and AI entirely on your phone.\n\n'
                           '• Data collected: None\n'
                           '• Data shared with third parties: None\n'
-                          '• Notifications & Sound Sense audio: Processed live in phone memory only, never uploaded or saved.\n'
-                          '• Location (Find My Way / Safe Walk): Used only when you open those tools.\n'
+                          '• Optional Offline AI Download: Internet is only used if you tap Download once to fetch the open-source Sparsh Neural Core weights. After that, it runs 100% in Airplane Mode.\n'
+                          '• Notifications & Sound Sense audio: Processed live in phone memory only, never uploaded.\n'
                           '• One-tap wipe: Delete Everything erases all local preferences and history immediately.',
                         ),
                         actions: [

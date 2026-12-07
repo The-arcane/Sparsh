@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/providers.dart';
+import '../../core/sparsh_neural_core.dart';
 import '../../core/tour_anchors.dart';
 import '../../hapticlang/app_catalog.dart';
 import '../../hapticlang/iconic_touches.dart';
@@ -15,6 +16,7 @@ import '../../platform/relay_bridge.dart';
 import '../../widgets/attention_shield_dial.dart';
 import '../../widgets/tactile_core_hero.dart';
 import '../../widgets/touch_wave_canvas.dart';
+import '../ai/sparsh_touch_ai_sheet.dart';
 import '../life/breathe_screen.dart';
 import '../life/focus_shield_screen.dart';
 import '../life/rider_mode_screen.dart';
@@ -114,134 +116,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
     );
   }
 
-  Future<void> _openAiTranslatorSheet() async {
+  Future<void> _openAiTranslatorSheet({int initialMode = 0}) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: isDark ? const Color(0xFF12121A) : Colors.white,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final res = _aiResult;
-          final accent = res != null ? Color(res.accentHex) : Theme.of(ctx).colorScheme.primary;
-          Future<void> runPrompt([String? p]) async {
-            await _translateWithAi(p);
-            if (ctx.mounted) setSheetState(() {});
-          }
-
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              4,
-              20,
-              MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.auto_awesome_rounded, size: 18, color: accent),
-                      const SizedBox(width: 6),
-                      Text('Sparsh AI · Sentence to Touch',
-                          style: Theme.of(ctx).textTheme.titleLarge),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '100% on-device English & Hinglish intent + emotion synthesizer',
-                    style: Theme.of(ctx).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _aiCtrl,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => runPrompt(),
-                          decoration: InputDecoration(
-                            hintText: 'Try "Bhai gate pe aa" or "Turn left 50m"',
-                            isDense: true,
-                            filled: true,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide.none,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: () => runPrompt(),
-                        child: const Text('Feel'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final p in SparshAiTranslator.demoPrompts)
-                        ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(p, style: const TextStyle(fontSize: 11.5)),
-                          onPressed: () => runPrompt(p),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  TouchWaveCanvas(
-                    color: accent,
-                    intensity: res == null ? 0.35 : (res.isUrgent ? 0.95 : 0.65),
-                    pulseTrigger: _aiWavePulse,
-                    height: 54,
-                  ),
-                  if (res != null) ...[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _AiBadge(res.intentLabel, accent),
-                        _AiBadge(res.emotionLabel, const Color(0xFF8B5CF6)),
-                        _AiBadge('${res.urgencyPercent}% urgency', const Color(0xFF00D68F)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(res.summaryLine, style: Theme.of(ctx).textTheme.bodySmall),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => runPrompt(res.inputText),
-                            icon: const Icon(Icons.vibration_rounded, size: 16),
-                            label: const Text('Feel Again'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => ref
-                                .read(relayBridgeProvider)
-                                .shareFeeling(res.invisibleShareText),
-                            icon: const Icon(Icons.share_rounded, size: 16),
-                            label: const Text('Share Touch'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
+      builder: (_) => SparshTouchAiStudioSheet(
+        events: _events,
+        initialMode: initialMode,
       ),
     );
   }
@@ -762,6 +646,21 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                         ctrl.selection = TextSelection.collapsed(offset: draft.length);
                       },
                     ),
+                  ActionChip(
+                    avatar: const Icon(Icons.auto_awesome_rounded, size: 15),
+                    label: const Text('Fresh AI Draft'),
+                    onPressed: () async {
+                      final fresh = await ref
+                          .read(sparshNeuralCoreProvider)
+                          .generateFreshReplyDraft(
+                            message: live.messagePreview,
+                            sender: live.sender,
+                            groupName: live.groupName,
+                          );
+                      ctrl.text = fresh;
+                      ctrl.selection = TextSelection.collapsed(offset: fresh.length);
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -886,7 +785,77 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 : 'On-device AI turns any message, alert, or turn into physical touch',
             style: textTheme.bodyMedium,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final core = ref.watch(sparshNeuralCoreProvider);
+            final pillColor = core.isNeuralLoaded
+                ? const Color(0xFF00D68F)
+                : const Color(0xFF8B5CF6);
+            return Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => _openAiTranslatorSheet(initialMode: 0),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: pillColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: pillColor.withValues(alpha: 0.4)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.auto_awesome_rounded, size: 15, color: pillColor),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              '${core.activeCoreShortPill} · Tap to direct touch or brief',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: pillColor,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SparshNeuralCoreHubScreen(),
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: scheme.outline.withValues(alpha: 0.5)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Core',
+                          style: textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.chevron_right_rounded, size: 15),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }),
+          const SizedBox(height: 14),
 
           // 2. CUSTOMIZABLE HERO (3D Core | Shield Dial | AI Studio — chosen in Walkthrough or You!)
           AnimatedSwitcher(
@@ -933,6 +902,60 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 await notifier.update(settings.copyWith(quietEnabled: sel.first));
                 await _feelShieldTap();
               },
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
+          Row(
+            children: [
+              Text('Environment', style: textTheme.titleSmall),
+              const SizedBox(width: 6),
+              Text(
+                '· adapts strength & rhythm live',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final env in const [
+                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
+                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
+                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
+                  ('walking', '🚶 Walking', EnvironmentContext.walking),
+                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
+                      selected: settings.envContext == env.$1,
+                      onSelected: (_) async {
+                        ref.read(environmentContextProvider.notifier).state = env.$3;
+                        await notifier.update(settings.copyWith(envContext: env.$1));
+                        final pat = ref.read(hapticCompilerProvider).compile(
+                              message: const ConfirmationMessage(
+                                positive: true,
+                                urgency: Urgency.normal,
+                              ),
+                              tier: ref.read(effectiveTierProvider),
+                              profile: ref.read(userProfileProvider),
+                              context: env.$3,
+                            );
+                        await playWithRipple(
+                          ref,
+                          pat,
+                          color: const Color(0xFF38BDF8),
+                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
+                        );
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 20),
@@ -1018,6 +1041,60 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
+          Row(
+            children: [
+              Text('Environment', style: textTheme.titleSmall),
+              const SizedBox(width: 6),
+              Text(
+                '· adapts strength & rhythm live',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final env in const [
+                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
+                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
+                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
+                  ('walking', '🚶 Walking', EnvironmentContext.walking),
+                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
+                      selected: settings.envContext == env.$1,
+                      onSelected: (_) async {
+                        ref.read(environmentContextProvider.notifier).state = env.$3;
+                        await notifier.update(settings.copyWith(envContext: env.$1));
+                        final pat = ref.read(hapticCompilerProvider).compile(
+                              message: const ConfirmationMessage(
+                                positive: true,
+                                urgency: Urgency.normal,
+                              ),
+                              tier: ref.read(effectiveTierProvider),
+                              profile: ref.read(userProfileProvider),
+                              context: env.$3,
+                            );
+                        await playWithRipple(
+                          ref,
+                          pat,
+                          color: const Color(0xFF38BDF8),
+                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 20),
 
           // 4. Linear-Style Hairline Alert Timeline (NO chunky stacked pastel cards!)
@@ -1095,6 +1172,60 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 ],
               ),
             ),
+          const SizedBox(height: 12),
+          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
+          Row(
+            children: [
+              Text('Environment', style: textTheme.titleSmall),
+              const SizedBox(width: 6),
+              Text(
+                '· adapts strength & rhythm live',
+                style: textTheme.bodySmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final env in const [
+                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
+                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
+                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
+                  ('walking', '🚶 Walking', EnvironmentContext.walking),
+                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
+                      selected: settings.envContext == env.$1,
+                      onSelected: (_) async {
+                        ref.read(environmentContextProvider.notifier).state = env.$3;
+                        await notifier.update(settings.copyWith(envContext: env.$1));
+                        final pat = ref.read(hapticCompilerProvider).compile(
+                              message: const ConfirmationMessage(
+                                positive: true,
+                                urgency: Urgency.normal,
+                              ),
+                              tier: ref.read(effectiveTierProvider),
+                              profile: ref.read(userProfileProvider),
+                              context: env.$3,
+                            );
+                        await playWithRipple(
+                          ref,
+                          pat,
+                          color: const Color(0xFF38BDF8),
+                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 20),
 
           // 5. Minimal "Tell Sparsh…" Command Line

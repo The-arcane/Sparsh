@@ -162,6 +162,14 @@ class RelayBridge {
     }
   }
 
+  Future<String?> pickGgufModel() async {
+    try {
+      return await _channel.invokeMethod<String>('pickGgufModel');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Precompiles BOTH:
   ///  - All 36 Pro Code (HapticLang v1) NotificationMessage patterns
   ///  - All 24 Simple Touch Ringtone patterns (12 iconic touches x {normal, important})
@@ -186,6 +194,7 @@ class RelayBridge {
     bool allowAlerts = true,
     bool aiUrgencyEnabled = true,
     bool muteLowPromo = true,
+    String envContext = 'auto',
     OfflineUrgencyClassifier? classifier,
     int cooldownMs = 3500,
   }) async {
@@ -245,6 +254,7 @@ class RelayBridge {
       'allowAlerts': allowAlerts,
       'aiUrgencyEnabled': aiUrgencyEnabled,
       'muteLowPromo': muteLowPromo,
+      'envContext': envContext,
       'cooldownMs': cooldownMs,
     };
 

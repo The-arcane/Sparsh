@@ -21,6 +21,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import kotlin.math.exp
 
 class RelayListenerService : NotificationListenerService() {
@@ -80,7 +81,7 @@ class RelayListenerService : NotificationListenerService() {
     }
 
     private lateinit var hapticEngine: HapticEngine
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val playExecutor = Executors.newSingleThreadExecutor()
 
     override fun onCreate() {
         super.onCreate()
@@ -90,6 +91,9 @@ class RelayListenerService : NotificationListenerService() {
 
     override fun onDestroy() {
         if (activeInstance == this) activeInstance = null
+        try {
+            playExecutor.shutdownNow()
+        } catch (_: Throwable) {}
         super.onDestroy()
     }
 
@@ -321,33 +325,110 @@ class RelayListenerService : NotificationListenerService() {
             ?: return
 
         val patternMap = rawPatternMap.toMutableMap()
-        if (isFavourite || urgency == "high") {
-            patternMap["usage"] = "alarm"
-        }
+        // Always use USAGE_ALARM for non-silenced alerts so Android 15 / OxygenOS
+        // fires normal notifications immediately while the screen is off (never deferred/batched).
+        patternMap["usage"] = "alarm"
 
-        playWithWakeLock(patternMap, delayMs = if (isOwnTest) 100L else 450L)
+        // Apply live Environmental Conditions (Quiet / Pocket / Walking / Noisy / Auto)
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val screenOff = pm?.isInteractive == false
+        val envSetting = config.optString("envContext", "auto")
+        val effectiveEnv = if (envSetting == "auto") {
+            if (screenOff) "pocket" else "quiet"
+        } else {
+            envSetting
+        }
+        applyEnvironmentScaling(patternMap, effectiveEnv, urgency == "high")
+
+        // Use a short 160ms lead-in (just past the OEM notification sound chime)
+        // on our dedicated WakeLock worker thread — NEVER mainHandler.postDelayed!
+        playWithWakeLock(patternMap, delayMs = if (isOwnTest) 60L else 160L)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun applyEnvironmentScaling(
+        patternMap: MutableMap<String, Any>,
+        env: String,
+        isUrgent: Boolean
+    ) {
+        val rawSegs = patternMap["segments"] as? List<Map<String, Any>> ?: return
+        val ampMult = when (env) {
+            "quiet" -> if (isUrgent) 0.92 else 0.78
+            "pocket" -> 1.24
+            "walking" -> 1.30
+            "noisy" -> 1.38
+            else -> 1.0
+        }
+        val durMult = when (env) {
+            "quiet" -> 0.95
+            "pocket" -> 1.15
+            "walking" -> 1.22
+            "noisy" -> 1.28
+            else -> 1.0
+        }
+        val scaled = rawSegs.map { seg ->
+            val m = seg.toMutableMap()
+            val start = ((seg["startMs"] as? Number)?.toDouble() ?: 0.0) * durMult
+            val dur = (((seg["durationMs"] as? Number)?.toDouble() ?: 70.0) * durMult).coerceIn(30.0, 420.0)
+            val amp = (((seg["amplitude"] as? Number)?.toDouble() ?: 210.0) * ampMult).toInt().coerceIn(55, 255)
+            m["startMs"] = start.toInt()
+            m["durationMs"] = dur.toInt()
+            m["amplitude"] = amp
+            m
+        }
+        patternMap["segments"] = scaled
     }
 
     private fun playWithWakeLock(patternMap: Map<String, Any>, delayMs: Long) {
+        val enqueuedAt = System.currentTimeMillis()
         val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+
+        // Compute full pattern duration so WakeLock stays held until the LRA motor physically finishes!
+        @Suppress("UNCHECKED_CAST")
+        val segs = patternMap["segments"] as? List<Map<*, *>> ?: emptyList()
+        var totalMs = 600L
+        for (s in segs) {
+            val end = ((s["startMs"] as? Number)?.toLong() ?: 0L) +
+                ((s["durationMs"] as? Number)?.toLong() ?: 70L)
+            if (end > totalMs) totalMs = end
+        }
+        val holdMs = (delayMs + totalMs + 650L).coerceIn(1500L, 6500L)
+
+        // Acquire PARTIAL_WAKE_LOCK synchronously inside onNotificationPosted BEFORE returning
+        // so Android 15 Doze cannot suspend CPU before our worker thread vibrates!
         val wakeLock = try {
             pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sparsh:relay_haptic")?.apply {
                 setReferenceCounted(false)
-                acquire(4000L)
+                acquire(holdMs)
             }
         } catch (_: Throwable) {
             null
         }
 
-        mainHandler.postDelayed({
-            try {
-                hapticEngine.playPattern(patternMap)
-            } finally {
+        try {
+            playExecutor.execute {
                 try {
-                    if (wakeLock?.isHeld == true) wakeLock.release()
-                } catch (_: Throwable) {}
+                    // Drop stale queued events (>4.5s old) so unlocking never replays an old burst!
+                    if (System.currentTimeMillis() - enqueuedAt > 4500L) return@execute
+                    if (delayMs > 0L) Thread.sleep(delayMs)
+                    hapticEngine.playPattern(patternMap)
+                    // Hold WakeLock while the physical LRA waveform executes so screen-off never cuts it short
+                    Thread.sleep((totalMs + 250L).coerceAtMost(3600L))
+                } catch (_: InterruptedException) {
+                    // Clean shutdown
+                } catch (_: Throwable) {
+                    // Best-effort playback
+                } finally {
+                    try {
+                        if (wakeLock?.isHeld == true) wakeLock.release()
+                    } catch (_: Throwable) {}
+                }
             }
-        }, delayMs)
+        } catch (_: Throwable) {
+            try {
+                if (wakeLock?.isHeld == true) wakeLock.release()
+            } catch (_: Throwable) {}
+        }
     }
 
     private fun cacheReplyAction(
