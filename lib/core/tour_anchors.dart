@@ -25,8 +25,10 @@ class TourAnchors {
   static final pulseTimeline = GlobalKey(debugLabel: 'tour_pulse_timeline');
   static final pulseTellBar = GlobalKey(debugLabel: 'tour_pulse_tell_bar');
 
-  // 3D Studio, Canvas, Radar
+  // Learn, Measure, Labs
   static final studioPhone = GlobalKey(debugLabel: 'tour_studio_phone');
+  static final measureMotor = GlobalKey(debugLabel: 'tour_measure_motor');
+  static final labsHub = GlobalKey(debugLabel: 'tour_labs_hub');
   static final canvasPad = GlobalKey(debugLabel: 'tour_canvas_pad');
   static final radarCore = GlobalKey(debugLabel: 'tour_radar_core');
 }

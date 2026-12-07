@@ -6,6 +6,7 @@ import 'package:hapticlang_sdk/hapticlang_sdk.dart' as sdk;
 
 import '../../core/live_environment.dart';
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../hapticlang/jnd_alphabet.dart';
 import '../../hapticlang/physical_self_decoder.dart';
 import '../../hapticlang/spec.dart';
@@ -409,6 +410,7 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
 
         // 2. Vibration Motor Health Check / Accelerometer Self-Decode
         GlassCard(
+          key: TourAnchors.measureMotor,
           accentColor: const Color(0xFF00D68F),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hapticlang_sdk/hapticlang_sdk.dart' as sdk;
 
 import '../../core/providers.dart';
+import '../../core/tour_anchors.dart';
 import '../../widgets/glass_card.dart';
 import '../ai/sparsh_touch_ai_sheet.dart';
 import '../feelings/feelings_screen.dart';
@@ -125,30 +126,37 @@ class LabsScreen extends ConsumerWidget {
             color: const Color(0xFF00D68F),
             onTap: () => _showExportersSheet(context),
           ),
-        _LabItem(
-          emoji: '🎛️',
-          title: 'Touch Studio & Autopilot',
-          subtitle: 'Create custom vibration patterns or run English/Hinglish shortcuts offline.',
-          color: const Color(0xFF8B5CF6),
-          onTap: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            showDragHandle: true,
-            builder: (_) => const SparshTouchAiStudioSheet(events: []),
-          ),
-        ),
-        _LabItem(
-          emoji: '📡',
-          title: 'Sound Radar & Find My Way',
-          subtitle: 'Offline fire alarm, doorbell & baby cry vibration alerts plus compass homing.',
-          color: const Color(0xFF38BDF8),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => Scaffold(
-                appBar: AppBar(title: const Text('Sound Radar & Wayfinding')),
-                body: const SenseScreen(),
+        KeyedSubtree(
+          key: TourAnchors.labsHub,
+          child: Column(
+            children: [
+              _LabItem(
+                emoji: '🎛️',
+                title: 'Touch Studio & Autopilot',
+                subtitle: 'Create custom vibration patterns or run English/Hinglish shortcuts offline.',
+                color: const Color(0xFF8B5CF6),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => const SparshTouchAiStudioSheet(events: []),
+                ),
               ),
-            ),
+              _LabItem(
+                emoji: '📡',
+                title: 'Sound Radar & Find My Way',
+                subtitle: 'Offline fire alarm, doorbell & baby cry vibration alerts plus compass homing.',
+                color: const Color(0xFF38BDF8),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Sound Radar & Wayfinding')),
+                      body: const SenseScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         _LabItem(

@@ -105,7 +105,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.pulseShield: EvaluatorGuideItem(
     topic: EvaluatorTopic.pulseShield,
     title: 'Sparsh On-Device AI & Customizable Hero',
-    category: 'PULSE · THE IDEA & STORY',
+    category: 'FEEL · THE IDEA & STORY',
     rubricTag: 'On-Device NLP · Zero Internet',
     whatItDoes:
         'THE STORY: We realized people hate rigid home screens — some want a calm 3D tactile orb, some want a Spam Shield watch dial, and some want an AI translator up front. So we let users choose all 4 Hero Styles live — backed by an on-device English & Hinglish AI that turns any sentence into physical touch in <1 ms with ZERO internet!',
@@ -122,7 +122,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.powerModes: EvaluatorGuideItem(
     topic: EvaluatorTopic.powerModes,
     title: '7 Everyday Tactile Modes + Tactile Lab',
-    category: 'PULSE · WHY PEOPLE COME BACK DAILY',
+    category: 'FEEL · WHY PEOPLE COME BACK DAILY',
     rubricTag: 'Daily Habit · Accessibility + Retention',
     whatItDoes:
         'THE STORY: Most hackathon accessibility apps get uninstalled after 1 day because they only solve 1 rare scenario. We designed Sparsh for EVERY hour of the day — Silent Alarm at 7 AM, Rider Maps on the commute, Focus Shield in class, Tactile Lab Zen Fidget & Beat Reflex for stress/fun, Breathe 3D & Safe Walk at night!',
@@ -137,7 +137,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.liveTimeline: EvaluatorGuideItem(
     topic: EvaluatorTopic.liveTimeline,
     title: 'Live Timeline & Verified 2-Step AI Reply',
-    category: 'PULSE · PRIVACY + ZERO MIS-TOUCHES',
+    category: 'FEEL · PRIVACY + ZERO MIS-TOUCHES',
     rubricTag: 'RAM-Only Context · 2-Step Safety',
     whatItDoes:
         'THE STORY: Blind 1-tap auto-replies are dangerous — one pocket brush can spam an official group! So we engineered a strict promo/company blocker + RAM-only live preview showing exact Group Name, Sender & Message + English/Hinglish AI drafts + a 2-step confirmation dialog before anything is ever sent.',
@@ -154,7 +154,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.touchStudio: EvaluatorGuideItem(
     topic: EvaluatorTopic.touchStudio,
     title: '3D Touch Studio & HapticLang v1.1',
-    category: '3D STUDIO · WHY IT BEATS MORSE CODE',
+    category: 'LEARN · WHY IT BEATS MORSE CODE',
     rubricTag: 'HapticLang v1 + v1.1 · Hardware Adaptation',
     whatItDoes:
         'THE STORY: Traditional vibration languages force users to memorize Morse code — nobody does that! We created HapticLang v1.1 Iconic Dialect: 11 real-world metaphors (Cha-Ching for UPI, Bubble Pop for WhatsApp, Doorbell for Swiggy) across 28 Indian & global apps, PLUS Pro Code for full structured encoding.',
@@ -171,7 +171,7 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
   EvaluatorTopic.feelingCanvas: EvaluatorGuideItem(
     topic: EvaluatorTopic.feelingCanvas,
     title: 'Invisible Feelings Canvas',
-    category: 'CANVAS · EMOTIONAL TOUCH OVER WHATSAPP',
+    category: 'LABS · EMOTIONAL TOUCH OVER WHATSAPP',
     rubricTag: 'Zero-Width Steganography · Expressive',
     whatItDoes:
         'THE STORY: Sending "miss you" on flat glass feels cold — and attaching ugly codes like "SP1·82A" ruins the moment. So we invented zero-width Unicode steganography: draw a Warm Hug or Heartbeat on the dark canvas, share on WhatsApp, and the touch travels INVISIBLY inside normal text!',
@@ -182,12 +182,12 @@ const Map<EvaluatorTopic, EvaluatorGuideItem> kEvaluatorGuides = {
     underTheHood:
         'WHAT MAKES US BETTER: Works over ANY existing messaging app (WhatsApp, SMS, Telegram) with zero servers and zero visible junk text — receivers with Sparsh feel your exact touch automatically.',
     sampleTouch: IconicTouchId.hug,
-    tabIndex: 2,
+    tabIndex: 3,
   ),
   EvaluatorTopic.soundRadar: EvaluatorGuideItem(
     topic: EvaluatorTopic.soundRadar,
     title: 'Acoustic Sound Sense & Find My Way',
-    category: 'RADAR · DEAF & BLIND ACCESSIBILITY',
+    category: 'LABS · DEAF & BLIND ACCESSIBILITY',
     rubricTag: 'Parseval DSP · Speech Rejection',
     whatItDoes:
         'THE STORY: For a Deaf student alone in a room, a fire alarm, doorbell, or knock on the door is completely invisible. We built a 16 kHz on-device acoustic radar that turns critical sounds into instant touches — engineered with Parseval normalization & speech-fundamental rejection so normal talking never triggers false alarms.',
