@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/evaluator_mode.dart';
 import '../../core/live_environment.dart';
@@ -965,11 +966,40 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    isAuto
-                        ? 'Live sensors (${liveSensor.reason}) · ${envMeta.boostSummary}'
-                        : 'Manual mode · ${envMeta.boostSummary}',
-                    style: textTheme.bodySmall,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          isAuto
+                              ? 'Live sensors (${liveSensor.reason}) · ${envMeta.boostSummary}'
+                              : 'Manual mode · ${envMeta.boostSummary}',
+                          style: textTheme.bodySmall,
+                        ),
+                      ),
+                      if (isAuto && !liveSensor.hasLiveNoiseMeter)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: () async {
+                            final status = await Permission.microphone.request();
+                            if (status.isGranted && context.mounted) {
+                              ref.invalidate(liveSensorEnvironmentProvider);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Live ambient dB meter enabled (RAM-only, zero audio saved) ✓',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.mic_none_rounded, size: 14),
+                          label: const Text('Sense dB', style: TextStyle(fontSize: 11)),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 8),
                   SingleChildScrollView(

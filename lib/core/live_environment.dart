@@ -15,6 +15,7 @@ class LiveSensorEnvironment {
     required this.proximityNear,
     required this.lightLux,
     required this.motionEnergy,
+    this.ambientDb = -1.0,
     this.isLiveHardware = false,
   });
 
@@ -32,6 +33,7 @@ class LiveSensorEnvironment {
       proximityNear: (map['proximityNear'] as bool?) ?? false,
       lightLux: (map['lightLux'] as num?)?.toDouble() ?? 120.0,
       motionEnergy: (map['motionEnergy'] as num?)?.toDouble() ?? 0.0,
+      ambientDb: (map['ambientDb'] as num?)?.toDouble() ?? -1.0,
       isLiveHardware: true,
     );
   }
@@ -42,6 +44,7 @@ class LiveSensorEnvironment {
     proximityNear: false,
     lightLux: 120.0,
     motionEnergy: 0.0,
+    ambientDb: -1.0,
     isLiveHardware: false,
   );
 
@@ -50,7 +53,10 @@ class LiveSensorEnvironment {
   final bool proximityNear;
   final double lightLux;
   final double motionEnergy;
+  final double ambientDb;
   final bool isLiveHardware;
+
+  bool get hasLiveNoiseMeter => ambientDb >= 0.0;
 }
 
 const EventChannel _kContextEventChannel = EventChannel('com.sparsh.app/context');

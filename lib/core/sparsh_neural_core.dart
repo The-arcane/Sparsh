@@ -239,14 +239,32 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
 
     next = next.copyWith(appRules: appRules, favourites: favs);
     final didChange = steps.isNotEmpty;
+    String badge = 'Autopilot · Executed (<1 ms)';
+
     if (!didChange) {
-      steps.add(
-        'Try: "Bike mode ON + mute Swiggy", "Make Mom VIP heartbeat", "Quiet hours ON", or "Noisy metro boost".',
-      );
+      badge = 'Sparsh Touch AI';
+      if (RegExp(r'\b(kaisa|kaise|haal|bhai|bro|yo|hi|hello|hey|namaste|sup|how are you)\b')
+          .hasMatch(lower)) {
+        steps.add(
+          'Mast hu bhai! 🤙 Main aapki live settings control kar sakta hu — bolo jaise "Bike mode ON aur Swiggy band kar", "Mom ko VIP bana de", ya "Create" tab mein jaake koi bhi sensation ("rain & thunder", "bike rev") feel karo!',
+        );
+      } else if (RegExp(r'\b(who are you|what can you do|kya kar|help|madad|kaam)\b')
+          .hasMatch(lower)) {
+        steps.add(
+          'Main Sparsh HapticLang hu — aap mujhe English ya Hinglish mein rules bol sakte ho (Rider Mode, Quiet Hours, VIP Mom/Dad, Swiggy mute, Noisy Metro boost), ya "Create" tab mein apna custom touch waveform bana sakte ho!',
+        );
+      } else if (RegExp(r'\b(thank|thanks|shukriya|dhanyavad|nice|mast|awesome|cool)\b')
+          .hasMatch(lower)) {
+        steps.add('Hamesha ready hu bhai! Tap any preset above whenever you want a quick change.');
+      } else {
+        steps.add(
+          'Ye chat message laga, settings command nahi — custom touch feel karne ke liye "Create" tab use karo, ya command bolo jaise "Bike mode ON + mute Swiggy" ya "Mom ko VIP bana de".',
+        );
+      }
     }
 
     final confirmPat = const IconicTouchCompiler().compile(
-      touch: didChange ? IconicTouchId.chaChing : IconicTouchId.whisper,
+      touch: didChange ? IconicTouchId.chaChing : IconicTouchId.bubblePop,
       importance: didChange ? AlertImportance.important : AlertImportance.normal,
       tier: tier,
       strengthScale: next.strengthScale,
@@ -258,7 +276,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
       updatedSettings: next,
       previousSettings: current,
       confirmationPattern: confirmPat,
-      engineBadge: 'Autopilot · Executed (<1 ms)',
+      engineBadge: badge,
       didChange: didChange,
     );
   }

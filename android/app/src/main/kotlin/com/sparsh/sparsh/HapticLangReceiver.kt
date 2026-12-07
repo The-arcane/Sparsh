@@ -3,37 +3,37 @@ package com.sparsh.sparsh
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import org.json.JSONObject
 import java.io.File
 import java.time.Instant
-import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Universal HapticLang v1.0 Android Communication Layer Endpoint.
  *
- * Any external Android app (navigation, delivery, ride-hailing, accessibility) can broadcast:
- *   Action: com.sparsh.hapticlang.ACTION_PLAY_SEMANTIC
- *   Package: com.sparsh.sparsh
- *   Extras:
- *     - extra_json (String): HapticLang v1.0 JSON payload, OR
- *     - direction ("ahead"|"left"|"right"|"behind"), urgency ("low"|"normal"|"high"),
- *       distance ("near"|"mid"|"far"), confirm (Boolean), caller_app (String), env (String)
- *
- * Sparsh compiles the semantic message for this phone's motor tier + environment, plays it
- * immediately under PARTIAL_WAKE_LOCK, logs the call, and broadcasts ACTION_PLAYED telemetry.
+ * Non-blocking, instantly interruptible playback:
+ * - Cancels any previous vibration immediately so rapid taps in PocketPilot Nav NEVER loop or queue-stack.
+ * - Distinct per-direction sculpted envelopes so Left / Right / Straight / U-Turn / Arrived feel unmistakable.
  */
 class HapticLangReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_PLAY_SEMANTIC = "com.sparsh.hapticlang.ACTION_PLAY_SEMANTIC"
         const val ACTION_PLAYED = "com.sparsh.hapticlang.ACTION_PLAYED"
         const val SDK_EVENTS_FILE = "sparsh_sdk_events.jsonl"
-        private val executor = Executors.newSingleThreadExecutor()
+        private val mainHandler = Handler(Looper.getMainLooper())
+        private val latestReqId = AtomicLong(0L)
+        @Volatile
+        private var activeWakeLock: PowerManager.WakeLock? = null
+        private var releaseRunnable: Runnable? = null
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION_PLAY_SEMANTIC) return
         val appCtx = context.applicationContext
+        val reqId = latestReqId.incrementAndGet()
         val callerApp = intent.getStringExtra("caller_app") ?: "External App"
         val envStr = intent.getStringExtra("env") ?: "quiet"
         val rawJson = intent.getStringExtra("extra_json")
@@ -64,140 +64,176 @@ class HapticLangReceiver : BroadcastReceiver() {
             confirm = intent.getBooleanExtra("confirm", true)
         }
 
-        val pendingResult = goAsync()
-        executor.execute {
-            val pm = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            val wl = try {
-                pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sparsh:hapticlang_sdk")
-                    ?.apply { acquire(5000L) }
-            } catch (_: Throwable) {
-                null
-            }
-            try {
-                val engine = HapticEngine(appCtx)
-                val caps = engine.getCapabilities()
-                val tier = (caps["detectedTier"] as? String) ?: "binary"
-                val patternMap = compileNavigationPattern(
-                    tier = tier,
-                    urgency = urgency,
-                    direction = direction,
-                    distance = distance,
-                    confirm = confirm,
-                    env = envStr
-                )
-                val playRes = engine.playPattern(patternMap)
-                val totalMs = (patternMap["totalMs"] as? Number)?.toInt() ?: 0
-                val played = (playRes["played"] as? Boolean) == true
+        val engine = HapticEngine(appCtx)
+        // Cancel any currently playing vibration immediately (prevents queue backlog / loop feel!)
+        engine.cancel()
 
-                val summary = if (category == "navigation") {
-                    "Turn ${direction.replaceFirstChar { it.uppercase() }} · ${urgency.replaceFirstChar { it.uppercase() }} · ${distance.uppercase()}${if (confirm) " · Confirm" else ""}"
-                } else {
-                    "${category.replaceFirstChar { it.uppercase() }} · ${urgency.uppercase()}"
-                }
+        val pm = appCtx.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        try {
+            releaseRunnable?.let { mainHandler.removeCallbacks(it) }
+            if (activeWakeLock?.isHeld == true) activeWakeLock?.release()
+            activeWakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "sparsh:hapticlang_sdk")
+                ?.apply { acquire(2600L) }
+        } catch (_: Throwable) {}
 
-                // Persist lightweight SDK log for Sparsh UI live feed
-                val logObj = JSONObject().apply {
-                    put("timestampIso", Instant.now().toString())
-                    put("callerApp", callerApp)
-                    put("category", category)
-                    put("urgency", urgency)
-                    put("direction", direction)
-                    put("distance", distance)
-                    put("confirm", confirm)
-                    put("tier", tier)
-                    put("totalMs", totalMs)
-                    put("summary", summary)
-                    put("played", played)
-                }
-                val file = File(appCtx.filesDir, SDK_EVENTS_FILE)
-                val existing = if (file.exists()) file.readLines().takeLast(24) else emptyList()
-                file.writeText((existing + logObj.toString()).joinToString("\n"))
+        val caps = engine.getCapabilities()
+        val tier = (caps["detectedTier"] as? String) ?: "binary"
+        val patternMap = compileDistinctPattern(
+            tier = tier,
+            category = category,
+            urgency = urgency,
+            direction = direction,
+            distance = distance,
+            confirm = confirm,
+            env = envStr
+        )
+        val playRes = engine.playPattern(patternMap)
+        val totalMs = (patternMap["totalMs"] as? Number)?.toInt() ?: 0
+        val played = (playRes["played"] as? Boolean) == true
 
-                // Broadcast telemetry callback back to caller app
-                val reply = Intent(ACTION_PLAYED).apply {
-                    putExtra("caller_app", callerApp)
-                    putExtra("tier", tier)
-                    putExtra("totalMs", totalMs)
-                    putExtra("played", played)
-                    putExtra("summary", summary)
-                }
-                appCtx.sendBroadcast(reply)
-                Thread.sleep((totalMs + 200).coerceIn(300, 3800).toLong())
-            } catch (_: Throwable) {
-            } finally {
+        val summary = if (category == "navigation") {
+            "Turn ${direction.replaceFirstChar { it.uppercase() }} · ${urgency.replaceFirstChar { it.uppercase() }} · ${distance.uppercase()}${if (confirm) " · Confirm" else ""}"
+        } else {
+            "${category.replaceFirstChar { it.uppercase() }} · ${urgency.uppercase()}"
+        }
+
+        // Schedule clean WakeLock release (cancellable on next call)
+        val releaser = Runnable {
+            if (latestReqId.get() == reqId) {
                 try {
-                    if (wl?.isHeld == true) wl.release()
+                    if (activeWakeLock?.isHeld == true) activeWakeLock?.release()
                 } catch (_: Throwable) {}
-                pendingResult.finish()
             }
         }
+        releaseRunnable = releaser
+        mainHandler.postDelayed(releaser, (totalMs + 220).coerceIn(300, 2400).toLong())
+
+        // Write lightweight log & broadcast callback back to caller
+        try {
+            val logObj = JSONObject().apply {
+                put("timestampIso", Instant.now().toString())
+                put("callerApp", callerApp)
+                put("category", category)
+                put("urgency", urgency)
+                put("direction", direction)
+                put("distance", distance)
+                put("confirm", confirm)
+                put("tier", tier)
+                put("totalMs", totalMs)
+                put("summary", summary)
+                put("played", played)
+            }
+            val file = File(appCtx.filesDir, SDK_EVENTS_FILE)
+            val existing = if (file.exists()) file.readLines().takeLast(24) else emptyList()
+            file.writeText((existing + logObj.toString()).joinToString("\n"))
+        } catch (_: Throwable) {}
+
+        val reply = Intent(ACTION_PLAYED).apply {
+            putExtra("caller_app", callerApp)
+            putExtra("tier", tier)
+            putExtra("totalMs", totalMs)
+            putExtra("played", played)
+            putExtra("summary", summary)
+        }
+        appCtx.sendBroadcast(reply)
     }
 
-    private fun compileNavigationPattern(
+    private fun compileDistinctPattern(
         tier: String,
+        category: String,
         urgency: String,
         direction: String,
         distance: String,
         confirm: Boolean,
         env: String
     ): Map<String, Any> {
-        val (tempoMult, ampMult) = when (env) {
-            "pocket" -> 1.15 to 1.20
-            "walking" -> 1.12 to 1.15
-            "noisy" -> 1.08 to 1.25
-            else -> 1.0 to 0.90
+        val ampMult = when (env) {
+            "pocket" -> 1.15
+            "walking" -> 1.10
+            "noisy" -> 1.25
+            else -> 0.90
         }
-        val baseT = (70.0 * tempoMult).toInt().coerceAtLeast(if (tier == "binary") 60 else 50)
-        val shortMs = (baseT * 0.85).toInt().coerceAtLeast(if (tier == "binary") 60 else 45)
-        val longMs = (baseT * 3.2).toInt()
-        val intraGap = (baseT * 1.35).toInt()
-        val interGap = (baseT * 3.6).toInt()
+        val urgScale = when (urgency) {
+            "low" -> 0.58
+            "high" -> 1.0
+            else -> 0.80
+        }
 
-        val slots = listOf(
-            when (urgency) {
-                "low" -> listOf("S") to 0.55
-                "high" -> listOf("S", "S", "S") to 1.0
-                else -> listOf("L") to 0.78
-            },
-            when (direction) {
-                "ahead" -> listOf("L") to 0.80
-                "right" -> listOf("L", "S") to 0.88
-                "behind" -> listOf("L", "L") to 0.94
-                else -> listOf("S", "L") to 0.88
-            },
-            when (distance) {
-                "mid" -> listOf("S", "S") to 0.75
-                "far" -> listOf("S", "S", "S") to 0.60
-                else -> listOf("S") to 0.95
-            },
-            if (confirm) (listOf("S", "L") to 0.92) else (listOf("S") to 0.55)
-        )
+        fun scaleAmp(base: Int): Int {
+            if (tier == "binary") return 255
+            return (base * urgScale * ampMult).toInt().coerceIn(50, 255)
+        }
 
         val segments = mutableListOf<Map<String, Any>>()
         var cursor = 0
-        for ((gi, slot) in slots.withIndex()) {
-            val (pulses, baseInt) = slot
-            val amp = if (tier == "binary") 255 else ((0.25 + baseInt * 0.75) * ampMult * 255.0).toInt().coerceIn(45, 255)
-            for ((pi, kind) in pulses.withIndex()) {
-                val dur = if (kind == "L") longMs else shortMs
-                segments.add(
-                    mapOf(
-                        "startMs" to cursor,
-                        "durationMs" to dur,
-                        "amplitude" to amp
-                    )
+        fun add(gap: Int, dur: Int, baseAmp: Int) {
+            cursor += gap
+            segments.add(
+                mapOf(
+                    "startMs" to cursor,
+                    "durationMs" to dur,
+                    "amplitude" to scaleAmp(baseAmp)
                 )
-                cursor += dur
-                if (pi < pulses.size - 1) cursor += intraGap
+            )
+            cursor += dur
+        }
+
+        if (category == "confirmation") {
+            // Arrived / Positive: 3 sparkling ascending pulses
+            add(0, 55, 110)
+            add(85, 85, 180)
+            add(90, 175, 255)
+        } else {
+            // Distinct primary directional signature FIRST so Left/Right/Straight/U-Turn feel worlds apart!
+            when (direction) {
+                "left" -> {
+                    // Tap-Tap -> Rising Sweep (Left)
+                    add(0, 42, 140)
+                    add(70, 42, 175)
+                    add(90, 230, 255)
+                }
+                "right" -> {
+                    // Heavy Anchor -> Crisp Falling Double-Tap (Right)
+                    add(0, 230, 255)
+                    add(100, 45, 165)
+                    add(70, 45, 115)
+                }
+                "behind" -> {
+                    // Two Booming Heavy Thuds (U-Turn)
+                    add(0, 260, 255)
+                    add(130, 260, 255)
+                }
+                else -> {
+                    // Smooth Steady Forward Glide (Straight)
+                    add(0, 175, 165)
+                }
             }
-            if (gi < slots.size - 1) cursor += interGap
+
+            // Crisp distance tail cue (clearly separated by 180ms gap)
+            when (distance) {
+                "near" -> {
+                    add(170, 45, 240)
+                    add(65, 45, 255)
+                }
+                "mid" -> {
+                    add(175, 65, 160)
+                }
+                else -> {
+                    add(185, 45, 95)
+                }
+            }
+
+            // Optional confirmation chirp
+            if (confirm) {
+                add(140, 110, 225)
+            }
         }
 
         return mapOf(
             "tier" to tier,
             "usage" to "alarm",
             "totalMs" to cursor,
-            "baseUnitMsUsed" to baseT,
+            "baseUnitMsUsed" to 70,
             "segments" to segments
         )
     }

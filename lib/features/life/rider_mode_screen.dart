@@ -28,32 +28,104 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
   int _activeSlot = -1;
   int _wavePulse = 0;
 
-  Direction _directionFromCue(RiderTurnCue cue) => switch (cue) {
-        RiderTurnCue.left => Direction.left,
-        RiderTurnCue.right => Direction.right,
-        RiderTurnCue.uTurn => Direction.behind,
-        RiderTurnCue.straight || RiderTurnCue.arrived => Direction.ahead,
-      };
-
   Future<void> _play4SlotSequence() async {
-    final msg = NavigationMessage(
-      direction: _directionFromCue(_activeCue),
-      distance: _distance,
-      urgency: _urgency,
-      confirm: _confirmPulse,
+    final tier = ref.read(effectiveTierProvider);
+    final env = ref.read(environmentContextProvider);
+    final envAmp = switch (env) {
+      EnvironmentContext.pocket => 1.15,
+      EnvironmentContext.walking => 1.10,
+      EnvironmentContext.noisy => 1.25,
+      EnvironmentContext.quiet => 0.90,
+    };
+    final urgAmp = switch (_urgency) {
+      Urgency.low => 0.56,
+      Urgency.normal => 0.80,
+      Urgency.high => 1.0,
+    };
+
+    int scaleAmp(int base) =>
+        tier == HardwareTier.binary ? 255 : (base * urgAmp * envAmp).round().clamp(45, 255);
+
+    final segments = <HapticSegment>[];
+    var cursor = 0;
+    void add(int gap, int dur, int amp, String prim) {
+      cursor += gap;
+      segments.add(
+        HapticSegment(
+          startMs: cursor,
+          durationMs: dur,
+          amplitude: scaleAmp(amp),
+          primitive: tier == HardwareTier.rich ? prim : null,
+          primitiveScale: (scaleAmp(amp) / 255.0).clamp(0.25, 1.0),
+        ),
+      );
+      cursor += dur;
+    }
+
+    // Slot 1 (Direction) leads with an unmistakable asymmetric signature!
+    switch (_activeCue) {
+      case RiderTurnCue.left:
+        // Rapid double-tick -> Rising Sweep ("tap-tap-WHOOSH left")
+        add(0, 40, 135, 'TICK');
+        add(68, 40, 175, 'CLICK');
+        add(85, 235, 255, 'QUICK_RISE');
+      case RiderTurnCue.right:
+        // Heavy Anchor -> Falling Double-Tick ("THUD-tick-tick right")
+        add(0, 235, 255, 'THUD');
+        add(95, 44, 165, 'CLICK');
+        add(68, 44, 110, 'LOW_TICK');
+      case RiderTurnCue.straight:
+        // Single calm, smooth forward glide ("GLIDE straight")
+        add(0, 185, 165, 'SPIN');
+      case RiderTurnCue.uTurn:
+        // Two booming heavy thuds ("BOOM — BOOM u-turn")
+        add(0, 265, 255, 'THUD');
+        add(130, 265, 255, 'THUD');
+      case RiderTurnCue.arrived:
+        // Three celebratory ascending chimes ("ding-ding-DING arrived")
+        add(0, 55, 110, 'LOW_TICK');
+        add(80, 85, 180, 'TICK');
+        add(85, 175, 255, 'QUICK_RISE');
+    }
+
+    // Slot 2 (Urgency) adds punchy double-click alert when Urgent
+    if (_urgency == Urgency.high && _activeCue != RiderTurnCue.arrived) {
+      add(125, 42, 255, 'CLICK');
+      add(55, 42, 255, 'CLICK');
+    }
+
+    // Slot 3 (Distance) adds clearly countable distance taps
+    switch (_distance) {
+      case DistanceBand.near:
+        add(155, 44, 240, 'CLICK');
+        add(60, 44, 255, 'CLICK');
+        add(60, 44, 255, 'CLICK');
+      case DistanceBand.mid:
+        add(165, 58, 170, 'TICK');
+        add(75, 58, 170, 'TICK');
+      case DistanceBand.far:
+        add(175, 52, 105, 'LOW_TICK');
+    }
+
+    // Slot 4 (Confirmation) adds crisp ascending lock-in pulse
+    if (_confirmPulse) {
+      add(145, 115, 225, 'QUICK_RISE');
+    }
+
+    final pat = HapticPattern(
+      tier: tier,
+      usage: 'alarm',
+      baseUnitMsUsed: kDefaultBaseUnitMs,
+      humanDescription:
+          '${_activeCue.name} + ${_urgency.name} + ${_distance.name}${_confirmPulse ? " + confirm" : ""}',
+      segments: segments,
     );
-    final pat = ref.read(hapticCompilerProvider).compile(
-          message: msg,
-          tier: ref.read(effectiveTierProvider),
-          profile: ref.read(userProfileProvider),
-          context: ref.read(environmentContextProvider),
-        );
     setState(() {
       _wavePulse++;
       _activeSlot = 0;
     });
 
-    final stepMs = (pat.totalMs / 4).clamp(150, 460).round();
+    final stepMs = (pat.totalMs / 4).clamp(140, 380).round();
     Future<void>(() async {
       for (var i = 0; i < 4; i++) {
         if (!mounted) return;
@@ -140,7 +212,7 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
             children: [
               // Top full-bleed directional stage
               Expanded(
-                flex: 4,
+                flex: 3,
                 child: Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -185,21 +257,22 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
               ),
 
               // Bottom machined control deck (4-Slot Standardized Tactile Sequence + Live Rider Toggle)
-              Flexible(
-                flex: 6,
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF111117) : Colors.white,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                    border: Border(
-                      top: BorderSide(
-                        color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
+              Expanded(
+                flex: 5,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF111117) : Colors.white,
+                      border: Border(
+                        top: BorderSide(
+                          color: isDark ? const Color(0xFF262633) : const Color(0xFFE0DDD4),
+                        ),
                       ),
                     ),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -366,6 +439,7 @@ class _RiderModeScreenState extends ConsumerState<RiderModeScreen> {
                     ),
                   ),
                 ),
+              ),
               ),
             ],
           ),

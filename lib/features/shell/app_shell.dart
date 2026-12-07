@@ -110,7 +110,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
                   ),
                 ),
                 const SizedBox(width: 9),
-                const Text('Sparsh · HapticLang'),
+                Flexible(
+                  child: Text(
+                    evaluatorActive ? 'Sparsh' : 'Sparsh · HapticLang',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ),
               ],
             ),
             actions: [

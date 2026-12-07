@@ -1,11 +1,19 @@
 package com.sparsh.sparsh
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.EventChannel
+import kotlin.math.log10
 import kotlin.math.sqrt
 
 class HeadingStreamHandler(private val context: Context) : EventChannel.StreamHandler, SensorEventListener {
@@ -65,6 +73,12 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
     private var hasLinearAcc: Boolean = false
     private val gravity = DoubleArray(3)
     private var lastEmitMs: Long = 0L
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Optional RAM-only ambient dB SPL sampler (only active when user has granted RECORD_AUDIO)
+    @Volatile private var noiseLoopActive: Boolean = false
+    @Volatile private var ambientDb: Double = -1.0 // -1 => mic permission not granted
+    private var noiseThread: Thread? = null
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         eventSink = events
@@ -82,12 +96,79 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
             hasLinearAcc = false
             sensorManager?.registerListener(this, rawAcc, SensorManager.SENSOR_DELAY_NORMAL)
         }
+        startAmbientNoiseLoop()
         emitSnapshot(force = true)
     }
 
     override fun onCancel(arguments: Any?) {
+        noiseLoopActive = false
+        noiseThread?.interrupt()
+        noiseThread = null
         sensorManager?.unregisterListener(this)
         eventSink = null
+    }
+
+    private fun startAmbientNoiseLoop() {
+        noiseLoopActive = true
+        noiseThread = Thread {
+            val sampleRate = 8000
+            val bufSamples = 1024 // ~128ms burst in RAM only, ZERO audio stored!
+            while (noiseLoopActive) {
+                try {
+                    val hasMic = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (hasMic && !SoundSenseService.isRunning) {
+                        val minBuf = AudioRecord.getMinBufferSize(
+                            sampleRate,
+                            AudioFormat.CHANNEL_IN_MONO,
+                            AudioFormat.ENCODING_PCM_16BIT
+                        ).coerceAtLeast(bufSamples * 2)
+                        val rec = AudioRecord(
+                            MediaRecorder.AudioSource.MIC,
+                            sampleRate,
+                            AudioFormat.CHANNEL_IN_MONO,
+                            AudioFormat.ENCODING_PCM_16BIT,
+                            minBuf
+                        )
+                        if (rec.state == AudioRecord.STATE_INITIALIZED) {
+                            val pcm = ShortArray(bufSamples)
+                            rec.startRecording()
+                            val read = rec.read(pcm, 0, pcm.size)
+                            rec.stop()
+                            rec.release()
+                            if (read > 0) {
+                                var sumSq = 0.0
+                                for (i in 0 until read) {
+                                    val v = pcm[i].toDouble()
+                                    sumSq += v * v
+                                }
+                                val rms = sqrt(sumSq / read).coerceAtLeast(1.0)
+                                // Approximate calibrated SPL dB (typical quiet room ~38-46 dB, loud speech/traffic ~66-85 dB)
+                                val db = (20.0 * log10(rms)).coerceIn(28.0, 96.0)
+                                ambientDb = if (ambientDb < 0) db else (ambientDb * 0.45 + db * 0.55)
+                                mainHandler.post { emitSnapshot(force = true) }
+                            }
+                        } else {
+                            rec.release()
+                        }
+                    } else if (!hasMic) {
+                        ambientDb = -1.0
+                    }
+                    Thread.sleep(1600L)
+                } catch (_: InterruptedException) {
+                    break
+                } catch (_: Throwable) {
+                    try {
+                        Thread.sleep(2500L)
+                    } catch (_: InterruptedException) {
+                        break
+                    }
+                }
+            }
+        }.apply {
+            isDaemon = true
+            start()
+        }
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
@@ -134,28 +215,34 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
         if (!force && now - lastEmitMs < 400L) return
         lastEmitMs = now
 
+        val db = ambientDb
+        val dbText = if (db >= 0) " · ${db.toInt()} dB" else ""
         val detectedEnv: String
         val reason: String
         when {
             proximityNear && lightLux < 35.0 -> {
                 detectedEnv = "pocket"
-                reason = "Covered · ${lightLux.toInt()} lux"
+                reason = "Covered · ${lightLux.toInt()} lux$dbText"
             }
             proximityNear -> {
                 detectedEnv = "pocket"
-                reason = "Sensor covered"
+                reason = "Sensor covered$dbText"
+            }
+            db >= 64.0 -> {
+                detectedEnv = "noisy"
+                reason = "Loud audio · ${db.toInt()} dB"
             }
             motionEnergy >= 1.15 -> {
                 detectedEnv = "walking"
-                reason = "Moving · ${String.format("%.1f", motionEnergy)} m/s²"
+                reason = "Moving · ${String.format("%.1f", motionEnergy)} m/s²$dbText"
             }
             lightLux >= 2500.0 && motionEnergy >= 0.45 -> {
                 detectedEnv = "noisy"
-                reason = "Outdoors · ${lightLux.toInt()} lux"
+                reason = "Outdoors · ${lightLux.toInt()} lux$dbText"
             }
             else -> {
                 detectedEnv = "quiet"
-                reason = "Still · ${lightLux.toInt()} lux"
+                reason = "Still · ${lightLux.toInt()} lux$dbText"
             }
         }
 
@@ -164,6 +251,7 @@ class ContextStreamHandler(private val context: Context) : EventChannel.StreamHa
                 "proximityNear" to proximityNear,
                 "lightLux" to lightLux,
                 "motionEnergy" to motionEnergy,
+                "ambientDb" to db,
                 "detectedEnv" to detectedEnv,
                 "reason" to reason
             )

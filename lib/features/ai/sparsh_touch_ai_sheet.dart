@@ -738,8 +738,12 @@ class _SparshTouchAiStudioSheetState extends ConsumerState<SparshTouchAiStudioSh
                         children: [
                           Expanded(
                             child: _AiBadgePill(
-                              label: '⚡ ${_autoResult!.engineBadge}',
-                              color: const Color(0xFF00D68F),
+                              label: _autoResult!.didChange
+                                  ? '⚡ ${_autoResult!.engineBadge}'
+                                  : '💬 ${_autoResult!.engineBadge}',
+                              color: _autoResult!.didChange
+                                  ? const Color(0xFF00D68F)
+                                  : const Color(0xFF8B5CF6),
                             ),
                           ),
                           if (_autoResult!.didChange)
