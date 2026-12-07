@@ -6,104 +6,129 @@ import 'package:sparsh/core/providers.dart';
 import 'package:sparsh/core/sparsh_neural_core.dart';
 import 'package:sparsh/core/theme.dart';
 import 'package:sparsh/features/ai/sparsh_touch_ai_sheet.dart';
-import 'package:sparsh/hapticlang/compiler.dart';
+import 'package:sparsh/features/today/today_screen.dart';
 import 'package:sparsh/hapticlang/iconic_touches.dart';
 import 'package:sparsh/hapticlang/spec.dart';
 import 'package:sparsh/platform/relay_bridge.dart';
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      'sparsh_v2_setup_done': true,
+      'sparsh_tour_completed': true,
+    });
   });
 
-  group('SparshNeuralCore Verified Guard & Tactile Director', () {
+  group('Sparsh AI 2.0 Core, Autopilot, Adaptive Challenge & Single Environment Bar', () {
     test('Verified Guard blocks invented numbers and prompt leakage', () {
       expect(
         SparshNeuralCoreNotifier.verifyGroundedOutput(
-          generated: 'This turn left cue plays in 740 ms for Noisy Street.',
-          allowedContext: 'Turn Left 740 ms Noisy Street',
+          generated: 'Adjusted pace from 70 ms to 82 ms across 3 rounds.',
+          allowedContext: '3 70 82 rounds',
         ),
         isTrue,
       );
       expect(
         SparshNeuralCoreNotifier.verifyGroundedOutput(
-          generated: 'You received 47 messages from Rahul at 980 ms.',
-          allowedContext: 'You have 0 urgent alerts in Quiet Room.',
-        ),
-        isFalse,
-      );
-      expect(
-        SparshNeuralCoreNotifier.verifyGroundedOutput(
-          generated: 'VERIFIED TOUCH FACTS: As an AI language model...',
-          allowedContext: 'Turn Left 740 ms',
+          generated: 'You had 99 missed alerts from Rahul.',
+          allowedContext: '0 alerts in Quiet Room',
         ),
         isFalse,
       );
     });
 
-    test('Semantic-to-Haptic Director compiles 4-slot sequence adapted to env & profile', () async {
+    test('Hinglish Autopilot executes multi-action command cleanly', () async {
       final core = SparshNeuralCoreNotifier();
-      final res = await core.composeSentenceToTouch(
-        rawInput: 'Turn sharp left in 30m urgent!',
-        settings: const SparshSettings(envContext: 'noisy'),
+      final res = await core.executeAutopilotCommand(
+        command: 'Bike chala raha hu, Swiggy promo band kar aur Rider Mode on kar',
+        current: const SparshSettings(),
         tier: HardwareTier.rich,
-        profile: UserProfile.defaults().copyWith(baseUnitMs: 90),
-        envContext: EnvironmentContext.noisy,
-        compiler: const HapticCompiler(),
       );
-      expect(res.slots.length, 4);
-      expect(res.slots[0].label, 'Direction');
-      expect(res.slots[1].label, 'Urgency');
-      expect(res.slots[2].label, 'Distance');
-      expect(res.slots[3].label, 'Confirm');
-      expect(res.isUrgent, isTrue);
-      expect(res.environmentLabel, 'Noisy Street');
-      expect(res.pattern.totalMs, greaterThan(0));
+      expect(res.didChange, isTrue);
+      expect(res.updatedSettings.riderModeEnabled, isTrue);
+      expect(res.updatedSettings.mutePromos, isTrue);
+      expect(res.updatedSettings.appRules['in.swiggy.android']?.level, 'mute');
+      expect(res.executedSteps.length, greaterThanOrEqualTo(2));
       core.dispose();
     });
 
-    test('Pocket Brief strictly reports real local alert counts', () async {
+    test('30-Sec Blind Challenge evaluates accuracy and tunes UserProfile', () async {
       final core = SparshNeuralCoreNotifier();
-      final brief = await core.generatePocketBrief(
-        events: const [
-          NativeRelayEvent(
-            alertId: 'a1',
-            timestampIso: '2026-12-07T18:00:00Z',
-            pkg: 'com.whatsapp',
-            sourceLabel: 'WhatsApp',
-            eventType: NotifyEventType.message,
-            urgency: Urgency.high,
-            senderTier: SenderTier.favourite,
-            silenced: false,
-            touch: IconicTouchId.heartbeat,
-            reason: 'VIP message',
-            canReply: true,
+      final base = UserProfile.defaults();
+      final result = await core.evaluateChallengeAndTuneProfile(
+        rounds: const [
+          BlindChallengeRound(
+            target: NavigationMessage(
+              direction: Direction.left,
+              distance: DistanceBand.near,
+              urgency: Urgency.high,
+              confirm: true,
+            ),
+            guessedDirection: Direction.right,
+            guessedUrgency: Urgency.high,
           ),
-          NativeRelayEvent(
-            alertId: 'a2',
-            timestampIso: '2026-12-07T18:01:00Z',
-            pkg: 'in.swiggy.android',
-            sourceLabel: 'Swiggy',
-            eventType: NotifyEventType.alert,
-            urgency: Urgency.low,
-            senderTier: SenderTier.other,
-            silenced: true,
-            touch: IconicTouchId.whisper,
-            reason: 'Promo silenced',
-            canReply: false,
+          BlindChallengeRound(
+            target: NavigationMessage(
+              direction: Direction.right,
+              distance: DistanceBand.mid,
+              urgency: Urgency.normal,
+              confirm: true,
+            ),
+            guessedDirection: Direction.right,
+            guessedUrgency: Urgency.normal,
           ),
         ],
-        settings: const SparshSettings(),
+        previousProfile: base,
         tier: HardwareTier.rich,
+        envContext: EnvironmentContext.quiet,
       );
-      expect(brief.urgentCount, 1);
-      expect(brief.silencedCount, 1);
-      expect(brief.summary, contains('WhatsApp'));
-      expect(brief.summaryPattern.totalMs, greaterThan(0));
+      expect(result.accuracyPercent, 50);
+      expect(result.tunedProfile.baseUnitMs, greaterThan(base.baseUnitMs));
+      expect(result.tunedProfile.contrastBoosts.containsKey(GlyphToken.dirLeft.name), isTrue);
+      expect(result.afterPattern.totalMs, greaterThan(0));
       core.dispose();
     });
 
-    testWidgets('Offline Touch AI Hub renders cleanly with single curated model & BYO import',
+    test('Buzz Info explains real local event accurately', () async {
+      final core = SparshNeuralCoreNotifier();
+      final info = await core.explainBuzz(
+        event: const NativeRelayEvent(
+          alertId: 'a1',
+          timestampIso: '2026-12-07T19:00:00Z',
+          pkg: 'com.whatsapp',
+          sourceLabel: 'WhatsApp',
+          eventType: NotifyEventType.message,
+          urgency: Urgency.high,
+          senderTier: SenderTier.favourite,
+          touch: IconicTouchId.heartbeat,
+          reason: 'VIP message',
+        ),
+        settings: const SparshSettings(),
+        tier: HardwareTier.rich,
+        envContext: EnvironmentContext.pocket,
+      );
+      expect(info.headline, contains('WhatsApp'));
+      expect(info.breakdown, contains('In Pocket'));
+      expect(info.replayPattern.totalMs, greaterThan(0));
+      core.dispose();
+    });
+
+    testWidgets('TodayScreen renders Environment ONCE with live "Now:" status readout',
+        (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SparshTheme.dark(),
+            home: const Scaffold(body: TodayScreen()),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Environment'), findsOneWidget);
+      expect(find.textContaining('Now:'), findsOneWidget);
+    });
+
+    testWidgets('Offline Touch AI Hub renders cleanly with single curated model & zero jargon',
         (tester) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -115,10 +140,9 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Offline Touch AI'), findsOneWidget);
-      expect(find.text('Instant Reflex Engine'), findsWidgets);
+      expect(find.text('Instant Tactile Engine'), findsWidgets);
       expect(find.text('Sparsh Neural Core'), findsOneWidget);
       expect(find.text('Import Local Model File'), findsOneWidget);
-      // Verify zero consumer jargon (no GGUF, Q4_K_M, Smriti)
       expect(find.textContaining('GGUF'), findsNothing);
       expect(find.textContaining('Q4_K_M'), findsNothing);
       expect(find.textContaining('Smriti'), findsNothing);

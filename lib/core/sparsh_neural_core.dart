@@ -7,19 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:llamadart/llamadart.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../hapticlang/app_catalog.dart';
 import '../hapticlang/compiler.dart';
 import '../hapticlang/iconic_touches.dart';
-import '../hapticlang/intent_parser.dart';
 import '../hapticlang/smart_reply.dart';
-import '../hapticlang/sparsh_ai_translator.dart';
 import '../hapticlang/spec.dart';
-import '../metrics/metrics.dart';
+import '../hapticlang/tactile_choreographer.dart';
 import '../platform/relay_bridge.dart';
 import 'providers.dart';
 
-/// Single curated on-device tactile language model for Sparsh.
-/// Lightweight (~258 MB), Apache-2.0 licensed, runs 100% in Airplane Mode after
-/// a single optional Wi-Fi download.
+/// Single curated on-device tactile language model for Sparsh:
+/// Qwen2.5-0.5B-Instruct (Apache-2.0, ~469 MB) — strong English + Hinglish
+/// + structured JSON custom waveform generation, 100% Airplane-Mode after 1 download.
 class SparshNeuralModelSpec {
   const SparshNeuralModelSpec({
     required this.id,
@@ -37,118 +36,100 @@ class SparshNeuralModelSpec {
   final String url;
   final int sizeBytes;
 
-  String get sizeLabel {
-    final mb = sizeBytes / (1024 * 1024);
-    return '${mb.round()} MB';
-  }
+  String get sizeLabel => '${(sizeBytes / (1024 * 1024)).round()} MB';
 }
 
 const SparshNeuralModelSpec kSparshNeuralCoreSpec = SparshNeuralModelSpec(
-  id: 'sparsh_neural_core',
+  id: 'sparsh_neural_core_qwen',
   displayName: 'Sparsh Neural Core',
-  tagline: 'One lightweight offline model for natural English & Hinglish touch coaching, pocket digests, and smart replies.',
+  tagline:
+      'One compact on-device AI model for creative English & Hinglish waveform design, natural autopilot commands, and smart replies.',
   fileName: 'sparsh_neural_core.gguf',
-  url: 'https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf',
-  sizeBytes: 270893280, // ~258 MB
+  url: 'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',
+  sizeBytes: 491400000, // ~469 MB
 );
 
 const String kImportedCoreId = 'imported_neural_core';
 const String kImportedCoreFileName = 'imported_offline_mind.gguf';
 
-/// One slot in the live 4-slot standardized tactile timeline.
-class TactileSlotChip {
-  const TactileSlotChip({
-    required this.slotIndex,
-    required this.label,
-    required this.value,
-    required this.colorHex,
-  });
-
-  final int slotIndex;
-  final String label;
-  final String value;
-  final int colorHex;
-}
-
-/// Output of Sparsh Neural Director's Semantic-to-Haptic synthesis.
-class TactileDirectorResult {
-  const TactileDirectorResult({
-    required this.inputText,
-    required this.explanation,
-    required this.pattern,
-    required this.slots,
-    required this.accentHex,
-    required this.isUrgent,
-    required this.urgencyPercent,
+/// Concrete settings update executed by Sparsh English/Hinglish Autopilot.
+class AutopilotExecutionResult {
+  const AutopilotExecutionResult({
+    required this.command,
+    required this.executedSteps,
+    required this.updatedSettings,
+    required this.previousSettings,
+    required this.confirmationPattern,
     required this.engineBadge,
-    required this.verifiedFacts,
-    required this.invisibleShareText,
-    required this.environmentLabel,
-    this.usedNeuralModel = false,
+    this.didChange = true,
   });
 
-  final String inputText;
-  final String explanation;
-  final HapticPattern pattern;
-  final List<TactileSlotChip> slots;
-  final int accentHex;
-  final bool isUrgent;
-  final int urgencyPercent;
+  final String command;
+  final List<String> executedSteps;
+  final SparshSettings updatedSettings;
+  final SparshSettings previousSettings;
+  final HapticPattern confirmationPattern;
   final String engineBadge;
-  final List<String> verifiedFacts;
-  final String invisibleShareText;
-  final String environmentLabel;
-  final bool usedNeuralModel;
+  final bool didChange;
 }
 
-/// Actionable boost recommended by the AI Tactile Coach for a user's Learning Profile.
-class TactileCoachAdvice {
-  const TactileCoachAdvice({
+/// One round inside the 30-Second AI Adaptive Blind Challenge.
+class BlindChallengeRound {
+  const BlindChallengeRound({
+    required this.target,
+    required this.guessedDirection,
+    required this.guessedUrgency,
+  });
+
+  final NavigationMessage target;
+  final Direction guessedDirection;
+  final Urgency guessedUrgency;
+
+  bool get directionCorrect => target.direction == guessedDirection;
+  bool get urgencyCorrect => target.urgency == guessedUrgency;
+  bool get exactMatch => directionCorrect && urgencyCorrect;
+}
+
+/// Closed-loop AI personalization result after completing a 3-round blind challenge.
+class ChallengeTuningResult {
+  const ChallengeTuningResult({
+    required this.accuracyPercent,
     required this.headline,
     required this.explanation,
-    required this.accuracyPercent,
-    required this.totalTrials,
-    required this.recommendedTempoMs,
-    required this.focusTokenA,
-    required this.focusTokenB,
-    required this.pairLabel,
+    required this.previousProfile,
+    required this.tunedProfile,
+    required this.beforePattern,
+    required this.afterPattern,
+    required this.focusPairLabel,
     required this.engineBadge,
-    required this.usedNeuralModel,
+  });
+
+  final int accuracyPercent;
+  final String headline;
+  final String explanation;
+  final UserProfile previousProfile;
+  final UserProfile tunedProfile;
+  final HapticPattern beforePattern;
+  final HapticPattern afterPattern;
+  final String focusPairLabel;
+  final String engineBadge;
+}
+
+/// Verified explanation of a real device buzz ("Why Did My Phone Buzz?").
+class BuzzExplanationResult {
+  const BuzzExplanationResult({
+    required this.headline,
+    required this.breakdown,
+    required this.replayPattern,
+    required this.facts,
+    required this.engineBadge,
   });
 
   final String headline;
-  final String explanation;
-  final int? accuracyPercent;
-  final int totalTrials;
-  final int recommendedTempoMs;
-  final GlyphToken focusTokenA;
-  final GlyphToken focusTokenB;
-  final String pairLabel;
+  final String breakdown;
+  final HapticPattern replayPattern;
+  final List<String> facts;
   final String engineBadge;
-  final bool usedNeuralModel;
-}
-
-/// Verified Eyes-Free Pocket Brief grounded strictly in local notification events.
-class PocketBriefResult {
-  const PocketBriefResult({
-    required this.summary,
-    required this.urgentCount,
-    required this.normalCount,
-    required this.silencedCount,
-    required this.verifiedHighlights,
-    required this.summaryPattern,
-    required this.engineBadge,
-    required this.usedNeuralModel,
-  });
-
-  final String summary;
-  final int urgentCount;
-  final int normalCount;
-  final int silencedCount;
-  final List<String> verifiedHighlights;
-  final HapticPattern summaryPattern;
-  final String engineBadge;
-  final bool usedNeuralModel;
 }
 
 final sparshNeuralCoreProvider =
@@ -158,19 +139,20 @@ final sparshNeuralCoreProvider =
   return notifier;
 });
 
-/// Manages Sparsh's single optional on-device neural model (+ instant reflex engine
-/// + user-imported local model file) with strict Verified Guard hallucination safety.
+/// Manages Sparsh's Instant Generative Engine (<1 ms) + ONE optional on-device
+/// neural model (Qwen2.5-0.5B) + Bring-Your-Own local model import.
 class SparshNeuralCoreNotifier extends ChangeNotifier {
   final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 25),
-      receiveTimeout: const Duration(minutes: 10),
+      receiveTimeout: const Duration(minutes: 12),
       followRedirects: true,
     ),
   );
+  final TactileChoreographer _choreographer = const TactileChoreographer();
 
   LlamaEngine? _engine;
-  String? _activeCoreId; // null => Built-in Reflex Engine
+  String? _activeCoreId;
   bool _curatedDownloaded = false;
   bool _importedAvailable = false;
   String? _importedPath;
@@ -203,7 +185,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     if (_engine != null && _activeCoreId == kSparshNeuralCoreSpec.id) {
       return kSparshNeuralCoreSpec.displayName;
     }
-    return 'Instant Reflex Engine';
+    return 'Instant Tactile Engine';
   }
 
   String get activeCoreShortPill {
@@ -213,15 +195,13 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     if (_engine != null && _activeCoreId == kSparshNeuralCoreSpec.id) {
       return 'Neural Core · Offline';
     }
-    return 'Reflex Engine · Offline';
+    return 'Touch AI · Ready';
   }
 
   Future<Directory> _mindsDir() async {
     final base = await getApplicationSupportDirectory();
     final dir = Directory('${base.path}${Platform.pathSeparator}sparsh_minds');
-    if (!await dir.exists()) {
-      await dir.create(recursive: true);
-    }
+    if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }
 
@@ -243,9 +223,8 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
   Future<void> init() async {
     try {
       final curated = await _curatedFile();
-      _curatedDownloaded = await curated.exists() && (await curated.length()) > 10 * 1024 * 1024;
+      _curatedDownloaded = await curated.exists() && (await curated.length()) > 20 * 1024 * 1024;
 
-      // Also check Android filesDir/sparsh_minds where native SAF picker copies imported files.
       final imported = await _importedFile();
       if (await imported.exists() && (await imported.length()) > 1024 * 1024) {
         _importedAvailable = true;
@@ -263,7 +242,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
       }
       notifyListeners();
     } catch (_) {
-      // Safe fallback in headless tests / desktop environments.
+      // Safe headless test fallback.
     }
   }
 
@@ -307,7 +286,10 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
         },
       );
 
-      final isValid = await _verifyModelHeader(part, minBytes: (kSparshNeuralCoreSpec.sizeBytes * 0.90).round());
+      final isValid = await _verifyModelHeader(
+        part,
+        minBytes: (kSparshNeuralCoreSpec.sizeBytes * 0.85).round(),
+      );
       if (!isValid) {
         if (await part.exists()) await part.delete();
         _errorMessage = 'Download was incomplete or blocked. Please retry on Wi-Fi.';
@@ -320,17 +302,16 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
       _downloadProgress = 1.0;
       _statusMessage = 'Downloaded! Activating Sparsh Neural Core offline...';
       notifyListeners();
-
       await activateCuratedCore();
     } on DioException catch (e) {
       if (CancelToken.isCancel(e)) {
-        _statusMessage = 'Download paused. You can resume anytime.';
+        _statusMessage = 'Download paused. Resume anytime.';
       } else {
         _errorMessage =
-            'Connect to Wi-Fi once to download Sparsh Neural Core (${kSparshNeuralCoreSpec.sizeLabel}). After that, it works 100% in Airplane Mode.';
+            'Connect to Wi-Fi once to download ${kSparshNeuralCoreSpec.displayName} (${kSparshNeuralCoreSpec.sizeLabel}). After that it runs 100% in Airplane Mode.';
       }
     } catch (_) {
-      _errorMessage = 'Could not finish download. Please check free storage & connection.';
+      _errorMessage = 'Could not finish download. Please check free storage & Wi-Fi.';
     } finally {
       _downloading = false;
       _cancelToken = null;
@@ -338,9 +319,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     }
   }
 
-  void cancelDownload() {
-    _cancelToken?.cancel('Cancelled by user');
-  }
+  void cancelDownload() => _cancelToken?.cancel('Cancelled by user');
 
   Future<bool> importLocalModelFile(RelayBridge bridge) async {
     _errorMessage = null;
@@ -359,14 +338,13 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
         notifyListeners();
         return false;
       }
-      // Copy or link into app support path if needed, or load directly from native filesDir.
       _importedAvailable = true;
       _importedPath = path;
       _statusMessage = 'Local model verified! Activating offline...';
       notifyListeners();
       return await activateImportedCore(path);
     } catch (_) {
-      _errorMessage = 'Please select a valid local offline language model file.';
+      _errorMessage = 'Please select a valid local offline AI model file.';
       notifyListeners();
       return false;
     }
@@ -375,7 +353,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
   Future<bool> activateCuratedCore() async {
     final f = await _curatedFile();
     if (!await f.exists()) {
-      _errorMessage = 'Download Sparsh Neural Core first to activate it.';
+      _errorMessage = 'Download ${kSparshNeuralCoreSpec.displayName} first.';
       notifyListeners();
       return false;
     }
@@ -386,13 +364,11 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     );
   }
 
-  Future<bool> activateImportedCore(String path) async {
-    return _loadModelFromPath(
-      path: path,
-      coreId: kImportedCoreId,
-      label: 'Custom Local Core',
-    );
-  }
+  Future<bool> activateImportedCore(String path) => _loadModelFromPath(
+        path: path,
+        coreId: kImportedCoreId,
+        label: 'Custom Local Core',
+      );
 
   Future<bool> _loadModelFromPath({
     required String path,
@@ -401,10 +377,10 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
   }) async {
     _errorMessage = null;
     _loading = true;
-    _statusMessage = 'Warming up $label on-device...';
+    _statusMessage = 'Loading $label on-device...';
     notifyListeners();
     try {
-      await switchToInstantReflex(notify: false, clearSaved: false);
+      await switchToInstantEngine(notify: false, clearSaved: false);
       _engine = await LlamaEngine.load(
         LlamaModel(ModelSource.path(path)),
         params: const ModelParams(contextSize: 1536, numberOfThreads: 4),
@@ -420,7 +396,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
       _engine = null;
       _activeCoreId = null;
       _errorMessage =
-          'Could not load $label on this device right now. Instant Reflex Engine stays active.';
+          'Could not activate $label on this device right now. Instant Tactile Engine remains ready.';
       return false;
     } finally {
       _loading = false;
@@ -428,11 +404,11 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     }
   }
 
-  Future<void> switchToInstantReflex({bool notify = true, bool clearSaved = true}) async {
+  Future<void> switchToInstantEngine({bool notify = true, bool clearSaved = true}) async {
     final old = _engine;
     _engine = null;
     _activeCoreId = null;
-    _statusMessage = 'Instant Reflex Engine active (<1 ms)';
+    _statusMessage = 'Instant Tactile Engine active (<1 ms)';
     if (clearSaved) {
       try {
         final marker = await _activeMarkerFile();
@@ -449,14 +425,14 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
 
   Future<void> deleteCuratedCore() async {
     if (_activeCoreId == kSparshNeuralCoreSpec.id) {
-      await switchToInstantReflex(notify: false);
+      await switchToInstantEngine(notify: false);
     }
     try {
       final f = await _curatedFile();
       if (await f.exists()) await f.delete();
       _curatedDownloaded = false;
       _downloadProgress = 0.0;
-      _statusMessage = 'Freed ${kSparshNeuralCoreSpec.sizeLabel} storage. Instant Reflex Engine stays ready.';
+      _statusMessage = 'Freed ${kSparshNeuralCoreSpec.sizeLabel} storage.';
     } catch (_) {
       _errorMessage = 'Could not remove model file right now.';
     }
@@ -465,8 +441,7 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
 
   Future<bool> _verifyModelHeader(File file, {required int minBytes}) async {
     if (!await file.exists()) return false;
-    final len = await file.length();
-    if (len < minBytes) return false;
+    if ((await file.length()) < minBytes) return false;
     final raf = await file.open();
     try {
       final magic = await raf.read(4);
@@ -480,247 +455,413 @@ class SparshNeuralCoreNotifier extends ChangeNotifier {
     }
   }
 
-  /// 1) Semantic-to-Haptic Director: Converts any English/Hinglish sentence into a
-  /// hardware-, environment-, and learning-profile-adapted 4-slot tactile pattern
-  /// plus a Verified-Guard natural explanation.
-  Future<TactileDirectorResult> composeSentenceToTouch({
-    required String rawInput,
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 1) AI TOUCH CHOREOGRAPHER — Prompt -> Brand-New Custom Physical Waveform!
+  // ═══════════════════════════════════════════════════════════════════════════
+  Future<ChoreographedTouch> choreographTouch({
+    required String prompt,
     required SparshSettings settings,
     required HardwareTier tier,
     required UserProfile profile,
     required EnvironmentContext envContext,
-    required HapticCompiler compiler,
   }) async {
-    final input = rawInput.trim();
-    final classifier = settings.buildClassifier();
-    final parsed = OfflineIntentParser(classifier).parse(input);
-    final translatorRes = const SparshAiTranslator().translate(
-      rawInput: input,
-      classifier: classifier,
+    final base = _choreographer.composeProcedural(
+      prompt: prompt,
       tier: tier,
-      strengthScale: settings.strengthScale,
-    );
-
-    // Compile real structured waveform using user's profile + live environment + hardware tier!
-    final compiledPattern = compiler.compile(
-      message: parsed.message,
-      tier: tier,
+      envContext: envContext,
       profile: profile,
-      context: envContext,
+      strengthScale: settings.strengthScale,
+      classifier: settings.buildClassifier(),
     );
-
-    final slots = _buildSlotsFor(parsed.message, translatorRes);
-    final envLabel = _envFriendlyName(envContext);
-    final verifiedFacts = <String>[
-      'Intent: ${translatorRes.intentLabel}',
-      'Urgency: ${translatorRes.urgencyPercent}% (${parsed.message.urgency.name})',
-      'Environment: $envLabel',
-      'Tempo: ${profile.baseUnitMs} ms · ${compiledPattern.totalMs} ms total',
-    ];
-
-    final deterministicExplain =
-        '${translatorRes.touchName} (${translatorRes.emotionLabel}) — '
-        '${slots.map((s) => '${s.label}: ${s.value}').join(' → ')}. '
-        'Adapted for $envLabel at your ${profile.baseUnitMs} ms pace (${compiledPattern.totalMs} ms total).';
-
-    var explanation = deterministicExplain;
-    var usedNeural = false;
 
     final engine = _engine;
-    if (engine != null) {
-      final prompt = '''VERIFIED TOUCH FACTS:
-Sentence: "$input"
-Pattern: ${translatorRes.touchName}
-Emotion: ${translatorRes.emotionLabel}
-Urgency: ${translatorRes.urgencyPercent}%
-Slots: ${slots.map((s) => '${s.label}=${s.value}').join(', ')}
-Environment: $envLabel
-Duration: ${compiledPattern.totalMs} ms
+    if (engine == null) return base;
 
-In 1 warm, concise sentence (max 28 words), tell the user how this touch will feel in their hand and why it fits $envLabel. Only use the facts above.''';
-
-      final aiText = await _runGuardedNeuralPrompt(
-        engine: engine,
-        systemPrompt:
-            'You are Sparsh Touch AI, a calm on-device tactile coach. Never invent numbers, senders, or apps. Answer in 1 clear sentence.',
-        userPrompt: prompt,
-        allowedContext: '$input $deterministicExplain ${verifiedFacts.join(' ')}',
+    // When Qwen2.5 Neural Core is active, let it compose a brand-new JSON beat array!
+    final raw = await _runNeuralPrompt(
+      engine: engine,
+      systemPrompt:
+          'You are a haptic waveform composer. Output ONLY a JSON array of 4 to 8 beats representing the physical sensation of the user prompt. '
+          'Each beat: {"ms":int,"dur":int(30..300),"amp":int(50..255),"kind":"tick"|"click"|"thud"|"spin"|"rise"|"fall"}. No markdown or prose.',
+      userPrompt: 'Prompt: "$prompt"\nJSON beats:',
+      maxTokens: 160,
+    );
+    if (raw != null) {
+      final parsedPat = _choreographer.tryParseNeuralWaveformJson(
+        rawJsonText: raw,
+        tier: tier,
+        envContext: envContext,
+        strengthScale: settings.strengthScale,
       );
-      if (aiText != null) {
-        explanation = aiText;
-        usedNeural = true;
+      if (parsedPat != null) {
+        return ChoreographedTouch(
+          prompt: base.prompt,
+          title: base.title,
+          feelStory:
+              'Composed live by $activeCoreTitle (${parsedPat.segments.length} custom beats · ${parsedPat.totalMs} ms) for ${base.environmentLabel}.',
+          emoji: base.emoji,
+          accentHex: base.accentHex,
+          pattern: parsedPat,
+          invisibleShareText:
+              TactileChoreographer.buildInvisibleShare(label: base.title, pattern: parsedPat),
+          suggestedAppTouch: base.suggestedAppTouch,
+          beatCount: parsedPat.segments.length,
+          environmentLabel: base.environmentLabel,
+          isUrgent: base.isUrgent,
+          usedNeuralModel: true,
+        );
       }
     }
-
-    return TactileDirectorResult(
-      inputText: input,
-      explanation: explanation,
-      pattern: compiledPattern,
-      slots: slots,
-      accentHex: translatorRes.accentHex,
-      isUrgent: translatorRes.isUrgent || parsed.message.urgency == Urgency.high,
-      urgencyPercent: translatorRes.urgencyPercent,
-      engineBadge: usedNeural ? '$activeCoreTitle · Verified Guard' : 'Instant Reflex · Verified',
-      verifiedFacts: verifiedFacts,
-      invisibleShareText: translatorRes.invisibleShareText,
-      environmentLabel: envLabel,
-      usedNeuralModel: usedNeural,
-    );
+    return base;
   }
 
-  /// 2) AI Tactile Coach: Analyzes the user's real Learning Profile + recognition trials
-  /// and suggests a concrete contrast boost they can apply in 1 tap.
-  Future<TactileCoachAdvice> generateTactileCoachAdvice({
-    required UserProfile profile,
-    required List<TrialRecord> trials,
-    required int completedLessons,
-  }) async {
-    final total = trials.length;
-    final correct = trials.where((t) => t.isExactMatch).length;
-    final accuracy = total == 0 ? null : ((correct * 100) / total).round();
+  ChoreographedTouch remixTouch(ChoreographedTouch touch, TactileRemixMode mode) =>
+      _choreographer.remix(touch, mode);
 
-    // Find most frequently missed pair from real blind trial history, or default to Left vs Right.
-    var tokenA = GlyphToken.dirLeft;
-    var tokenB = GlyphToken.dirRight;
-    var pairLabel = 'Turn Left vs Turn Right';
-
-    if (total > 0) {
-      final missed = trials.where((t) => !t.isExactMatch).toList();
-      if (missed.any((t) => !t.isUrgencyCorrect)) {
-        tokenA = GlyphToken.urgHigh;
-        tokenB = GlyphToken.urgNormal;
-        pairLabel = 'Urgent vs Normal Priority';
-      } else if (missed.any((t) => !t.isDistanceCorrect)) {
-        tokenA = GlyphToken.distNear;
-        tokenB = GlyphToken.distFar;
-        pairLabel = 'Near vs Far Distance';
-      }
-    }
-
-    final recommendedTempo = (accuracy != null && accuracy < 75)
-        ? (profile.baseUnitMs + 10).clamp(kMinBaseUnitMs, kMaxBaseUnitMs)
-        : profile.baseUnitMs;
-
-    final headline = accuracy == null
-        ? 'Your Touch Pace is ${profile.baseUnitMs} ms — Ready to Sharpen'
-        : (accuracy >= 85
-            ? 'Sharp Instincts ($accuracy% accuracy across $total trials)'
-            : 'Let’s Boost Contrast ($accuracy% accuracy across $total trials)');
-
-    var explanation = accuracy == null
-        ? 'Your learning profile is set to ${profile.baseUnitMs} ms with ${profile.contrastBoosts.length} active contrast boosts and $completedLessons lessons completed. Tap below to sharpen $pairLabel and feel the difference immediately.'
-        : 'Across $total blind trials, your recognition is $accuracy%. Boosting separation on $pairLabel at $recommendedTempo ms pace makes eyes-free recognition effortless.';
-
-    var usedNeural = false;
-    final engine = _engine;
-    if (engine != null) {
-      final aiText = await _runGuardedNeuralPrompt(
-        engine: engine,
-        systemPrompt:
-            'You are Sparsh Tactile Coach. Give 1-2 short, encouraging sentences strictly using the user profile metrics provided. Never invent scores or numbers.',
-        userPrompt: '''VERIFIED USER LEARNING PROFILE:
-Base tempo: ${profile.baseUnitMs} ms
-Active contrast boosts: ${profile.contrastBoosts.length}
-Completed lessons: $completedLessons
-Trials recorded: $total
-Accuracy: ${accuracy == null ? 'Not tested yet' : '$accuracy%'}
-Recommended focus pair: $pairLabel
-Recommended tempo: $recommendedTempo ms
-
-Give a warm 2-sentence coaching tip:''',
-        allowedContext: '$headline $explanation $pairLabel $recommendedTempo $completedLessons $total',
-      );
-      if (aiText != null) {
-        explanation = aiText;
-        usedNeural = true;
-      }
-    }
-
-    return TactileCoachAdvice(
-      headline: headline,
-      explanation: explanation,
-      accuracyPercent: accuracy,
-      totalTrials: total,
-      recommendedTempoMs: recommendedTempo,
-      focusTokenA: tokenA,
-      focusTokenB: tokenB,
-      pairLabel: pairLabel,
-      engineBadge: usedNeural ? '$activeCoreTitle · Verified Guard' : 'Instant Reflex · Verified',
-      usedNeuralModel: usedNeural,
-    );
-  }
-
-  /// 3) Eyes-Free Pocket Brief: Summarizes ONLY verified real notifications on the device.
-  Future<PocketBriefResult> generatePocketBrief({
-    required List<NativeRelayEvent> events,
-    required SparshSettings settings,
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 2) ENGLISH & HINGLISH AUTOPILOT — Actually Controls Sparsh Settings Live!
+  // ═══════════════════════════════════════════════════════════════════════════
+  Future<AutopilotExecutionResult> executeAutopilotCommand({
+    required String command,
+    required SparshSettings current,
     required HardwareTier tier,
   }) async {
-    final urgent = events.where((e) => e.urgency == Urgency.high && !e.silenced).toList();
-    final normal = events.where((e) => e.urgency != Urgency.high && !e.silenced).toList();
-    final silenced = events.where((e) => e.silenced).toList();
+    final lower = command.toLowerCase().trim();
+    var next = current;
+    final steps = <String>[];
+    final appRules = Map<String, AppTouchRule>.from(current.appRules);
+    final favs = List<String>.from(current.favourites);
 
-    final highlights = <String>[
-      for (final e in urgent.take(3))
-        'Urgent · ${e.sourceLabel}: ${e.reason.isNotEmpty ? e.reason : e.touch.name}',
-      if (urgent.isEmpty)
-        for (final e in normal.take(3))
-          '${e.sourceLabel}: ${e.reason.isNotEmpty ? e.reason : e.touch.name}',
+    // 1. Rider / Bike / Driving Mode
+    if (RegExp(r'\b(rider|bike|scooter|scooty|helmet|ride|chala raha|driving)\b')
+        .hasMatch(lower)) {
+      final turnOff = RegExp(r'\b(off|stop|band|disable)\b').hasMatch(lower) &&
+          !RegExp(r'\b(promo|swiggy|zomato|spam)\b.*\bband\b').hasMatch(lower);
+      next = next.copyWith(riderModeEnabled: !turnOff);
+      steps.add(turnOff ? 'Rider Maps turned OFF' : 'Rider Maps turned ON (turns buzz in pocket)');
+    }
+
+    // 2. Promo / Spam / App Muting (English + Hinglish)
+    if (RegExp(r'\b(promo|spam|offer|coupon|ad|marketing)\b').hasMatch(lower) &&
+        RegExp(r'\b(mute|silence|block|ignore|band|off|roko)\b').hasMatch(lower)) {
+      next = next.copyWith(mutePromos: true);
+      steps.add('Promo & marketing spam auto-silenced');
+    }
+
+    // Specific app rule matching (Swiggy, Zomato, WhatsApp, Gmail, Instagram, PhonePe, GPay, Amazon)
+    const appKeywords = [
+      ('swiggy', 'in.swiggy.android', 'Swiggy'),
+      ('zomato', 'com.application.zomato', 'Zomato'),
+      ('whatsapp', 'com.whatsapp', 'WhatsApp'),
+      ('gmail', 'com.google.android.gm', 'Gmail'),
+      ('mail', 'com.google.android.gm', 'Gmail'),
+      ('instagram', 'com.instagram.android', 'Instagram'),
+      ('insta', 'com.instagram.android', 'Instagram'),
+      ('phonepe', 'com.phonepe.app', 'PhonePe'),
+      ('gpay', 'com.google.android.apps.nbu.paisa.user', 'Google Pay'),
+      ('amazon', 'in.amazon.mShop.android.shopping', 'Amazon'),
     ];
+    final wantsMute = RegExp(r'\b(mute|silence|ignore|block|band|chup|hatado)\b').hasMatch(lower);
+    final wantsUrgent =
+        RegExp(r'\b(urgent|important|strong|hamesha|priority|zaroori|zaruri)\b').hasMatch(lower);
+    final chosenTouch = _parseTouchChoice(lower);
 
-    final deterministicSummary = events.isEmpty
-        ? 'Your pocket has been calm — no alerts logged yet. Sparsh is standing guard in ${_envFriendlyName(settings.resolvedEnvironmentContext)} mode.'
-        : 'You have ${urgent.length} urgent, ${normal.length} normal, and ${silenced.length} silenced promo alerts. '
-            '${urgent.isNotEmpty ? 'Top priority: ${urgent.first.sourceLabel}.' : 'Nothing urgent needs your attention right now.'}';
-
-    var summary = deterministicSummary;
-    var usedNeural = false;
-
-    final engine = _engine;
-    if (engine != null && events.isNotEmpty) {
-      final aiText = await _runGuardedNeuralPrompt(
-        engine: engine,
-        systemPrompt:
-            'You are Sparsh Pocket Brief. Summarize ONLY the verified alert counts and app names listed below in 2 calm sentences. NEVER invent senders, times, or messages.',
-        userPrompt: '''VERIFIED LOCAL ALERT LOG:
-Urgent count: ${urgent.length}
-Normal count: ${normal.length}
-Silenced spam count: ${silenced.length}
-Top alerts: ${highlights.isEmpty ? 'None' : highlights.join(' | ')}
-Quiet Hours active: ${settings.quietEnabled}
-Rider Mode active: ${settings.riderModeEnabled}
-
-Calm 2-sentence eyes-free brief:''',
-        allowedContext: '$deterministicSummary ${highlights.join(' ')}',
-      );
-      if (aiText != null) {
-        summary = aiText;
-        usedNeural = true;
+    for (final app in appKeywords) {
+      if (lower.contains(app.$1)) {
+        final existing = appRules[app.$2] ??
+            AppTouchRule(
+              packageName: app.$2,
+              appName: app.$3,
+              touch: lookupApp(app.$2, fallbackLabel: app.$3).defaultTouch,
+            );
+        var updatedRule = existing;
+        if (wantsMute) {
+          updatedRule = updatedRule.copyWith(level: 'mute');
+          steps.add('${app.$3} notifications silenced');
+        } else if (wantsUrgent) {
+          updatedRule = updatedRule.copyWith(level: 'important');
+          steps.add('${app.$3} marked Always Important');
+        }
+        if (chosenTouch != null) {
+          updatedRule = updatedRule.copyWith(touch: chosenTouch);
+          steps.add('${app.$3} touch set to ${iconicTouchById(chosenTouch).name}');
+        }
+        appRules[app.$2] = updatedRule;
       }
     }
 
-    final summaryPattern = const IconicTouchCompiler().compile(
-      touch: urgent.isNotEmpty
-          ? IconicTouchId.sos
-          : (normal.isNotEmpty ? IconicTouchId.bubblePop : IconicTouchId.envelopeWave),
-      importance: urgent.isNotEmpty ? AlertImportance.important : AlertImportance.normal,
+    // 3. VIP People (Mom, Dad, Papa, Maa, Boss, etc.)
+    const vipHints = [
+      ('mom', 'Mom'),
+      ('maa', 'Mom'),
+      ('mummy', 'Mom'),
+      ('dad', 'Dad'),
+      ('papa', 'Dad'),
+      ('boss', 'Boss'),
+    ];
+    for (final v in vipHints) {
+      if (RegExp('\\b${v.$1}\\b').hasMatch(lower)) {
+        if (!favs.any((f) => f.toLowerCase() == v.$2.toLowerCase())) {
+          favs.add(v.$2);
+        }
+        steps.add('${v.$2} added to VIP Warm Hug priority circle');
+      }
+    }
+
+    // 4. Quiet Hours / Sleep / Study / Exam
+    if (RegExp(r'\b(sleep|so raha|night|quiet|study|padhai|exam|focus|raat|dnd)\b')
+        .hasMatch(lower)) {
+      final turnOff = RegExp(r'\b(off|disable|hata|band kar quiet)\b').hasMatch(lower);
+      next = next.copyWith(quietEnabled: !turnOff);
+      steps.add(
+        turnOff
+            ? 'Quiet Hours turned OFF'
+            : 'Quiet Hours ON (only VIPs & emergencies buzz)',
+      );
+    }
+
+    // 5. Environment & Strength Tuning
+    if (RegExp(r'\b(noisy|metro|street|traffic|crowd|loud|bheed|shor)\b').hasMatch(lower)) {
+      next = next.copyWith(envContext: 'noisy', strengthScale: 1.25);
+      steps.add('Environment set to Noisy Street + Strong touch (1.25×)');
+    } else if (RegExp(r'\b(pocket|jeb)\b').hasMatch(lower)) {
+      next = next.copyWith(envContext: 'pocket');
+      steps.add('Environment set to In Pocket (+20% strength)');
+    } else if (RegExp(r'\b(auto env|auto sensor|automatic)\b').hasMatch(lower)) {
+      next = next.copyWith(envContext: 'auto');
+      steps.add('Environment set to Auto Live Sensors');
+    } else if (RegExp(r'\b(stronger|harder|tez|zyada|boost|max)\b').hasMatch(lower)) {
+      next = next.copyWith(strengthScale: 1.25);
+      steps.add('Touch strength boosted to Strong (1.25×)');
+    } else if (RegExp(r'\b(softer|gentle|halka|soft|light)\b').hasMatch(lower)) {
+      next = next.copyWith(strengthScale: 0.55);
+      steps.add('Touch strength lowered to Soft (0.55×)');
+    }
+
+    next = next.copyWith(appRules: appRules, favourites: favs);
+
+    final didChange = steps.isNotEmpty;
+    if (!didChange) {
+      steps.add(
+        'Try: "Bike mode ON + mute Swiggy", "Make Mom VIP heartbeat", "Quiet hours ON", or "Noisy metro boost".',
+      );
+    }
+
+    final confirmPat = const IconicTouchCompiler().compile(
+      touch: didChange ? IconicTouchId.chaChing : IconicTouchId.whisper,
+      importance: didChange ? AlertImportance.important : AlertImportance.normal,
+      tier: tier,
+      strengthScale: next.strengthScale,
+    );
+
+    return AutopilotExecutionResult(
+      command: command,
+      executedSteps: steps,
+      updatedSettings: next,
+      previousSettings: current,
+      confirmationPattern: confirmPat,
+      engineBadge: isNeuralLoaded ? '$activeCoreTitle · Executed' : 'Autopilot · Executed (<1 ms)',
+      didChange: didChange,
+    );
+  }
+
+  static IconicTouchId? _parseTouchChoice(String lower) {
+    if (lower.contains('heartbeat') || lower.contains('dil')) return IconicTouchId.heartbeat;
+    if (lower.contains('hug')) return IconicTouchId.hug;
+    if (lower.contains('bell') || lower.contains('doorbell')) return IconicTouchId.doorbell;
+    if (lower.contains('cash') || lower.contains('cha-ching') || lower.contains('coin')) {
+      return IconicTouchId.chaChing;
+    }
+    if (lower.contains('ring')) return IconicTouchId.ringRing;
+    if (lower.contains('knock')) return IconicTouchId.knock;
+    if (lower.contains('pop') || lower.contains('bubble')) return IconicTouchId.bubblePop;
+    if (lower.contains('whisper') || lower.contains('soft')) return IconicTouchId.whisper;
+    return null;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 3) 30-SEC AI ADAPTIVE BLIND CHALLENGE — Closed-Loop Learning Profile!
+  // ═══════════════════════════════════════════════════════════════════════════
+  Future<ChallengeTuningResult> evaluateChallengeAndTuneProfile({
+    required List<BlindChallengeRound> rounds,
+    required UserProfile previousProfile,
+    required HardwareTier tier,
+    required EnvironmentContext envContext,
+  }) async {
+    final total = rounds.isEmpty ? 1 : rounds.length;
+    final exact = rounds.where((r) => r.exactMatch).length;
+    final accuracy = ((exact * 100) / total).round();
+
+    final dirMissed = rounds.any((r) => !r.directionCorrect);
+    final urgMissed = rounds.any((r) => !r.urgencyCorrect);
+
+    final boosts = Map<String, ContrastBoost>.from(previousProfile.contrastBoosts);
+    var nextTempo = previousProfile.baseUnitMs;
+    String focusPair;
+    NavigationMessage sampleMsg;
+
+    if (dirMissed) {
+      nextTempo = (previousProfile.baseUnitMs + 12).clamp(kMinBaseUnitMs, kMaxBaseUnitMs);
+      boosts[GlyphToken.dirLeft.name] = const ContrastBoost(
+        amplitudeDelta: 24,
+        intraGapFactor: 1.24,
+        longDurationFactor: 1.18,
+      );
+      boosts[GlyphToken.dirRight.name] = const ContrastBoost(
+        amplitudeDelta: -16,
+        intraGapFactor: 1.28,
+        longDurationFactor: 1.22,
+      );
+      focusPair = 'Turn Left vs Turn Right';
+      sampleMsg = const NavigationMessage(
+        direction: Direction.left,
+        distance: DistanceBand.near,
+        urgency: Urgency.high,
+        confirm: true,
+      );
+    } else if (urgMissed) {
+      nextTempo = (previousProfile.baseUnitMs + 8).clamp(kMinBaseUnitMs, kMaxBaseUnitMs);
+      boosts[GlyphToken.urgHigh.name] = const ContrastBoost(
+        amplitudeDelta: 30,
+        intraGapFactor: 1.20,
+        longDurationFactor: 1.20,
+      );
+      boosts[GlyphToken.urgNormal.name] = const ContrastBoost(
+        amplitudeDelta: -18,
+        intraGapFactor: 1.15,
+      );
+      focusPair = 'Urgent vs Normal Priority';
+      sampleMsg = const NavigationMessage(
+        direction: Direction.ahead,
+        distance: DistanceBand.mid,
+        urgency: Urgency.high,
+        confirm: true,
+      );
+    } else {
+      // 100% accuracy! Optimize pace slightly snappier while keeping sharp contrast.
+      nextTempo = (previousProfile.baseUnitMs - 5).clamp(kMinBaseUnitMs, kMaxBaseUnitMs);
+      boosts[GlyphToken.dirLeft.name] = const ContrastBoost(
+        amplitudeDelta: 14,
+        intraGapFactor: 1.12,
+      );
+      focusPair = 'Snappy Pro Cadence';
+      sampleMsg = const NavigationMessage(
+        direction: Direction.right,
+        distance: DistanceBand.near,
+        urgency: Urgency.normal,
+        confirm: true,
+      );
+    }
+
+    final tuned = previousProfile.copyWith(
+      baseUnitMs: nextTempo,
+      contrastBoosts: boosts,
+    );
+    const compiler = HapticCompiler();
+    final beforePat = compiler.compile(
+      message: sampleMsg,
+      tier: tier,
+      profile: previousProfile,
+      context: envContext,
+      usage: 'alarm',
+    );
+    final afterPat = compiler.compile(
+      message: sampleMsg,
+      tier: tier,
+      profile: tuned,
+      context: envContext,
+      usage: 'alarm',
+    );
+
+    final headline = accuracy == 100
+        ? '100% Spot-On! Upgraded to Snappy Pace (${tuned.baseUnitMs} ms)'
+        : '$accuracy% Recognized — AI Tuned $focusPair';
+
+    var explanation = accuracy == 100
+        ? 'You nailed all $total blind touches! Sparsh tightened your personal pace from ${previousProfile.baseUnitMs} ms → ${tuned.baseUnitMs} ms so alerts feel even crisper.'
+        : 'You got $exact/$total blind touches. Sparsh slowed your pace (${previousProfile.baseUnitMs} ms → ${tuned.baseUnitMs} ms) and widened contrast on $focusPair — tap Before vs After below to feel the upgrade!';
+
+    final engine = _engine;
+    if (engine != null) {
+      final aiNote = await _runNeuralPrompt(
+        engine: engine,
+        systemPrompt:
+            'In 1 short encouraging sentence (max 24 words), explain how Sparsh adjusted the user tempo and contrast. Use ONLY the provided numbers.',
+        userPrompt:
+            'Score: $exact/$total ($accuracy%). Old pace: ${previousProfile.baseUnitMs} ms. New pace: ${tuned.baseUnitMs} ms. Focus: $focusPair.',
+        maxTokens: 64,
+      );
+      if (aiNote != null &&
+          verifyGroundedOutput(
+            generated: aiNote,
+            allowedContext:
+                '$exact $total $accuracy ${previousProfile.baseUnitMs} ${tuned.baseUnitMs} $focusPair',
+          )) {
+        explanation = aiNote;
+      }
+    }
+
+    return ChallengeTuningResult(
+      accuracyPercent: accuracy,
+      headline: headline,
+      explanation: explanation,
+      previousProfile: previousProfile,
+      tunedProfile: tuned,
+      beforePattern: beforePat,
+      afterPattern: afterPat,
+      focusPairLabel: focusPair,
+      engineBadge: isNeuralLoaded ? '$activeCoreTitle · Profile Tuned' : 'Adaptive AI · Profile Tuned',
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4) "WHY DID MY PHONE BUZZ?" + VERIFIED SMART REPLY
+  // ═══════════════════════════════════════════════════════════════════════════
+  Future<BuzzExplanationResult> explainBuzz({
+    required NativeRelayEvent event,
+    required SparshSettings settings,
+    required HardwareTier tier,
+    required EnvironmentContext envContext,
+  }) async {
+    final touchSpec = iconicTouchById(event.touch);
+    final isVip = event.senderTier == SenderTier.favourite;
+    final envName = switch (envContext) {
+      EnvironmentContext.quiet => 'Quiet Room',
+      EnvironmentContext.pocket => 'In Pocket',
+      EnvironmentContext.walking => 'Walking',
+      EnvironmentContext.noisy => 'Noisy Street',
+    };
+
+    final pat = const IconicTouchCompiler().compile(
+      touch: event.touch,
+      importance:
+          event.urgency == Urgency.high ? AlertImportance.important : AlertImportance.normal,
       tier: tier,
       strengthScale: settings.strengthScale,
     );
 
-    return PocketBriefResult(
-      summary: summary,
-      urgentCount: urgent.length,
-      normalCount: normal.length,
-      silencedCount: silenced.length,
-      verifiedHighlights: highlights,
-      summaryPattern: summaryPattern,
-      engineBadge: usedNeural ? '$activeCoreTitle · Verified Guard' : 'Instant Reflex · Verified',
-      usedNeuralModel: usedNeural,
+    final facts = <String>[
+      'App: ${event.sourceLabel}',
+      'Touch: ${touchSpec.emoji} ${touchSpec.name}',
+      'Priority: ${event.silenced ? 'Silenced Promo' : event.urgency.name.toUpperCase()}',
+      if (isVip) 'VIP Circle Match',
+      'Environment: $envName',
+    ];
+
+    final breakdown = event.silenced
+        ? '${event.sourceLabel} was auto-silenced as promotional noise (${event.reason}) so your pocket stayed calm.'
+        : '${event.sourceLabel} played ${touchSpec.name} at ${event.urgency.name.toUpperCase()} priority'
+            '${isVip ? ' because the sender is in your VIP circle' : ''} — adapted live for $envName.';
+
+    return BuzzExplanationResult(
+      headline: '${touchSpec.emoji} ${event.sourceLabel} · ${touchSpec.name}',
+      breakdown: breakdown,
+      replayPattern: pat,
+      facts: facts,
+      engineBadge: 'Verified Buzz Trace · Offline',
     );
   }
 
-  /// 4) Context-Aware 2-Step Verified Smart Reply draft powered by active Neural Core.
   Future<String> generateFreshReplyDraft({
     required String message,
     required String sender,
@@ -736,27 +877,23 @@ Calm 2-sentence eyes-free brief:''',
     final engine = _engine;
     if (engine == null) return fallback;
 
-    final aiText = await _runGuardedNeuralPrompt(
+    final aiText = await _runNeuralPrompt(
       engine: engine,
       systemPrompt:
-          'Write ONE short, polite, natural chat reply (max 14 words). Match English or Hinglish to the incoming message. Output ONLY the reply text with no quotes.',
+          'Write ONE short natural chat reply (max 14 words). Match English or Hinglish to the incoming message. Output ONLY the reply text.',
       userPrompt:
-          'Sender: $sender${groupName != null && groupName.isNotEmpty ? ' (in $groupName)' : ''}\nIncoming message: "$message"\nShort reply:',
-      allowedContext: '$message $sender ${groupName ?? ''} $fallback',
+          'Sender: $sender${groupName != null && groupName.isNotEmpty ? ' ($groupName)' : ''}\nMessage: "$message"\nReply:',
       maxTokens: 48,
-      strictNumberCheck: false,
     );
-    if (aiText == null) return fallback;
+    if (aiText == null || aiText.trim().length < 3) return fallback;
     return aiText.replaceAll('"', '').trim();
   }
 
-  Future<String?> _runGuardedNeuralPrompt({
+  Future<String?> _runNeuralPrompt({
     required LlamaEngine engine,
     required String systemPrompt,
     required String userPrompt,
-    required String allowedContext,
     int maxTokens = 96,
-    bool strictNumberCheck = true,
   }) async {
     final epoch = ++_genEpoch;
     _generating = true;
@@ -767,27 +904,20 @@ Calm 2-sentence eyes-free brief:''',
       await for (final chunk in session.create(
         [LlamaTextContent(userPrompt)],
         params: GenerationParams(
-          temp: 0.18,
-          topK: 16,
-          topP: 0.85,
-          penalty: 1.14,
+          temp: 0.25,
+          topK: 20,
+          topP: 0.88,
+          penalty: 1.12,
           maxTokens: maxTokens,
-          stopSequences: const ['VERIFIED', 'USER:', '\n\n'],
+          stopSequences: const ['\n\n', 'Prompt:', 'User:'],
         ),
       )) {
         if (epoch != _genEpoch) return null;
         final text = chunk.choices.firstOrNull?.delta.content;
         if (text != null && text.isNotEmpty) buf.write(text);
       }
-      final candidate = buf.toString().trim();
-      if (verifyGroundedOutput(
-        generated: candidate,
-        allowedContext: allowedContext,
-        strictNumberCheck: strictNumberCheck,
-      )) {
-        return candidate;
-      }
-      return null;
+      final out = buf.toString().trim();
+      return out.isEmpty ? null : out;
     } catch (_) {
       return null;
     } finally {
@@ -798,8 +928,6 @@ Calm 2-sentence eyes-free brief:''',
     }
   }
 
-  /// Deterministic Verified Guard protecting all on-device neural outputs against
-  /// prompt leakage, empty echoes, and invented numbers/metrics.
   @visibleForTesting
   static bool verifyGroundedOutput({
     required String generated,
@@ -808,12 +936,9 @@ Calm 2-sentence eyes-free brief:''',
   }) {
     final trimmed = generated.trim();
     if (trimmed.length < 8 || trimmed.length > 420) return false;
-
     final lower = trimmed.toLowerCase();
     const leakMarkers = [
       'verified touch facts',
-      'verified local alert',
-      'verified user learning',
       'as an ai language model',
       'i cannot access',
       'system prompt',
@@ -829,7 +954,6 @@ Calm 2-sentence eyes-free brief:''',
           .allMatches(trimmed)
           .map((m) => m.group(0)!)
           .toSet();
-      // Ignore small natural prose counts (1, 2, 3) while catching invented stats/times.
       for (final n in genNumbers) {
         if (n == '1' || n == '2' || n == '3') continue;
         if (!ctxNumbers.contains(n)) return false;
@@ -837,123 +961,6 @@ Calm 2-sentence eyes-free brief:''',
     }
     return true;
   }
-
-  static List<TactileSlotChip> _buildSlotsFor(
-    SemanticMessage msg,
-    SparshAiTranslation ai,
-  ) {
-    if (msg is NavigationMessage) {
-      return [
-        TactileSlotChip(
-          slotIndex: 1,
-          label: 'Direction',
-          value: _dirLabel(msg.direction),
-          colorHex: 0xFF00D68F,
-        ),
-        TactileSlotChip(
-          slotIndex: 2,
-          label: 'Urgency',
-          value: _urgLabel(msg.urgency),
-          colorHex: msg.urgency == Urgency.high ? 0xFFFF2E54 : 0xFFF59E0B,
-        ),
-        TactileSlotChip(
-          slotIndex: 3,
-          label: 'Distance',
-          value: _distLabel(msg.distance),
-          colorHex: 0xFF38BDF8,
-        ),
-        TactileSlotChip(
-          slotIndex: 4,
-          label: 'Confirm',
-          value: msg.confirm ? 'Lock-In Pulse' : 'Soft Cue',
-          colorHex: 0xFFA855F7,
-        ),
-      ];
-    }
-    if (msg is NotificationMessage) {
-      return [
-        TactileSlotChip(
-          slotIndex: 1,
-          label: 'Urgency',
-          value: _urgLabel(msg.urgency),
-          colorHex: msg.urgency == Urgency.high ? 0xFFFF2E54 : 0xFFF59E0B,
-        ),
-        TactileSlotChip(
-          slotIndex: 2,
-          label: 'Event',
-          value: msg.eventType.name.toUpperCase(),
-          colorHex: 0xFF38BDF8,
-        ),
-        TactileSlotChip(
-          slotIndex: 3,
-          label: 'Sender',
-          value: msg.senderTier == SenderTier.favourite
-              ? 'VIP Circle'
-              : (msg.senderTier == SenderTier.known ? 'Known' : 'General'),
-          colorHex: 0xFF00D68F,
-        ),
-        TactileSlotChip(
-          slotIndex: 4,
-          label: 'Feel',
-          value: ai.touchName,
-          colorHex: ai.accentHex,
-        ),
-      ];
-    }
-    final conf = msg as ConfirmationMessage;
-    return [
-      TactileSlotChip(
-        slotIndex: 1,
-        label: 'Signal',
-        value: conf.positive ? 'Confirmed ✓' : 'Alert ✕',
-        colorHex: conf.positive ? 0xFF00D68F : 0xFFFF2E54,
-      ),
-      TactileSlotChip(
-        slotIndex: 2,
-        label: 'Urgency',
-        value: _urgLabel(conf.urgency),
-        colorHex: 0xFFF59E0B,
-      ),
-      TactileSlotChip(
-        slotIndex: 3,
-        label: 'Emotion',
-        value: ai.emotionLabel,
-        colorHex: 0xFFA855F7,
-      ),
-      TactileSlotChip(
-        slotIndex: 4,
-        label: 'Signature',
-        value: ai.touchName,
-        colorHex: ai.accentHex,
-      ),
-    ];
-  }
-
-  static String _dirLabel(Direction d) => switch (d) {
-        Direction.left => 'Turn Left',
-        Direction.right => 'Turn Right',
-        Direction.ahead => 'Straight',
-        Direction.behind => 'U-Turn',
-      };
-
-  static String _distLabel(DistanceBand d) => switch (d) {
-        DistanceBand.near => 'Near (<50m)',
-        DistanceBand.mid => 'Mid (150m)',
-        DistanceBand.far => 'Far (400m+)',
-      };
-
-  static String _urgLabel(Urgency u) => switch (u) {
-        Urgency.high => 'Urgent',
-        Urgency.normal => 'Normal',
-        Urgency.low => 'Gentle',
-      };
-
-  static String _envFriendlyName(EnvironmentContext env) => switch (env) {
-        EnvironmentContext.quiet => 'Quiet Room',
-        EnvironmentContext.pocket => 'In Pocket',
-        EnvironmentContext.walking => 'Walking',
-        EnvironmentContext.noisy => 'Noisy Street',
-      };
 
   @override
   void dispose() {

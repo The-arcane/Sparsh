@@ -7,7 +7,7 @@ Sparsh is built from the ground up with **Offline-First, Privacy-by-Design** arc
 
 ## 1. Zero Data Collection & Optional One-Time Model Download
 - Sparsh operates **100% locally on your device** with **zero backend servers, zero cloud analytics, zero ads, and zero third-party tracking SDKs**.
-- **Optional On-Device Neural Core (`INTERNET` permission):** Network access is **strictly unused** unless you explicitly open **Offline Touch AI** and tap **Download** once to fetch the open-source `Sparsh Neural Core` model weights (`~258 MB`, Apache-2.0) to your phone. Zero user data, prompts, notifications, or telemetry are ever uploaded; after downloading (or when importing your own local model file), Sparsh runs 100% in Airplane Mode.
+- **Optional On-Device Neural Core (`INTERNET` permission):** Network access is **strictly unused** unless you explicitly open **Offline Touch AI** and tap **Download** once to fetch the open-source `Sparsh Neural Core` model weights (`~469 MB`, Apache-2.0) to your phone. Zero user data, prompts, notifications, or telemetry are ever uploaded; after downloading (or when importing your own local model file), Sparsh runs 100% in Airplane Mode.
 - We do not collect, store on external servers, sell, or share any personal data.
 
 ## 2. How Permissions Are Used Strictly On-Device

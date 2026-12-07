@@ -417,7 +417,7 @@ class _TouchesScreenState extends ConsumerState<TouchesScreen> {
                                     isDark ? const Color(0xFF12121A) : Colors.white,
                                 builder: (_) => const SparshTouchAiStudioSheet(
                                   events: [],
-                                  initialMode: 1,
+                                  initialMode: 2,
                                 ),
                               ),
                               icon: const Icon(Icons.auto_awesome_rounded, size: 16),

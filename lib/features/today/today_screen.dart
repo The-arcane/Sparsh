@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/evaluator_mode.dart';
+import '../../core/live_environment.dart';
 import '../../core/providers.dart';
 import '../../core/sparsh_neural_core.dart';
 import '../../core/tour_anchors.dart';
@@ -810,7 +811,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
-                              '${core.activeCoreShortPill} · Tap to direct touch or brief',
+                              '${core.activeCoreShortPill} · Create · Autopilot · Challenge',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -905,59 +906,126 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
             ),
           ),
           const SizedBox(height: 12),
-          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
-          Row(
-            children: [
-              Text('Environment', style: textTheme.titleSmall),
-              const SizedBox(width: 6),
-              Text(
-                '· adapts strength & rhythm live',
-                style: textTheme.bodySmall,
+          // SINGLE Live Environmental Adaptation Card (Auto uses real Android sensors!)
+          Builder(builder: (context) {
+            final liveSensor =
+                ref.watch(liveSensorEnvironmentProvider).valueOrNull ??
+                    LiveSensorEnvironment.fallback;
+            final activeEnv = ref.watch(effectiveEnvironmentContextProvider);
+            final envMeta = describeEnvironment(activeEnv);
+            final isAuto = settings.envContext == 'auto';
+            final envColor = switch (activeEnv) {
+              EnvironmentContext.pocket => const Color(0xFFF59E0B),
+              EnvironmentContext.walking => const Color(0xFF00D68F),
+              EnvironmentContext.noisy => const Color(0xFFFF2E54),
+              EnvironmentContext.quiet => const Color(0xFF38BDF8),
+            };
+
+            return Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF12121A) : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: envColor.withValues(alpha: isDark ? 0.42 : 0.35),
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final env in const [
-                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
-                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
-                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
-                  ('walking', '🚶 Walking', EnvironmentContext.walking),
-                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
-                      selected: settings.envContext == env.$1,
-                      onSelected: (_) async {
-                        ref.read(environmentContextProvider.notifier).state = env.$3;
-                        await notifier.update(settings.copyWith(envContext: env.$1));
-                        final pat = ref.read(hapticCompilerProvider).compile(
-                              message: const ConfirmationMessage(
-                                positive: true,
-                                urgency: Urgency.normal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text('Environment', style: textTheme.titleSmall),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: envColor.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: envColor.withValues(alpha: 0.5)),
+                            ),
+                            child: Text(
+                              'Now: ${envMeta.emoji} ${envMeta.label}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: envColor,
                               ),
-                              tier: ref.read(effectiveTierProvider),
-                              profile: ref.read(userProfileProvider),
-                              context: env.$3,
-                            );
-                        await playWithRipple(
-                          ref,
-                          pat,
-                          color: const Color(0xFF38BDF8),
-                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
-                        );
-                      },
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isAuto
+                        ? 'Live sensors (${liveSensor.reason}) · ${envMeta.boostSummary}'
+                        : 'Manual mode · ${envMeta.boostSummary}',
+                    style: textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final env in const [
+                          ('auto', '🌍 Auto'),
+                          ('quiet', '🤫 Quiet'),
+                          ('pocket', '👖 Pocket'),
+                          ('walking', '🚶 Walking'),
+                          ('noisy', '📢 Noisy'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ChoiceChip(
+                              visualDensity: VisualDensity.compact,
+                              label: Text(env.$2, style: const TextStyle(fontSize: 12)),
+                              selected: settings.envContext == env.$1,
+                              onSelected: (_) async {
+                                final nextCtx = env.$1 == 'auto'
+                                    ? liveSensor.detectedContext
+                                    : switch (env.$1) {
+                                        'pocket' => EnvironmentContext.pocket,
+                                        'walking' => EnvironmentContext.walking,
+                                        'noisy' => EnvironmentContext.noisy,
+                                        _ => EnvironmentContext.quiet,
+                                      };
+                                ref.read(environmentContextProvider.notifier).state = nextCtx;
+                                await notifier.update(settings.copyWith(envContext: env.$1));
+                                final pat = ref.read(hapticCompilerProvider).compile(
+                                      message: const ConfirmationMessage(
+                                        positive: true,
+                                        urgency: Urgency.normal,
+                                      ),
+                                      tier: ref.read(effectiveTierProvider),
+                                      profile: ref.read(userProfileProvider),
+                                      context: nextCtx,
+                                    );
+                                await playWithRipple(
+                                  ref,
+                                  pat,
+                                  color: envColor,
+                                  isImportant: nextCtx == EnvironmentContext.noisy ||
+                                      nextCtx == EnvironmentContext.pocket,
+                                );
+                              },
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
-            ),
-          ),
+                ],
+              ),
+            );
+          }),
           const SizedBox(height: 20),
 
           // 3. Horizontal 6-Mode Real-Life Power Strip (Rider, Focus, Alarm, Breathe, Safe Walk, Pocket)
@@ -1041,60 +1109,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
-          Row(
-            children: [
-              Text('Environment', style: textTheme.titleSmall),
-              const SizedBox(width: 6),
-              Text(
-                '· adapts strength & rhythm live',
-                style: textTheme.bodySmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final env in const [
-                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
-                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
-                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
-                  ('walking', '🚶 Walking', EnvironmentContext.walking),
-                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
-                      selected: settings.envContext == env.$1,
-                      onSelected: (_) async {
-                        ref.read(environmentContextProvider.notifier).state = env.$3;
-                        await notifier.update(settings.copyWith(envContext: env.$1));
-                        final pat = ref.read(hapticCompilerProvider).compile(
-                              message: const ConfirmationMessage(
-                                positive: true,
-                                urgency: Urgency.normal,
-                              ),
-                              tier: ref.read(effectiveTierProvider),
-                              profile: ref.read(userProfileProvider),
-                              context: env.$3,
-                            );
-                        await playWithRipple(
-                          ref,
-                          pat,
-                          color: const Color(0xFF38BDF8),
-                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
 
           // 4. Linear-Style Hairline Alert Timeline (NO chunky stacked pastel cards!)
@@ -1172,60 +1186,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen> with WidgetsBindingOb
                 ],
               ),
             ),
-          const SizedBox(height: 12),
-          // Live Environmental Adaptation Bar (Auto | Quiet | Pocket | Walking | Noisy)
-          Row(
-            children: [
-              Text('Environment', style: textTheme.titleSmall),
-              const SizedBox(width: 6),
-              Text(
-                '· adapts strength & rhythm live',
-                style: textTheme.bodySmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final env in const [
-                  ('auto', '🌍 Auto', EnvironmentContext.quiet),
-                  ('quiet', '🤫 Quiet', EnvironmentContext.quiet),
-                  ('pocket', '👖 Pocket', EnvironmentContext.pocket),
-                  ('walking', '🚶 Walking', EnvironmentContext.walking),
-                  ('noisy', '📢 Noisy', EnvironmentContext.noisy),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      visualDensity: VisualDensity.compact,
-                      label: Text(env.$2, style: const TextStyle(fontSize: 12)),
-                      selected: settings.envContext == env.$1,
-                      onSelected: (_) async {
-                        ref.read(environmentContextProvider.notifier).state = env.$3;
-                        await notifier.update(settings.copyWith(envContext: env.$1));
-                        final pat = ref.read(hapticCompilerProvider).compile(
-                              message: const ConfirmationMessage(
-                                positive: true,
-                                urgency: Urgency.normal,
-                              ),
-                              tier: ref.read(effectiveTierProvider),
-                              profile: ref.read(userProfileProvider),
-                              context: env.$3,
-                            );
-                        await playWithRipple(
-                          ref,
-                          pat,
-                          color: const Color(0xFF38BDF8),
-                          isImportant: env.$1 == 'noisy' || env.$1 == 'pocket',
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
           const SizedBox(height: 20),
 
           // 5. Minimal "Tell Sparsh…" Command Line
