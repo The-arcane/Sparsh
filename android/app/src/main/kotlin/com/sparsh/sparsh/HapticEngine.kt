@@ -390,8 +390,8 @@ class HapticEngine(private val context: Context) {
             return
         }
 
-        val expectedTotalMs = ((pattern["totalMs"] as? Number)?.toLong() ?: 1200L).coerceIn(300L, 4000L)
-        val baselineWindowMs = 220L
+        val expectedTotalMs = ((pattern["totalMs"] as? Number)?.toLong() ?: 1200L).coerceIn(300L, 4500L)
+        val baselineWindowMs = 260L
         val samples = mutableListOf<Pair<Long, Double>>()
         var prevX: Double? = null
         var prevY: Double? = null
@@ -424,6 +424,7 @@ class HapticEngine(private val context: Context) {
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
 
+        // 5000us (200 Hz) complies with Android 12+ limits without HIGH_SAMPLING_RATE_SENSORS
         sm.registerListener(listener, acc, 5000)
 
         mainHandler.postDelayed({
@@ -433,44 +434,71 @@ class HapticEngine(private val context: Context) {
         mainHandler.postDelayed({
             sm.unregisterListener(listener)
             val snap = synchronized(samples) { samples.toList() }
-            val baselineVals = snap.filter { it.first < baselineWindowMs - 20L }.map { it.second }
-            val baselineMean = if (baselineVals.isEmpty()) 0.05 else baselineVals.average()
-            val baselinePeak = baselineVals.maxOrNull() ?: 0.08
-            val activeSamples = snap.filter { it.first >= baselineWindowMs }
-            val overallPeak = activeSamples.maxOfOrNull { it.second } ?: 0.0
-            val threshold = (baselinePeak + 0.14).coerceAtLeast(baselineMean + (overallPeak - baselineMean) * 0.24)
 
-            // Segment active bursts and merge micro-gaps <= 32ms
+            // Compute a 22ms sliding-window RMS envelope to eliminate 150Hz/200Hz beat aliasing
+            val env = mutableListOf<Pair<Long, Double>>()
+            var winStart = 0
+            for (i in snap.indices) {
+                val ti = snap[i].first
+                while (winStart < i && ti - snap[winStart].first > 22L) {
+                    winStart++
+                }
+                var sumSq = 0.0
+                val count = (i - winStart + 1).coerceAtLeast(1)
+                for (j in winStart..i) {
+                    val v = snap[j].second
+                    sumSq += v * v
+                }
+                env.add(ti to sqrt(sumSq / count))
+            }
+
+            val baselineVals = env.filter { it.first in 30L..(baselineWindowMs - 30L) }.map { it.second }
+            val baselineMean = if (baselineVals.isEmpty()) 0.04 else baselineVals.average()
+            val baselinePeak = baselineVals.maxOrNull() ?: 0.08
+            val activeEnv = env.filter { it.first >= baselineWindowMs }
+            val overallPeak = activeEnv.maxOfOrNull { it.second } ?: 0.0
+
+            // Robust threshold using noise-floor + 75th-percentile active energy (immune to single spikes!)
+            val aboveNoise = activeEnv.map { it.second }.filter { it > baselinePeak * 1.6 + 0.06 }.sorted()
+            val p75 = if (aboveNoise.isEmpty()) overallPeak else aboveNoise[(aboveNoise.size * 3) / 4]
+            val onThreshold = (baselinePeak * 2.0 + 0.09).coerceAtLeast(baselineMean + (p75 - baselineMean) * 0.34)
+            val offThreshold = (baselinePeak * 1.45 + 0.05).coerceAtLeast(onThreshold * 0.62)
+
+            // Hysteresis burst detector with clean silence separation
             val rawBursts = mutableListOf<Triple<Long, Long, Double>>() // start, end, peak
             var inBurst = false
             var bStart = 0L
             var bEnd = 0L
             var bPeak = 0.0
-            for ((t, mag) in activeSamples) {
-                if (mag >= threshold) {
-                    if (!inBurst) {
+            for ((t, valRms) in activeEnv) {
+                val rel = t - baselineWindowMs
+                if (!inBurst) {
+                    if (valRms >= onThreshold) {
                         inBurst = true
-                        bStart = t - baselineWindowMs
-                        bPeak = mag
-                    } else if (mag > bPeak) {
-                        bPeak = mag
+                        bStart = rel
+                        bEnd = rel
+                        bPeak = valRms
                     }
-                    bEnd = t - baselineWindowMs
-                } else if (inBurst && (t - baselineWindowMs - bEnd) > 32L) {
-                    if (bEnd - bStart >= 22L) {
-                        rawBursts.add(Triple(bStart.coerceAtLeast(0L), bEnd, bPeak))
+                } else {
+                    if (valRms >= offThreshold) {
+                        bEnd = rel
+                        if (valRms > bPeak) bPeak = valRms
+                    } else if (rel - bEnd >= 38L) {
+                        if (bEnd - bStart >= 24L) {
+                            rawBursts.add(Triple(bStart.coerceAtLeast(0L), bEnd, bPeak))
+                        }
+                        inBurst = false
                     }
-                    inBurst = false
                 }
             }
-            if (inBurst && (bEnd - bStart >= 22L)) {
+            if (inBurst && (bEnd - bStart >= 24L)) {
                 rawBursts.add(Triple(bStart.coerceAtLeast(0L), bEnd, bPeak))
             }
 
             val measuredSegs = rawBursts.map { (s, e, pk) ->
                 mapOf(
                     "startMs" to s.toInt(),
-                    "durationMs" to (e - s).toInt().coerceAtLeast(25),
+                    "durationMs" to (e - s).toInt().coerceAtLeast(28),
                     "peakAccelMs2" to ((pk * 100).toInt() / 100.0)
                 )
             }
@@ -485,6 +513,6 @@ class HapticEngine(private val context: Context) {
                     "measuredSegments" to measuredSegs
                 )
             )
-        }, baselineWindowMs + expectedTotalMs + 280L)
+        }, baselineWindowMs + expectedTotalMs + 450L)
     }
 }

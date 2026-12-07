@@ -122,8 +122,8 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
     final pat = ref.read(hapticCompilerProvider).compile(
           message: msg,
           tier: ref.read(effectiveTierProvider),
-          profile: ref.read(userProfileProvider),
-          context: ref.read(effectiveEnvironmentContextProvider),
+          profile: ref.read(userProfileProvider).copyWith(baseUnitMs: 85),
+          context: EnvironmentContext.noisy,
           usage: 'alarm',
         );
     final native = await ref.read(hapticBridgeProvider).runSelfDecodeBenchmark(pat);
@@ -192,8 +192,8 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
     final pat = ref.read(hapticCompilerProvider).compile(
           message: msg,
           tier: ref.read(effectiveTierProvider),
-          profile: ref.read(userProfileProvider),
-          context: ref.read(effectiveEnvironmentContextProvider),
+          profile: ref.read(userProfileProvider).copyWith(baseUnitMs: 85),
+          context: EnvironmentContext.noisy,
           usage: 'alarm',
         );
     setState(() => _challengePlayed = true);

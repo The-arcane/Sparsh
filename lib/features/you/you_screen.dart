@@ -11,6 +11,8 @@ import '../ai/sparsh_touch_ai_sheet.dart';
 import '../calibration/calibration_screen.dart';
 import '../insights/insights_screen.dart';
 import '../lab/lab_screen.dart';
+import '../labs/labs_screen.dart';
+import '../measure/measure_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../setup/guided_setup_screen.dart';
 import '../story/story_mode_screen.dart';
@@ -422,6 +424,32 @@ class _YouScreenState extends ConsumerState<YouScreen> {
                       ],
                     ),
                     const SizedBox(height: 10),
+                    _ExpertRow(
+                      icon: Icons.sensors_rounded,
+                      title: 'Research, SDK & Self-Decode Hub',
+                      subtitle: '60s blind challenge, 200Hz self-decode, JND, SDK Intent log & 3-condition CSV',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('Research & SDK Hub')),
+                            body: const MeasureScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _ExpertRow(
+                      icon: Icons.code_rounded,
+                      title: 'Waveform Exporters & Labs',
+                      subtitle: 'Apple AHAP, ISO/IEC 23090-31, Haptic.js exporters & companion tools',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(title: const Text('Exporters & Labs')),
+                            body: const LabsScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
                     _ExpertRow(
                       icon: Icons.science_rounded,
                       title: 'Sparsh Lab',

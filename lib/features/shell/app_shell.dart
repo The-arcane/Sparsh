@@ -8,9 +8,9 @@ import '../../core/tour_anchors.dart';
 import '../../widgets/aurora_background.dart';
 import '../../widgets/glass_pill_nav.dart';
 import '../../widgets/guided_tour_overlay.dart';
-import '../labs/labs_screen.dart';
-import '../measure/measure_screen.dart';
+import '../feelings/feelings_screen.dart';
 import '../pocket/pocket_mode_screen.dart';
+import '../sense/sense_screen.dart';
 import '../today/today_screen.dart';
 import '../touches/touches_screen.dart';
 import '../you/you_screen.dart';
@@ -84,9 +84,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         case 1:
           return const TouchesScreen();
         case 2:
-          return const MeasureScreen();
+          return const FeelingsScreen();
         default:
-          return const LabsScreen();
+          return const SenseScreen();
       }
     }
 
@@ -192,26 +192,26 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             onSelected: (i) => setState(() => _tabIndex = i),
             items: [
               const GlassNavItem(
-                icon: Icons.vibration_outlined,
-                activeIcon: Icons.vibration_rounded,
-                label: 'Feel',
+                icon: Icons.auto_awesome_outlined,
+                activeIcon: Icons.auto_awesome_rounded,
+                label: 'Pulse',
               ),
               GlassNavItem(
                 icon: Icons.view_in_ar_outlined,
                 activeIcon: Icons.view_in_ar_rounded,
-                label: 'Learn',
+                label: '3D Studio',
                 anchorKey: TourAnchors.navStudio,
               ),
               GlassNavItem(
-                icon: Icons.insights_outlined,
-                activeIcon: Icons.insights_rounded,
-                label: 'Measure',
+                icon: Icons.touch_app_outlined,
+                activeIcon: Icons.touch_app_rounded,
+                label: 'Canvas',
                 anchorKey: TourAnchors.navCanvas,
               ),
               GlassNavItem(
-                icon: Icons.apps_outlined,
-                activeIcon: Icons.apps_rounded,
-                label: 'Labs',
+                icon: Icons.radar_outlined,
+                activeIcon: Icons.radar_rounded,
+                label: 'Radar',
                 anchorKey: TourAnchors.navRadar,
               ),
             ],

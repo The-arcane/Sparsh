@@ -31,12 +31,7 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Install CocoaPods dependencies
-        run: |
-          cd ios
-          pod install --repo-update
-
-      - name: Build unsigned iOS Release app
+      - name: Build unsigned iOS Release app (auto-generates Generated.xcconfig & runs pod install)
         run: flutter build ios --release --no-codesign
 
       - name: Package Runner.app into app.ipa
