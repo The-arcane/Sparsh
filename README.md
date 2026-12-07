@@ -6,17 +6,21 @@
 **SpectoV National Hackathon 2026 — App Development Track (`SNH-AD-02: HapticLang`)**
 
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%E2%80%9336)-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh)
-[![Privacy](https://img.shields.io/badge/Internet%20Permission-ZERO-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#privacy--security-audited-via-aapt-dump-permissions)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-49%2F49%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#build--verification)
-[![Analyze](https://img.shields.io/badge/Flutter%20Analyze-0%20Issues-2DD4BF?style=for-the-badge)](#build--verification)
+[![Privacy](https://img.shields.io/badge/On--Device%20AI-100%25%20Airplane--Mode-00D68F?style=for-the-badge&logo=shield&logoColor=white)](#privacy--security)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-58%2F58%20Passing-8B5CF6?style=for-the-badge&logo=flutter&logoColor=white)](#build--verification)
+[![Analyze](https://img.shields.io/badge/Dart%20Analyze-0%20Issues-2DD4BF?style=for-the-badge)](#build--verification)
 
 <br/>
 
+<a href="https://play.google.com/apps/internaltest/4701682392690679689">
+  <img src="https://img.shields.io/badge/%E2%96%B6%EF%B8%8F%20%20TRY%20ON%20GOOGLE%20PLAY%20(INTERNAL%20TEST)-00D68F?style=for-the-badge&logo=google-play&logoColor=white" alt="Try Sparsh on Google Play" height="44"/>
+</a>
+&nbsp;
 <a href="https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk">
-  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20LATEST%20APK%20(ARM64%20%C2%B7%2020.7%20MB)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Sparsh APK" height="48"/>
+  <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20%20DOWNLOAD%20APK%20(ARM64)-FF5A1F?style=for-the-badge&logo=android&logoColor=white" alt="Download Latest Sparsh APK" height="44"/>
 </a>
 
-*1-click direct download · Signed ARM64 release · 100% offline · Zero internet & zero contacts permissions*
+*Signed ARM64 release (`v2.1.1`) · 100% on-device AI · Zero telemetry, zero cloud servers & zero contacts permissions*
 
 </div>
 
@@ -26,7 +30,22 @@
 
 Smartphone vibrations today carry roughly **1 bit of information** (*"something buzzed"*), forcing you to pull out your phone, unlock it, and read the screen — whether you're riding a bike, sitting in class, sleeping in a shared hostel room, or navigating the world as a blind, low-vision, or Deaf/Hard-of-Hearing user.
 
-**Sparsh** turns your phone's vibration motor into a **high-bandwidth, eyes-free tactile language** powered by **HapticLang v1 + v1.1** and **100% on-device AI** — with **zero cloud servers, zero API keys, and zero `INTERNET` permission**.
+**Sparsh** turns your phone's vibration motor into a **high-bandwidth, eyes-free tactile language** powered by **HapticLang v1 + v1.1** and **100% on-device AI** — with **zero cloud servers, zero telemetry, and full Airplane-Mode operation**.
+
+---
+
+## What’s New in Sparsh `v2.1.1` (Sparsh AI 2.0 + Live Hardware Sensors)
+
+- **🎛️ Sparsh Touch AI 2.0 (`Create` · `Autopilot` · `Challenge` · `Buzz Info`):**
+  - **AI Touch Choreographer (`Create`):** Describe *any* sensation or English/Hinglish phrase (*"Raindrops then thunder"*, *"Cat purring"*, *"Motorcycle revving"*, *"Cricket six + crowd roar"*, *"Exam hall 5-min whisper"*) → sculpts a **brand-new multi-beat LRA waveform** with a synced live beat oscilloscope, 1-tap **Remix** (`Stronger / Softer / Faster / Slower / Reverse`), **Set for App**, and **Share Invisible Touch**.
+  - **English & Hinglish Autopilot:** Type *"Bike chala raha hu, Swiggy promo band kar aur Rider Mode on kar"* or *"Mom ko VIP bana de aur WhatsApp heartbeat laga de"* → AI executes real settings changes live, syncs to background notifications, and includes 1-tap **Undo**.
+  - **30-Second Blind Adaptive Challenge:** Plays 3 mystery 4-slot touches blind → measures recognition accuracy → auto-tunes your real `UserProfile` (`baseUnitMs` + `contrastBoosts`) → lets you tap **`Feel Before`** vs **`Feel After`** back-to-back.
+  - **Why Did My Phone Buzz? (`Buzz Info`):** Replays any recent real notification, explains *why* it fired (app, urgency, VIP, environment), and lets you 1-tap `Silence App` or `Always Urgent`.
+  - **Single Optional On-Device Neural Core (`Qwen2.5-0.5B-Instruct`, 469 MB)** via `llamadart` + **Instant Tactile Engine (`<1 ms`, works out-of-the-box with 0 MB download)** + **Import Local Model File** (Android File Picker, zero storage permissions).
+- **🌍 Live Sensor Environment Adaptation (`Auto · Quiet · Pocket · Walking · Noisy`):** Uses Android's **Proximity + Ambient Light + Linear Acceleration** sensors (zero extra permissions) to display your real-time detected environment (`Now: 🤫 Quiet Room` / `👖 In Pocket` / `🚶 Walking` / `📢 Noisy Street`) and adapt vibration intensity & tempo live — both in-app and while the screen is off.
+- **🧭 Interactive 4-Slot Standardized Navigation Sequence (`Rider Maps`):** Instead of a generic *"Navigation alert."*, interactively build and feel **`Direction + Urgency + Distance + Confirmation`** with animated 4-slot indicators.
+- **🧠 Visible User Learning Profile (`3D Studio`):** Displays personal pace (`ms`), contrast boosts, lessons completed, and blind recognition accuracy with 1-tap `Tune Pace`, `Blind Practice`, and `AI Coach`.
+- **🔋 Immediate Screen-Off Vibration Fix (`RelayListenerService.kt`):** Dedicated background executor + synchronous `PARTIAL_WAKE_LOCK` held across the full physical LRA waveform with `USAGE_ALARM` so normal notifications fire immediately when the screen is off instead of batching until unlock.
 
 ---
 
@@ -67,7 +86,7 @@ Smartphone vibrations today carry roughly **1 bit of information** (*"something 
 
 - **18.5s First-Time 4-Act Cinematic Premiere + 5-Chapter Cinematic Setup:** Fresh installs open with a choreographed 4-act tactile introduction (hold to pause or `Skip →`) flowing into a 5-chapter 3D-perspective onboarding flow, while returning launches get a snappy 2.15s tactile boot.
 - **19-Step Interactive 3D Spotlight Walkthrough:** Auto-launches for first-time users (and replayable anytime via **You → Guided App Walkthrough**). Covers all 4 Home Hero Styles (with live descriptions), all 7 Daily Modes (including Tactile Lab & Safe Pocket Mode), Verified 2-Step AI Reply, 3D Studio, Canvas, Radar, and ends with a 1-tap **"Are you an Evaluator / Judge? Turn On Evaluator Mode"** button.
-- **Evaluator Command Center & Full-Screen Live Demo Theater (`You → Evaluator Mode`):** Built specifically for hackathon judges — lights up glowing orange **`i`** storytelling badges across all 12 features (turning emerald **`✓`** as tested). Each `i` sheet tells the story & why Sparsh is better, and launches a **Full-Screen Cinematic Live Demo Theater** with bespoke 60fps animations, real-time LRA waveform oscilloscope, distinct vibrations, and judge controls. The top-bar **`EVAL X/12`** pill also gives 1-tap access to all 6 official `SNH-AD-02` research tools (*HapticLang Lab, Hardware Probe, Wilson CI & Shannon IT Insights, Blind Study, Tap-Back Decoder, Tempo Calibration*). Removable for Play Store upload via one constant (`kEnableEvaluatorModeOption = false`).
+- **Evaluator Command Center & Full-Screen Live Demo Theater (`You → Evaluator Mode`):** Included in both hackathon and Google Play builds (OFF by default for everyday users, 1-tap ON in Walkthrough or **You → Evaluator Mode** for judges) — lights up glowing orange **`i`** storytelling badges across all 12 features (turning emerald **`✓`** as tested). Each `i` sheet tells the story & why Sparsh is better, and launches a **Full-Screen Cinematic Live Demo Theater** with bespoke 60fps animations, real-time LRA waveform oscilloscope, distinct vibrations, and judge controls. The top-bar **`EVAL X/12`** pill also gives 1-tap access to all 6 official `SNH-AD-02` research tools (*HapticLang Lab, Hardware Probe, Wilson CI & Shannon IT Insights, Blind Study, Tap-Back Decoder, Tempo Calibration*).
 
 ---
 
@@ -82,11 +101,12 @@ Smartphone vibrations today carry roughly **1 bit of information** (*"something 
 
 ---
 
-## Privacy & Security (Audited via `aapt dump permissions`)
+## Privacy & Security
 
-- **100% Offline:** Release APK contains **NO `android.permission.INTERNET`**.
-- **Zero Contacts Permission:** VIP People use Android's System Contact Picker (**NO `READ_CONTACTS`**).
+- **100% On-Device & Airplane-Mode Ready:** Zero backend servers, zero telemetry, zero ads, and zero user data collection. Network access (`INTERNET`) is strictly unused unless you explicitly tap **Download** once inside **Offline Touch AI** to fetch the open-source `Sparsh Neural Core` (`Qwen2.5-0.5B`, Apache-2.0) model weights.
+- **Zero Contacts & Storage Permissions:** VIP People use Android's System Contact Picker (**NO `READ_CONTACTS`**), and local model import uses Android's Storage Access Framework (`ACTION_OPEN_DOCUMENT`).
 - **RAM-Only Notification & Audio Processing:** Live notification previews and 16 kHz Sound Sense audio frames are processed strictly in volatile RAM — never recorded, saved to disk, or transmitted.
+- **Live Privacy Policy:** [the-arcane.github.io/sparsh-privacy](https://the-arcane.github.io/sparsh-privacy/)
 - **One-Tap Wipe:** **You → Delete Everything** erases all local SQLite, SharedPreferences, and native alert logs immediately.
 
 ---
