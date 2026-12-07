@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hapticlang_sdk/hapticlang_sdk.dart' as sdk;
 
+import '../../core/providers.dart';
 import '../../widgets/glass_card.dart';
 import '../ai/sparsh_touch_ai_sheet.dart';
 import '../feelings/feelings_screen.dart';
@@ -102,24 +103,28 @@ class LabsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final showResearchTools = ref.watch(
+      sparshSettingsProvider.select((s) => s.expertMode || s.isEvaluatorActive),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
       children: [
-        Text('Example Applications', style: textTheme.headlineMedium),
+        Text('Explore Modes', style: textTheme.headlineMedium),
         const SizedBox(height: 4),
         Text(
-          'Companion tools built on the Sparsh communication layer — kept separate from the core language flow.',
+          'Everyday eyes-free utilities built on Sparsh.',
           style: textTheme.bodyMedium,
         ),
         const SizedBox(height: 14),
-        _LabItem(
-          emoji: '📤',
-          title: 'Waveform Exporters (AHAP · ISO · Haptic.js)',
-          subtitle: 'Inspect & copy standard waveform outputs compiled from semantic JSON.',
-          color: const Color(0xFF00D68F),
-          onTap: () => _showExportersSheet(context),
-        ),
+        if (showResearchTools)
+          _LabItem(
+            emoji: '📤',
+            title: 'Waveform Exporters (AHAP · ISO · Haptic.js)',
+            subtitle: 'Inspect & copy standard waveform outputs compiled from semantic JSON.',
+            color: const Color(0xFF00D68F),
+            onTap: () => _showExportersSheet(context),
+          ),
         _LabItem(
           emoji: '🎛️',
           title: 'Touch Choreographer & Autopilot',

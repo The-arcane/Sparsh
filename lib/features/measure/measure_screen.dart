@@ -237,6 +237,9 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
     final scheme = Theme.of(context).colorScheme;
     final tier = ref.watch(effectiveTierProvider);
     final trials = ref.watch(allTrialsProvider).valueOrNull ?? const [];
+    final showResearchTools = ref.watch(
+      sparshSettingsProvider.select((s) => s.expertMode || s.isEvaluatorActive),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
@@ -485,101 +488,103 @@ class _MeasureScreenState extends ConsumerState<MeasureScreen> {
         ),
         const SizedBox(height: 12),
 
-        // 4. Cross-App Universal Layer Live Monitor
-        GlassCard(
-          accentColor: const Color(0xFF8B5CF6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Text('📡', style: TextStyle(fontSize: 22)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text('Cross-App SDK Intent Log', style: textTheme.titleMedium),
-                  ),
-                  IconButton(
-                    tooltip: 'Refresh SDK log',
-                    onPressed: _refreshSdkEvents,
-                    icon: const Icon(Icons.refresh_rounded, size: 18),
-                  ),
-                ],
-              ),
-              Text(
-                'Any installed Android app (like PocketPilot Nav) can broadcast semantic JSON to Sparsh over Android Intents.',
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _sendLiveSdkSelfTest,
-                icon: const Icon(Icons.send_rounded, size: 16),
-                label: const Text('Send Test Intent ("Left · Urgent · Near · Confirm")'),
-              ),
-              if (_sdkEvents.isNotEmpty) ...[
+        if (showResearchTools) ...[
+          // 4. Cross-App Universal Layer Live Monitor (Research / Expert Mode only)
+          GlassCard(
+            accentColor: const Color(0xFF8B5CF6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text('📡', style: TextStyle(fontSize: 22)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('Cross-App SDK Intent Log', style: textTheme.titleMedium),
+                    ),
+                    IconButton(
+                      tooltip: 'Refresh SDK log',
+                      onPressed: _refreshSdkEvents,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Any installed Android app (like PocketPilot Nav) can broadcast semantic JSON to Sparsh over Android Intents.',
+                  style: textTheme.bodySmall,
+                ),
                 const SizedBox(height: 8),
-                for (final e in _sdkEvents.take(3))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      '• ${e['callerApp']}: ${e['summary']} (${e['totalMs']} ms · ${(e['tier'] ?? '').toString().toUpperCase()})',
-                      style: textTheme.bodySmall,
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // 5. Controlled 3-Condition Recognition Study & Raw CSV Export
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Controlled Study & CSV Export', style: textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text(
-                '${trials.length} blind trials recorded locally. Compare Adaptive vs Static vs Duration-Only Baseline and export raw CSV.',
-                style: textTheme.bodySmall,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const RecognitionTestScreen(practiceMode: false),
-                        ),
+                OutlinedButton.icon(
+                  onPressed: _sendLiveSdkSelfTest,
+                  icon: const Icon(Icons.send_rounded, size: 16),
+                  label: const Text('Send Test Intent ("Left · Urgent · Near · Confirm")'),
+                ),
+                if (_sdkEvents.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  for (final e in _sdkEvents.take(3))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        '• ${e['callerApp']}: ${e['summary']} (${e['totalMs']} ms · ${(e['tier'] ?? '').toString().toUpperCase()})',
+                        style: textTheme.bodySmall,
                       ),
-                      icon: const Icon(Icons.science_rounded, size: 17),
-                      label: const Text('Run Study'),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => InsightsScreen(
-                            onOpenTest: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const RecognitionTestScreen(practiceMode: false),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // 5. Controlled 3-Condition Recognition Study & Raw CSV Export (Research / Expert Mode only)
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Controlled Study & CSV Export', style: textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                  '${trials.length} blind trials recorded locally. Compare Adaptive vs Static vs Duration-Only Baseline and export raw CSV.',
+                  style: textTheme.bodySmall,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const RecognitionTestScreen(practiceMode: false),
+                          ),
+                        ),
+                        icon: const Icon(Icons.science_rounded, size: 17),
+                        label: const Text('Run Study'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => InsightsScreen(
+                              onOpenTest: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const RecognitionTestScreen(practiceMode: false),
+                                ),
                               ),
                             ),
                           ),
                         ),
+                        icon: const Icon(Icons.insights_rounded, size: 17),
+                        label: const Text('Metrics & CSV'),
                       ),
-                      icon: const Icon(Icons.insights_rounded, size: 17),
-                      label: const Text('Metrics & CSV'),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
