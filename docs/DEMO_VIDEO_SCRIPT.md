@@ -75,7 +75,7 @@
 >
 > *Now open **Rider Maps** — our primary wedge for two-wheeler and delivery riders. Instead of staring at Google Maps in traffic, Left, Right, Straight, U-Turn, and Arrived each trigger an unmistakably different 4-slot sculpted pattern encoding Direction, Urgency, Distance, and Confirmation, while silencing promo spam.*
 >
-> *And here is what makes Sparsh a **true universal layer**, not a closed app. I'm opening a completely separate app: **PocketPilot Nav**. PocketPilot has **zero Android Vibrator imports and zero vibration code** inside it. When I tap 'Turn Left · Urgent · 50m', PocketPilot broadcasts semantic JSON over Android Intents (`ACTION_PLAY_SEMANTIC`) using our reusable **`hapticlang_sdk`**. Sparsh receives the meaning, adapts to my motor and environment, vibrates under a WakeLock even screen-off, and sends delivery telemetry back."*
+> *And since I'm recording indoors right now — instead of riding outside with live Google Maps turns — watch how Sparsh works as a **true universal layer** for any navigation or delivery app. I'm opening a completely separate second app we built as a live navigation & Google Maps-style simulator: **PocketPilot Nav**. It has **zero Android Vibrator imports and zero vibration code** inside it. When I tap 'Turn Left · Urgent · 50m', PocketPilot broadcasts semantic JSON over Android Intents (`ACTION_PLAY_SEMANTIC`) using our reusable **`hapticlang_sdk`** — exactly how any third-party map or delivery app can plug into Sparsh. Sparsh receives the meaning, adapts to my motor and environment, vibrates under a WakeLock even screen-off, and sends delivery telemetry back."*
 
 ---
 
