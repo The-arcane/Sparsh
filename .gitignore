@@ -48,3 +48,15 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+
+# Local hackathon prep scripts, form sheets & superseded screenshots (kept locally only)
+/PROGRESS.md
+/docs/DEMO_VIDEO_SCRIPT.md
+/docs/Sparsh_Demo_Video_Script.pdf
+/docs/SPECTOV_SUBMISSION_DOC.md
+/docs/Sparsh_SNH26_Submission_Form.pdf
+/docs/SUBMISSION_GUIDE.md
+/docs/PLAY_STORE_RELEASE.md
+/docs/screenshots/0[1-7]_*.png
+/docs/screenshots/1[0-5]_*.png
+/docs/screenshots/v4_*.png
