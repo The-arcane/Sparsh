@@ -220,7 +220,7 @@ Because **Sparsh · HapticLang** communicates through physical touch, slides and
 
 <div align="center">
 
-### Built with ❤️ by **Raunaq Adlakha** (`SNH-8ATHNM7J`) for **SpectoV National Hackathon 2026 (`SNH'26`)**
+### (`SNH-8ATHNM7J`) **SpectoV National Hackathon 2026 (`SNH'26`)**
 
 [![Download Android APK](https://img.shields.io/badge/⬇_GET_SPARSH_ANDROID_APK-19.3_MB_Signed_ARM64-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk)
 &nbsp;
