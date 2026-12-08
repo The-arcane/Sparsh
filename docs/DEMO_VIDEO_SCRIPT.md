@@ -96,17 +96,15 @@
 
 ---
 
-## ACT 6 (3:35 – 4:30) · Expert Mode Reveal (SDK Log + Exporters + Study) & Cross-Platform Proof
+## ACT 6 (3:35 – 4:25) · Privacy Proof, Live Google Play, iOS Core Haptics & Punchy Closer
 
 **🎬 WHAT TO DO ON PHONE / LAPTOP:**
-1. Tap top-right **You** icon → toggle **Expert Mode ON**.
-2. Back → **Measure** (scroll to bottom) → show **Cross-App SDK Intent Log** (showing PocketPilot Nav's live broadcast!) and **Controlled 3-Condition Study & CSV Export**.
-3. Tap **Labs** (top green card) → tap **Waveform Exporters** → scroll briefly through **Haptic.js**, **Apple `.ahap`**, and **ISO/IEC 23090-31** JSON!
-4. *(Final 20 seconds — show GitHub Repo on laptop or speak cleanly):* Show **`github.com/The-arcane/Sparsh`** with **65/65 passing tests**, **19.3 MB APK (`0 INTERNET`)**, **Google Play Internal Testing**, and the **green 8.3 MB native Apple Core Haptics iOS `.ipa`**!
+1. Tap top-right **You** icon on your phone → scroll cleanly past **VIP People**, **60-Second Story Mode**, **100% Offline & Private**, and **Delete Everything** *(do NOT waste time opening dry JSON logs — keep the ending fast & consumer-polished!)*.
+2. *(Final 25 seconds — show Laptop screen or hold phone beside laptop):* Show **Google Play Console / Play Store Internal Testing** (`9.27 MB`, live!) and **`github.com/The-arcane/Sparsh`** with the **1-click Android APK (`19.3 MB`)**, **native Apple Core Haptics iOS `.ipa` (`8.35 MB`)**, and **65/65 passing tests**!
 
 **🎙️ WHAT TO SPEAK:**
-> *"Everyday users see a calm, clean app — and when researchers or judges toggle **Expert Mode** inside **You**, they unlock the full engineering proof: right here in **Measure** is the live **Cross-App SDK Intent Log** capturing PocketPilot's broadcast and our **3-Condition Controlled Study with raw CSV export**. And in **Labs**, our **Waveform Exporters** prove HapticLang sits cleanly above low-level formats — compiling meaning into **Haptic.js**, **Apple Core Haptics `.ahap`**, and **ISO/IEC 23090-31**.*
+> *"Finally, tap **You** to see why Sparsh is built for real everyday trust: **zero accounts, zero cloud servers, zero `INTERNET` permission, and zero `READ_CONTACTS` permission** — with one-tap **Delete Everything** and an optional **Expert Mode** tucked cleanly away for researchers so everyday users stay completely jargon-free.*
 >
-> *Finally, every claim is verified in production: **65 out of 65 automated tests** including a 500-case LRA and budget ERM motor-physics fuzzer, a lean **19.3 MB signed Android APK** audited via `aapt2` with **zero `INTERNET` and zero `READ_CONTACTS` permissions**, live on **Google Play Internal Testing**, plus a native **Swift Core Haptics iOS `.ipa` (8.3 MB)** automatically built on GitHub's Cloud Mac runner so anyone can install Sparsh on both Android and iPhone.*
+> *And Sparsh isn't just a prototype — it is **production-shipped right now**: verified by **65 out of 65 automated tests** including a 500-case motor-physics fuzzer, a lean **19.3 MB offline Android APK**, **live on Google Play** at just **9.27 MB install size**, AND compiled natively for **iPhone using Apple Core Haptics** (`app.ipa`) via our automated Cloud Mac pipeline so anyone can run Sparsh on both Android and iOS.*
 >
 > *That's **Sparsh · HapticLang** — feel what matters, never look down. Thank you!"*
