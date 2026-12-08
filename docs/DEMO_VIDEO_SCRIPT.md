@@ -100,11 +100,11 @@
 
 **🎬 WHAT TO DO ON PHONE / LAPTOP:**
 1. Tap top-right **You** icon on your phone → scroll cleanly past **VIP People**, **60-Second Story Mode**, **100% Offline & Private**, and **Delete Everything** *(do NOT waste time opening dry JSON logs — keep the ending fast & consumer-polished!)*.
-2. *(Final 25 seconds — show Laptop screen or hold phone beside laptop):* Show **Google Play Console / Play Store Internal Testing** (`9.27 MB`, live!) and **`github.com/The-arcane/Sparsh`** with the **1-click Android APK (`19.3 MB`)**, **native Apple Core Haptics iOS `.ipa` (`8.35 MB`)**, and **65/65 passing tests**!
+2. *(Final 25 seconds — show Laptop screen or hold phone beside laptop):* Show **Google Play Internal / Closed Testing** (showing ~`19 MB` download size, live while completing Play's 14-day testing window) and **`github.com/The-arcane/Sparsh`** with the **1-click Android APK (`19.3 MB`)**, **native Apple Core Haptics iOS `.ipa` (`8.35 MB`)**, and **65/65 passing tests**!
 
 **🎙️ WHAT TO SPEAK:**
 > *"Finally, tap **You** to see why Sparsh is built for real everyday trust: **zero accounts, zero cloud servers, zero `INTERNET` permission, and zero `READ_CONTACTS` permission** — with one-tap **Delete Everything** and an optional **Expert Mode** tucked cleanly away for researchers so everyday users stay completely jargon-free.*
 >
-> *And Sparsh isn't just a prototype — it is **production-shipped right now**: verified by **65 out of 65 automated tests** including a 500-case motor-physics fuzzer, a lean **19.3 MB offline Android APK**, **live on Google Play** at just **9.27 MB install size**, AND compiled natively for **iPhone using Apple Core Haptics** (`app.ipa`) via our automated Cloud Mac pipeline so anyone can run Sparsh on both Android and iOS.*
+> *And Sparsh isn't just a prototype — it is **production-shipped right now**: verified by **65 out of 65 automated tests** including a 500-case motor-physics fuzzer, a lean **19 MB offline Android build** **live on Google Play Internal & Closed Testing** (currently completing Google Play's mandatory 14-day testing period before public launch), AND compiled natively for **iPhone using Apple Core Haptics** (`app.ipa`) via our automated Cloud Mac pipeline so anyone can run Sparsh on both Android and iOS.*
 >
 > *That's **Sparsh · HapticLang** — feel what matters, never look down. Thank you!"*
