@@ -52,14 +52,16 @@
 - **Steps 3–9 (`7 Daily Modes`):** Tap **Next** briskly every ~1.5s as the spotlight glides across *Tactile Lab → Rider Maps → Focus Shield → Silent Alarm → Breathe 3D → Safe Walk → Pocket Mode*.
 - **Steps 10–12 (`Timeline → Offline Rules → Open Learn`):** Tap **Next → Next → Open Tab**.
 - **Steps 13–14 (`Learn · 3D Phone & Touch Ringtones`):** **Drag the glowing 3D phone live right inside the spotlight**, tap **WhatsApp** & **PhonePe** samples → tap **Next → Open Tab**.
-- **Steps 15–19 (`Measure → Labs → You`):** Tap **Open Tab** to preview **Measure** (Motor Check & Touch Quiz), tap **Open Tab** to preview **Labs** (Touch Studio, Sound Radar, Secret Canvas), and on **Step 19 (You)** tap **End**!
+- **Steps 15–19 (`Measure → Labs → You`):** Tap **Open Tab** to preview **Measure** (Motor Check & Touch Quiz), tap **Open Tab** to preview **Labs** (Touch Studio, Sound Radar, Secret Canvas), and on **Step 19 (You)** point to the **`Turn On Evaluator Mode`** button at the bottom → then tap **End**!
 
 **🎙️ WHAT TO SPEAK:**
 > *"On first launch, Sparsh's **19-step interactive Spotlight Walkthrough** guides you across all four tabs — **Feel, Learn, Measure, and Labs** — and the spotlight actually lets you touch live widgets right through it!*
 >
 > *Watch: right inside Step 1, I can switch my Home Hero live between the **3D Tactile Core**, **Watch Dial**, and **Spam Shield**. Next, **Auto-Environment** adapts vibrations automatically to my surroundings, while our **7 daily modes** — Tactile Lab, Rider Maps, Focus Shield, Silent Sunrise Alarm, Breathe 3D, Safe Walk, and AMOLED Pocket Mode — turn accessibility into everyday habits.*
 >
-> *Jumping straight into **Learn**, I can drag and spin this live **3D twin of my phone** synced to real LRA waves, and feel how **WhatsApp**, **PhonePe**, and **Swiggy** each have unmistakable Touch Ringtones. Next it introduces **Measure** for motor health verification, **Labs** for everyday utilities, and **You** for privacy and Expert Mode. Now let's test the real features live!"*
+> *Jumping straight into **Learn**, I can drag and spin this live **3D twin of my phone** synced to real LRA waves, and feel how **WhatsApp**, **PhonePe**, and **Swiggy** each have unmistakable Touch Ringtones. Next it introduces **Measure** for motor health verification, **Labs** for everyday utilities, and **You** for privacy.*
+>
+> *And look at the bottom of Step 19 — we even built a dedicated **Evaluator / Judge Mode**! If any judge installs Sparsh to evaluate it, one tap enables subtle `i` guide badges and a live 12-feature testing map across every screen — while staying completely OFF by default so everyday users see a clean, distraction-free app. I'll tap **End** here so we test the real features live!"*
 
 ---
 
