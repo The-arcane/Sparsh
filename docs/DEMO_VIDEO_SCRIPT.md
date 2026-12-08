@@ -23,7 +23,7 @@
 **🎙️ WHAT TO SPEAK:**
 > *"Think about the last time your phone vibrated in your pocket. Did you know whether it was a left turn on Google Maps, an urgent call from Mom, a UPI payment, or just Swiggy promo spam? No — because even in 2026, smartphone vibration carries just **one bit** of information: 'something buzzed'. That forces us to look at our screens over 150 times a day — and leaves millions of blind, low-vision, Deaf, and two-wheeler riders completely unsupported.*
 >
-> *Hi, I'm **Raunaq Adlakha**, and this is **Sparsh · HapticLang** — a 100% offline, cross-platform semantic-to-haptic communication layer that turns generic buzzes into a **6.17-bit tactile language** you can feel without ever looking down."*
+> *Hi, I'm **Raunaq Adlakha**, and this is **Sparsh · HapticLang** — a 100% offline, cross-platform semantic-to-haptic communication layer that turns generic buzzes into a **structured tactile language — 72 messages and 6.17 bits of capacity** — you can feel without ever looking down."*
 
 ---
 
@@ -57,7 +57,7 @@
 **🎙️ WHAT TO SPEAK:**
 > *"On first launch, Sparsh's **19-step interactive Spotlight Walkthrough** guides you across all four tabs — **Feel, Learn, Measure, and Labs** — and the spotlight actually lets you touch live widgets right through it!*
 >
-> *Watch: right inside Step 1, I can switch my Home Hero live between the **3D Tactile Core**, **Watch Dial**, and **Spam Shield**. Next, **Auto-Environment** adapts vibrations automatically to my surroundings, while our **7 daily modes** — Tactile Lab, Rider Maps, Focus Shield, Silent Sunrise Alarm, Breathe 3D, Safe Walk, and AMOLED Pocket Mode — turn accessibility into everyday habits.*
+> *Watch: right inside Step 1, I can switch my Home Hero live between the **3D Tactile Core**, **Watch Dial**, and **Spam Shield**. Next, **Auto-Environment** adapts vibrations automatically to my surroundings, while our **7 daily modes** — Tactile Lab, Rider Maps, Focus Shield, Silent Sunrise Alarm, Breathe 3D, Safe Walk, and AMOLED Pocket Mode — make touch useful every day.*
 >
 > *Jumping straight into **Learn**, I can drag and spin this live **3D twin of my phone** synced to real LRA waves, and feel how **WhatsApp**, **PhonePe**, and **Swiggy** each have unmistakable Touch Ringtones. Next it introduces **Measure** for motor health verification, **Labs** for everyday utilities, and **You** for privacy.*
 >
@@ -92,9 +92,9 @@
    - Back → tap **Secret Touch Canvas** → tap **Warm Hug** → point to the clean WhatsApp preview (*"touch hidden invisibly inside"*).
 
 **🎙️ WHAT TO SPEAK:**
-> *"On the **Measure** tab, notice how clean and jargon-free it is for everyday users — with a quick tip to remove thick phone covers for peak clarity. Laying the phone flat and tapping **Check My Vibration Motor**, Sparsh plays a test phrase, samples its own 200 Hz accelerometer through a **2nd-order Laplacian high-pass filter**, and decodes the physical bursts back into meaning — proving motor timing accuracy objectively with zero humans required.*
+> *"On the **Measure** tab, notice how clean and jargon-free it is for everyday users — with a quick tip to remove thick phone covers for peak clarity. Laying the phone flat and tapping **Check My Vibration Motor**, Sparsh plays a crisp test phrase, samples its own 200 Hz accelerometer through a **2nd-order Laplacian high-pass filter**, and decodes the physical bursts back into meaning — a **no-humans check of motor timing**.*
 >
-> *Under **Labs**, we showcase utilities built on top of HapticLang: **Touch Studio & Autopilot** executes English and Hinglish commands like 'Bike chala raha hu, Swiggy promo band kar' in **under 1 millisecond offline** — no heavy 100 MB LLM needed. **Sound Radar** gives Deaf and Hard-of-Hearing users offline RAM-only vibration alerts for Fire Alarms, Doorbells, Knocks, and Baby Cries plus compass **Find My Way**. And **Secret Touch Canvas** lets you draw a hug or heartbeat and hide it invisibly inside any normal WhatsApp text using zero-width Unicode."*
+> *Under **Labs**, we showcase utilities built on top of HapticLang: **Touch Studio & Autopilot** executes English and Hinglish commands like 'Bike chala raha hu, Swiggy promo band kar' in **under 1 millisecond offline** — no heavy 100 MB LLM needed. **Sound Radar** gives Deaf and Hard-of-Hearing users offline RAM-only vibration alerts for Fire Alarms, Doorbells, Knocks, and Baby Cries plus compass **Find My Way** — **Sound Radar is experimental and not a safety device**. And **Secret Touch Canvas** lets you draw a hug or heartbeat and hide it invisibly inside any normal WhatsApp text using zero-width Unicode."*
 
 ---
 
@@ -107,6 +107,6 @@
 **🎙️ WHAT TO SPEAK:**
 > *"Finally, tap **You** to see why Sparsh is built for real everyday trust: **zero accounts, zero cloud servers, zero `INTERNET` permission, and zero `READ_CONTACTS` permission** — with one-tap **Delete Everything** and an optional **Expert Mode** tucked cleanly away for researchers so everyday users stay completely jargon-free.*
 >
-> *And Sparsh isn't just a prototype — it is **production-shipped right now**: verified by **65 out of 65 automated tests** including a 500-case motor-physics fuzzer, a lean **19 MB offline Android build** **live on Google Play Internal & Closed Testing** (currently completing Google Play's mandatory 14-day testing period before public launch), AND compiled natively for **iPhone using Apple Core Haptics** (`app.ipa`) via our automated Cloud Mac pipeline so anyone can run Sparsh on both Android and iOS.*
+> *And Sparsh isn't just a hackathon prototype — it is **backed by 65 automated tests** (63 app + 2 SDK) including a 500-case motor-physics fuzzer, a lean **19 MB offline Android build** live on **Google Play Internal & Closed Testing** (completing Play's mandatory 14-day testing period), and an **experimental iPhone build** compiled natively using **Apple Core Haptics** (`app.ipa`) via our Cloud Mac pipeline.*
 >
 > *That's **Sparsh · HapticLang** — feel what matters, never look down. Thank you!"*
