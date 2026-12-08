@@ -33,7 +33,7 @@
 ## 📲 Quick Install (Android & iPhone — Zero Mac Needed)
 
 ### 🤖 Android (Direct APK or Google Play)
-> **[👉 Click here to Download the Signed ARM64 APK (`sparsh-latest.apk` · 19.3 MB)](https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk)** · or join **[Google Play Internal Testing](https://play.google.com/apps/internaltest/4701682392690679689)**
+> **[👉 Click here to Download the Signed ARM64 APK (`sparsh-latest.apk` · 19.3 MB)](https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk)** · or join **[Google Play Internal Testing](https://play.google.com/apps/internaltest/4701682392690679689)** / **[Google Play Closed Testing](https://play.google.com/apps/testing/com.sparsh.sparsh)** *(~19 MB download while completing Google Play's mandatory 14-day testing window)*
 
 1. Download and install **`sparsh-latest.apk`** on any Android 8.0+ (ARM64) phone.
 2. Follow the **5-Chapter Guided Setup** and interactive **19-Step Spotlight Walkthrough** across all 4 tabs (**Feel · Learn · Measure · Labs**).
@@ -85,7 +85,7 @@ Today's phone vibrations carry **1 bit of information** (*"something buzzed"*). 
 | **3** | **Learn · Interactive 3D Hardware Twin & Touch Ringtones** | Drag & spin a live 3D phone synced to LRA ripples. Switch between **Simple Mode** (11 distinct Touch Ringtones across 28 apps like WhatsApp, PhonePe, Swiggy) and **Pro Code** (structured HapticLang codebook + *Guess the App* practice). |
 | **4** | **Measure · 60s Touch Quiz, Motor Check & Tuning** | Play the **60-Second Touch Quiz** without looking, run the **Vibration Motor Check** (200 Hz 2nd-order Laplacian high-pass accelerometer self-decode verifying motor timing clarity with zero humans), and save personal **Motor Tuning** (2-AFC JND calibration). |
 | **5** | **Touch Studio & Hinglish Autopilot (`<1 ms` Offline)** | Sculpt custom sensations or type natural English/Hinglish commands (*"Bike chala raha hu, Swiggy promo band kar"*, *"Mom ko VIP bana de"*, *"Quiet hours ON"*) — executes instantly offline with zero LLM bloat. |
-| **6** | **Offline Sound Radar & Find My Way** | Continuous 16 kHz RAM-only DSP alerts Deaf/Hard-of-Hearing users to **Fire Alarms**, **Doorbells**, **Door Knocks**, and **Baby Cries** via distinct emergency vibrations — paired with compass-guided **Find My Way** homing to saved places. |
+| **6** | **Offline Sound Radar & Find My Way** | Continuous 16 kHz RAM-only DSP alerts Deaf/Hard-of-Hearing users to **Fire Alarms**, **Doorbells**, **Door Knocks**, and **Baby Cries** via distinct emergency vibrations *(experimental — not a certified safety device)* — paired with compass-guided **Find My Way** homing to saved places. |
 | **7** | **Secret Touch Canvas (Zero-Width WhatsApp Hugs)** | Draw a custom heartbeat or hug on the dark plasma pad and share it invisibly inside normal WhatsApp or SMS text using zero-width Unicode — zero ugly codes visible in chat. |
 | **8** | **Everyday Eyes-Free Utilities** | **Breathe 3D** (4-phase eyes-closed calm), **Tactile Playground** (24-click Mechanical Crown, Bubble-Wrap & Beat Reflex), **Silent Alarm** (3-stage sunrise ramp), **Focus Shield**, **Safe Walk** (heartbeat check-ins + 1-tap SOS share), and **AMOLED Safe Pocket Mode**. |
 | **9** | **19-Step Live Spotlight Walkthrough** | Interactive cutout spotlight tour gliding across all 4 tabs (**Feel · Learn · Measure · Labs**) with live hit-test passthrough so first-time users feel and test features right inside the guide. |
@@ -164,7 +164,7 @@ All benchmarks run deterministically via `dart test` & `flutter test` (**65 / 65
 |---|---|---|---|---|
 | **OnePlus 10R (`CPH2423`)** | Android 15 (API 35) | 8 HAL primitives · 150.0 Hz LRA | **RICH** | Verified live LRA envelopes, screen-off WakeLock alerts, continuous 16 kHz Quiet/Noisy dB detection, Laplacian accelerometer self-decode, and PocketPilot cross-app Intent demo |
 | **OnePlus 12R (`CPH2585`)** | Android 16 (API 36) | Amplitude control · 0 HAL primitives | **AMPLITUDE** | Verified full amplitude-envelope fallback |
-| **iPhone (`iOS 14.0+`)** | iOS 14.0+ | Apple Taptic Engine (`CHHapticEngine`) | **RICH** | Native Swift Core Haptics + CoreMotion engine compiled via GitHub Cloud Mac (`app.ipa`, 8.3 MB) |
+| **iPhone (`iOS 14.0+`)** | iOS 14.0+ | Apple Taptic Engine (`CHHapticEngine`) | **RICH** | Experimental Swift Core Haptics + CoreMotion engine compiled via GitHub Cloud Mac (`app.ipa`, 8.3 MB) |
 | **Budget ERM Phones** | Android 8.0+ (API 26+) | On/Off binary motor | **BINARY** | Verified via 500-case ERM motor-physics fuzzer & JND `compact_binary_safe` synthesizer |
 
 ---
@@ -205,12 +205,27 @@ cd examples/pocket_pilot_nav && flutter pub get && flutter build apk --release -
 
 ---
 
+## 🖐️ A Short Request to Judges & Evaluators — Test Sparsh Live to Feel the Engineering Behind It
+
+Because **Sparsh · HapticLang** communicates through physical touch, slides and screen recordings can only show half the story — the real magic is felt directly in your palm. We warmly encourage you to install Sparsh on any Android phone (~19 MB, zero account, zero internet permission) and experience the hardware engineering firsthand:
+
+1. **Install in 15 seconds:** Grab the **[19.3 MB Signed ARM64 APK](https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk)** directly, or install via **[Google Play Internal Testing](https://play.google.com/apps/internaltest/4701682392690679689)** / **[Google Play Closed Testing](https://play.google.com/apps/testing/com.sparsh.sparsh)** *(or sideload our experimental **[8.3 MB iOS Core Haptics `.ipa`](https://github.com/The-arcane/Sparsh/releases/download/ios-latest/app.ipa)** on iPhone)*.
+2. **Pro Tip:** Remove any thick phone cover so you feel the crisp LRA envelopes and micro-pulses at full fidelity.
+3. **3 Things to Feel Live (~60 seconds):**
+   - On **Step 19** of the auto-launching Spotlight Walkthrough (or inside **You**), tap **Turn On Evaluator Mode** for subtle `i` judge badges and a 12-feature testing map.
+   - Open **Rider Maps** and tap **Left**, **Right**, **Straight**, and **U-Turn** with your eyes closed — feel how unmistakably distinct each sculpted 4-slot envelope is.
+   - Lay the phone flat on a wooden table in **Measure** and tap **Check My Vibration Motor** to watch the 200 Hz Laplacian accelerometer decode its own physical vibration bursts live.
+
+---
+
 <div align="center">
 
-### Built with ❤️ for **SpectoV National Hackathon 2026 (`SNH'26`)**
+### Built with ❤️ by **Raunaq Adlakha** (`SNH-8ATHNM7J`) for **SpectoV National Hackathon 2026 (`SNH'26`)**
 
 [![Download Android APK](https://img.shields.io/badge/⬇_GET_SPARSH_ANDROID_APK-19.3_MB_Signed_ARM64-FF5A1F?style=for-the-badge&logo=android&logoColor=white)](https://github.com/The-arcane/Sparsh/raw/main/releases/sparsh-latest.apk)
 &nbsp;
-[![Download iOS IPA](https://img.shields.io/badge/⬇_GET_SPARSH_iOS_IPA-8.3_MB_Sideloadly-111117?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/The-arcane/Sparsh/releases/download/ios-latest/app.ipa)
+[![Google Play Internal Test](https://img.shields.io/badge/▶_GOOGLE_PLAY-Internal_Test_(19_MB)-00D68F?style=for-the-badge&logo=google-play&logoColor=white)](https://play.google.com/apps/internaltest/4701682392690679689)
+&nbsp;
+[![Download iOS IPA](https://img.shields.io/badge/⬇_GET_SPARSH_iOS_IPA-8.3_MB_Experimental-111117?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/The-arcane/Sparsh/releases/download/ios-latest/app.ipa)
 
 </div>
